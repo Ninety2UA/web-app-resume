@@ -1,0 +1,36 @@
+---
+/**
+ * "What you can hire me for" (design inventory 2.1, section 8): the heading and "How we can work together", then the
+ * five groups: a strip of five columns from 1024 px, stacked rows on the phone (the group's name left, its lines
+ * right).
+ */
+import { home } from '../../content/home';
+
+const { services } = home;
+---
+
+<section class="home-section home-services" aria-labelledby="services-title">
+  <div class="home-services__head">
+    <h2 class="home-h2" id="services-title">{services.heading}</h2>
+    <a class="home-arrow-link" href={services.all.href}>
+      {services.all.label}
+      <svg viewBox="0 0 14 12" width="13" height="11" aria-hidden="true">
+        <path d="M1 6H12.5M8 1.5L12.5 6L8 10.5" fill="none" stroke="currentColor" stroke-width="1.4"></path>
+      </svg>
+    </a>
+  </div>
+  <div class="home-services__strip">
+    {
+      services.groups.map((group) => (
+        <div class="home-services__group">
+          <h3 class="home-services__title">{group.title}</h3>
+          <ul class="home-services__lines">
+            {group.lines.map((line) => (
+              <li>{line}</li>
+            ))}
+          </ul>
+        </div>
+      ))
+    }
+  </div>
+</section>

@@ -1,0 +1,212 @@
+---
+/**
+ * The Contact hero computer's desktop, Contact edition v2 (the board's still frame): the four contact marks as apps
+ * with Email open, the "Send a Message" window holding the Example draft in the Message box with the drafter bar at
+ * [Professional | Undo] and the drafted hint, the dock, and the Agent pointer resting on Send Message.
+ *
+ * Goes in <Computer route="/contact">'s slot. From 1024 px the desktop composition is drawn on the 702 x 446 screen
+ * as on the board; below it the phone composition (358 x 400 board) sits on a 356 px stage centred in the screen,
+ * scaled down only when the screen is narrower. It is a picture: the screen is hidden from assistive technology and
+ * nothing in it takes focus.
+ *
+ * The contact-hero scene plays it (src/motion/scenes/contact-hero.ts, a 15 s loop from this still): the Agent sends
+ * the draft and the window's foot rises to the receipt, the window closes, "Book a call" opens out of its icon with
+ * the page's What to Expect steps, closes, and Email opens again on the Example. The receipt ([data-screen-sent]) and
+ * the "Book a call" window ([data-screen-book]) are laid out behind the still, hidden, so the still is unchanged; their
+ * words are the page's own: the form's sent state with the form's Email example read back (the design workspace's
+ * round2/hero-motion-contact-blog/contact-notes.md, choice 3), What to Expect, and the ledger's Book a call row. The
+ * phone leaves the step sentences out. Hooks: [data-screen-layout] each composition, [data-screen-stage] its
+ * coordinates, [data-screen-app], [data-screen-window] (Send a Message) with [data-screen-form], [data-screen-send]
+ * and [data-screen-sent], [data-screen-book], [data-screen-dock], [data-screen-pointer].
+ */
+import ContactMark from '../shell/ContactMark.astro';
+import { BOOK_A_CALL, CHANNELS, contact } from '../../content/contact';
+import PointerArrow from '../shell/PointerArrow.astro';
+
+const { computer, expect: whatToExpect, form } = contact;
+const { window: win } = computer;
+const sentLine = form.sent.line.replace('{email}', form.email.placeholder);
+const controls = '<path d="M2 6H11" fill="none" stroke="currentColor" stroke-width="1.2"></path><rect x="25.5" y="1.5" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1.2"></rect><path d="M49 1.5L58 10.5M58 1.5L49 10.5" fill="none" stroke="currentColor" stroke-width="1.2"></path>';
+const APPS = [
+  { id: 'email', mark: 'gmail', label: computer.apps[0], open: true },
+  { id: 'call', mark: 'calendar', label: computer.apps[1], open: false },
+  { id: 'linkedin', mark: 'linkedin', label: computer.apps[2], open: false },
+  { id: 'github', mark: 'github', label: computer.apps[3], open: false },
+] as const;
+const layouts = ['desk', 'phone'] as const;
+---
+
+<div class="contact-screen" data-contact-screen>
+  {
+    layouts.map((layout) => (
+      <div class={`contact-screen__${layout}`} data-screen-layout={layout}>
+        <div class="contact-screen__stage" data-screen-stage>
+          {layout === 'desk' ? (
+            <>
+              <div class="contact-screen__icons contact-screen__icons--left">
+                {APPS.slice(0, 2).map((app) => (
+                  <div class="contact-screen__app" data-screen-app={app.id} data-open={app.open || undefined}>
+                    <span class="contact-screen__icon">
+                      <ContactMark mark={app.mark} size={24} />
+                    </span>
+                    <span class="contact-screen__app-label">{app.label}</span>
+                  </div>
+                ))}
+              </div>
+              <div class="contact-screen__icons contact-screen__icons--right">
+                {APPS.slice(2).map((app) => (
+                  <div class="contact-screen__app" data-screen-app={app.id}>
+                    <span class="contact-screen__icon">
+                      <ContactMark mark={app.mark} size={24} />
+                    </span>
+                    <span class="contact-screen__app-label">{app.label}</span>
+                  </div>
+                ))}
+              </div>
+            </>
+          ) : (
+            <div class="contact-screen__icons">
+              {APPS.map((app) => (
+                <div class="contact-screen__app" data-screen-app={app.id} data-open={app.open || undefined}>
+                  <span class="contact-screen__icon">
+                    <ContactMark mark={app.mark} size={24} />
+                  </span>
+                  <span class="contact-screen__app-label">{app.label}</span>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div class="contact-screen__window" data-screen-window>
+            <div class="contact-screen__titlebar">
+              <span>{win.title}</span>
+              <svg viewBox="0 0 60 12" width="60" height="12" focusable="false">
+                <path d="M2 6H11" fill="none" stroke="currentColor" stroke-width="1.2"></path>
+                <rect x="25.5" y="1.5" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1.2"></rect>
+                <path d="M49 1.5L58 10.5M58 1.5L49 10.5" fill="none" stroke="currentColor" stroke-width="1.2"></path>
+              </svg>
+            </div>
+            <div class="contact-screen__body" data-screen-form>
+              {
+                layout === 'desk' && (
+                  <div class="contact-screen__name">
+                    <span class="contact-screen__label">{win.nameLabel}</span>
+                    <span class="contact-screen__input" data-screen-name>
+                      {win.nameValue}
+                    </span>
+                  </div>
+                )
+              }
+              <div class="contact-screen__message">
+                {
+                  layout === 'desk' && (
+                    <div class="contact-screen__message-head">
+                      <span class="contact-screen__label">{win.messageLabel}</span>
+                      <span class="contact-screen__tag">{win.exampleTag}</span>
+                    </div>
+                  )
+                }
+                <div class="contact-screen__box" data-screen-box>
+                  <div class="contact-screen__draft" data-screen-draft>
+                    {win.draft.map((paragraph) => <p>{paragraph}</p>)}
+                  </div>
+                  <div class="contact-screen__bar" data-screen-bar>
+                    <span class="contact-screen__unit">
+                      <span class="contact-screen__tone">
+                        {win.tone}
+                        <svg viewBox="0 0 10 6" width="10" height="6" focusable="false">
+                          <path d="M1 1L5 5L9 1" fill="none" stroke="currentColor" stroke-width="1.2"></path>
+                        </svg>
+                      </span>
+                      <span class="contact-screen__undo" data-screen-action>
+                        <svg viewBox="0 0 24 24" width="11" height="11" focusable="false">
+                          <path d="M9 14 4 9l5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+                          <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+                        </svg>
+                        {win.undo}
+                      </span>
+                    </span>
+                  </div>
+                  {layout === 'phone' && <span class="contact-screen__tag contact-screen__tag--inside">{win.exampleTag}</span>}
+                </div>
+                <p class="contact-screen__hint" data-screen-hint>{win.hint}</p>
+              </div>
+              <div class="contact-screen__send-row">
+                <span class="contact-screen__send" data-screen-send>{win.submit}</span>
+              </div>
+            </div>
+            <div class="contact-screen__sent" data-screen-sent>
+              <span class="contact-screen__check">
+                <svg viewBox="0 0 24 24" width="14" height="14" focusable="false">
+                  <path d="M20 6 9 17l-5-5" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="square"></path>
+                </svg>
+              </span>
+              <span class="contact-screen__sent-heading">{form.sent.heading}</span>
+              <span class="contact-screen__sent-line">{sentLine}</span>
+            </div>
+          </div>
+
+          <div class="contact-screen__window contact-screen__window--book" data-screen-book>
+            <div class="contact-screen__titlebar">
+              <span>{CHANNELS.call.label}</span>
+              <svg viewBox="0 0 60 12" width="60" height="12" focusable="false" set:html={controls} />
+            </div>
+            <div class="contact-screen__steps">
+              {
+                whatToExpect.steps.map((step) => (
+                  <div class="contact-screen__step">
+                    <span class="contact-screen__step-number">{step.number}</span>
+                    <span class="contact-screen__step-main">
+                      <span class="contact-screen__step-title">{step.title}</span>
+                      {layout === 'desk' && <span class="contact-screen__step-text">{step.text}</span>}
+                    </span>
+                  </div>
+                ))
+              }
+            </div>
+            <div class="contact-screen__book-row">
+              <span class="contact-screen__book-button">{BOOK_A_CALL.label}</span>
+              <span class="contact-screen__book-line">{CHANNELS.call.value}</span>
+            </div>
+          </div>
+
+          {
+            layout === 'desk' && (
+              <div class="contact-screen__dock" data-screen-dock>
+                <span class="contact-screen__tile contact-screen__tile--terminal">
+                  <svg viewBox="0 0 22 16" width="22" height="16" focusable="false">
+                    <path d="M2 2L8 8L2 14" fill="none" stroke="#FFFFFF" stroke-width="1.8"></path>
+                    <path d="M11 14H20" fill="none" stroke="#FFFFFF" stroke-width="1.8"></path>
+                  </svg>
+                </span>
+                <span class="contact-screen__tile">
+                  <svg viewBox="0 0 28 22" width="28" height="22" focusable="false">
+                    <path d="M2 4.5V19.5H26V7H13L10.5 3H2Z" fill="#E4E4E7" stroke="#52525C" stroke-width="1.4" stroke-linejoin="round"></path>
+                    <path d="M2 9H26" fill="none" stroke="#52525C" stroke-width="1.4" stroke-linejoin="round"></path>
+                  </svg>
+                </span>
+                <span class="contact-screen__tile">
+                  <svg viewBox="0 0 22 26" width="22" height="26" focusable="false">
+                    <path d="M3 1.5H14L19.5 7V24.5H3Z" fill="#FFFFFF" stroke="#52525C" stroke-width="1.4" stroke-linejoin="round"></path>
+                    <path d="M14 1.5V7H19.5" fill="none" stroke="#52525C" stroke-width="1.4" stroke-linejoin="round"></path>
+                    <path d="M6.5 12H16M6.5 16H16M6.5 20H12" fill="none" stroke="#52525C" stroke-width="1.4" stroke-linejoin="round"></path>
+                  </svg>
+                </span>
+              </div>
+            )
+          }
+
+          <div class="contact-screen__pointer" data-screen-pointer>
+            <PointerArrow focusable="false" />
+            <span class="contact-screen__agent">{computer.pointer}</span>
+          </div>
+        </div>
+      </div>
+    ))
+  }
+</div>
+
+<script>
+  import { mountContactHero } from '../../motion/scenes/contact-hero';
+  for (const root of document.querySelectorAll<HTMLElement>('[data-contact-screen]')) mountContactHero(root);
+</script>

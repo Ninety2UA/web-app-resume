@@ -1,19 +1,10 @@
 # dependencies
 /node_modules
-/.pnp
-.pnp.*
-.yarn/*
-!.yarn/patches
-!.yarn/plugins
-!.yarn/releases
-!.yarn/versions
 
-# next.js
-/.next/
-/out/
-
-# production
-/build
+# build output: Astro's dist/ and the Vercel adapter's Build Output API folder
+/dist/
+/.astro/
+/.vercel/
 
 # misc
 .DS_Store
@@ -21,16 +12,10 @@
 
 # debug
 npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-.pnpm-debug.log*
 
 # env files
 .env*.local
 .env
-
-# vercel
-.vercel
 
 # claude code
 .claude/
@@ -46,10 +31,7 @@ skills-lock.json
 
 # screenshots
 *.png
-!src/app/opengraph-image.png
 !public/logos/*.png
 !public/og-image.png
-
-# typescript
-*.tsbuildinfo
-next-env.d.ts
+!public/favicon-*.png
+!public/apple-touch-icon.png

@@ -1,0 +1,1626 @@
+/* Collaboration (SELECTION · Collaboration: desktop 4SE-0, phone PHM-0): the hero and its computer's still frame, the
+   page tabs, the page's part of the phone's index bar and sheet (the rest: shell/rows-sheet.css), the sections and the
+   S1e2 system drawing. Values from the boards, Paper's computed styles, the collab-hero scene and the S1e2 drawing
+   file; colours from the --d1-* tokens, plus the drawing's own greys (#71717A for its connectors, #A1A1AA for the
+   Agents group's dashes). Phone first; one breakpoint, 1024 px. Light only, radius 0 (the dock tiles inside the
+   computer are drawn rounded), no shadows. State comes from the row engine (aria-current, data-shown, data-closing) and
+   the hero switch (data-side, data-visitor-took-over). */
+@layer components {
+  /* a section heading takes focus when a tab brings its section in; it is not a control, so it draws no ring */
+  .co h2[tabindex='-1']:focus {
+    outline: none;
+  }
+
+  /* ---------- the hero ---------- */
+  .co-hero {
+    padding: 48px var(--d1-gutter-phone) 0;
+  }
+  .co-hero__title {
+    color: var(--d1-ink);
+    font: 500 var(--d1-text-hero-phone) / var(--d1-text-hero-phone-leading) var(--d1-font-sans);
+    letter-spacing: var(--d1-text-hero-tracking);
+  }
+  .co-hero__lead {
+    padding-top: 20px;
+    color: var(--d1-muted);
+    font: 400 18px/27px var(--d1-font-sans);
+  }
+  .co-hero__actions {
+    display: flex;
+    gap: 12px;
+    padding-top: 28px;
+  }
+  .co-hero__actions .co-button {
+    flex: 1 1 0;
+    padding-inline: 0;
+  }
+  .co-hero__computer {
+    padding-top: 32px;
+  }
+
+  /* the filled and the outlined 48 px button */
+  .co-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 48px;
+    padding-inline: 22px;
+    border: var(--d1-frame) solid var(--d1-ink);
+    background: var(--d1-ground);
+    color: var(--d1-ink);
+    font: 500 15px/20px var(--d1-font-sans);
+    text-decoration: none;
+    white-space: nowrap;
+    transition:
+      background-color 75ms cubic-bezier(0.2, 0, 0, 1),
+      transform 75ms cubic-bezier(0.2, 0, 0, 1);
+  }
+  /* the filled button is drawn without a frame, so it is 2 px narrower than the outlined one */
+  .co-button--filled {
+    border: 0;
+    background: var(--d1-button);
+    color: var(--d1-terminal-ink);
+  }
+  .co-button:hover {
+    color: var(--d1-ink);
+  }
+  .co-button--filled:hover {
+    color: var(--d1-terminal-ink);
+  }
+  .co-button:focus-visible {
+    outline-offset: 4px;
+  }
+  .co-button:active {
+    transform: scale(0.96);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .co-button:hover {
+      background: var(--d1-band);
+    }
+    .co-button--filled:hover {
+      background: var(--d1-accent-hover);
+    }
+  }
+
+  /* ---------- the hero computer's screen ---------- */
+  .cs {
+    position: absolute;
+    inset: 0;
+    color: var(--d1-ink);
+  }
+  /* phone: the scene's 356 px desk, centred on the screen and scaled down where the screen is narrower */
+  .cs__desk {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 356px;
+    height: 358px;
+    margin-left: -178px;
+    transform-origin: 50% 0;
+    scale: 1;
+    scale: tan(atan2(min(356px, 100vw - 34px), 356px));
+  }
+  .cs-apps {
+    position: absolute;
+    top: 10px;
+    left: 1px;
+    display: flex;
+    align-items: flex-start;
+    width: 354px;
+  }
+  .cs-apps__col {
+    display: contents;
+  }
+  .cs-app {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+  .cs-app__frame {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border: var(--d1-frame) solid var(--d1-ink);
+    background: var(--d1-ground);
+  }
+  .cs-app__label {
+    max-width: 68px;
+    padding: 1px 4px;
+    background: var(--d1-ground);
+    color: var(--d1-ink);
+    font: 500 11px/14px var(--d1-font-sans);
+    text-align: center;
+  }
+  .cs-app__label--desk {
+    display: none;
+  }
+
+  /* the window and its Projects | Join your team switch */
+  .cs-win {
+    position: absolute;
+    top: 104px;
+    left: 10px;
+    display: flex;
+    flex-direction: column;
+    width: 336px;
+    overflow: clip;
+    border: var(--d1-frame) solid var(--d1-ink);
+    background: var(--d1-ground);
+  }
+  /* above the body, so the switch's 44 px hit area, which reaches 12 px down into the body, is not covered while the
+     film plays (the body is positioned then) */
+  .cs-win__bar {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    height: 32px;
+    padding: 0 10px;
+    border-bottom: var(--d1-frame) solid var(--d1-ink);
+  }
+  .cs-win__controls {
+    flex: none;
+  }
+  .cs-seg {
+    --seg-projects: 63px;
+    position: relative;
+    display: flex;
+    flex: none;
+    height: 24px;
+    border: var(--d1-frame) solid var(--d1-button);
+    background: var(--d1-ground);
+  }
+  .cs-seg__labels {
+    display: flex;
+    height: 100%;
+  }
+  .cs-seg__opt {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    padding: 0 8px;
+    border: 0;
+    background: none;
+    color: var(--d1-ink);
+    font: 500 12px/16px var(--d1-font-sans);
+    white-space: nowrap;
+  }
+  .cs-seg__opt:first-child {
+    width: var(--seg-projects);
+  }
+  button.cs-seg__opt {
+    cursor: pointer;
+  }
+  /* the window's controls are drawn small (22 to 30 px); each takes 44 px of height to the finger, centred on it. The
+     three cells stay 28 to 30 px wide side by side; the close below carries the same three links at full size. */
+  button.cs-seg__opt,
+  .cs-button,
+  .cs-cells__cell {
+    position: relative;
+  }
+  button.cs-seg__opt::before,
+  .cs-button::before,
+  .cs-cells__cell::before {
+    content: '';
+    position: absolute;
+    inset: calc((100% - 44px) / 2) 0;
+  }
+  /* the switch sits 5 px under the window's clipped top edge, so its 44 px reach down into the window */
+  button.cs-seg__opt::before {
+    inset: -5px 0 calc(100% - 39px);
+  }
+  /* the chosen segment: an ink copy of the labels, clipped to it, so the labels never move */
+  .cs-seg__thumb {
+    position: absolute;
+    inset: 0;
+    background: var(--d1-button);
+    pointer-events: none;
+    clip-path: inset(0 calc(100% - var(--seg-projects)) 0 0);
+  }
+  .cs-seg__thumb .cs-seg__opt {
+    color: var(--d1-terminal-ink);
+  }
+  [data-side='team'] .cs-seg__thumb {
+    clip-path: inset(0 0 0 var(--seg-projects));
+  }
+  .cs-win__body {
+    --pad-t: 2px;
+    --pad-x: 10px;
+    padding: var(--pad-t) var(--pad-x) 10px;
+  }
+  [data-side='projects'] [data-collab-side='team'],
+  [data-side='team'] [data-collab-side='projects'] {
+    display: none;
+  }
+  /* While the hero loop plays (data-film, collab-hero.ts) the window keeps the Projects side's layout whichever side
+     the film shows: the team line and Resume (PDF) lie over it, out of the flow, and the loop moves every part by
+     transform. No part changes its place in the layout, since a move no visitor caused counts as layout shift. */
+  .cs-win[data-film] .cs-win__body {
+    position: relative;
+  }
+  .cs-win[data-film] [data-collab-side] {
+    display: block;
+  }
+  .cs-win[data-film] .cs-line {
+    position: absolute;
+    top: var(--pad-t);
+    right: var(--pad-x);
+    left: var(--pad-x);
+  }
+  .cs-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: var(--d1-frame) solid var(--d1-hair);
+  }
+  .cs-row__duration {
+    flex: none;
+    width: 76px;
+    color: var(--d1-muted);
+    font: 500 11px/18px var(--d1-font-sans);
+  }
+  .cs-row__main {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .cs-row__name {
+    color: var(--d1-ink);
+    font: 500 13px/18px var(--d1-font-sans);
+  }
+  .cs-row__text {
+    display: none;
+    color: var(--d1-muted);
+    font: 400 12px/17px var(--d1-font-sans);
+  }
+  .cs-line {
+    padding: 10px 0 12px;
+    border-bottom: var(--d1-frame) solid var(--d1-hair);
+    color: var(--d1-muted);
+    font: 400 12px/17px var(--d1-font-sans);
+  }
+  /* the action row both sides share: Projects has Book a call (filled) and the cells at the far end; Join your team
+     has Resume (PDF) (filled), Book a call (outlined) and the cells, in a row */
+  .cs-actions {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-top: 10px;
+  }
+  .cs-button {
+    display: flex;
+    flex: none;
+    align-items: center;
+    height: 28px;
+    padding: 0 10px;
+    border: var(--d1-frame) solid var(--d1-button);
+    background: var(--d1-ground);
+    color: var(--d1-ink);
+    font: 500 12px/16px var(--d1-font-sans);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .cs-button:hover {
+    color: var(--d1-ink);
+  }
+  [data-side='projects'] .cs-button--resume {
+    display: none;
+  }
+  /* Resume (PDF) arrives from its left edge, in the place Book a call left */
+  .cs-button--resume {
+    transform-origin: 0 50%;
+  }
+  [data-side='projects'] .cs-button--book,
+  [data-side='team'] .cs-button--resume {
+    background: var(--d1-button);
+    color: var(--d1-terminal-ink);
+  }
+  [data-side='projects'] .cs-cells,
+  .cs-win[data-film] .cs-cells {
+    margin-left: auto;
+  }
+  /* in the film, Resume (PDF) takes its team-side place at the row's start without pushing Book a call */
+  .cs-win[data-film] .cs-button--resume {
+    position: absolute;
+    display: flex;
+    background: var(--d1-button);
+    color: var(--d1-terminal-ink);
+  }
+  .cs-cells {
+    display: flex;
+    flex: none;
+    height: 28px;
+    border: var(--d1-frame) solid var(--d1-hair-strong);
+    background: var(--d1-ground);
+  }
+  .cs-cells__cell {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    color: var(--d1-ink);
+  }
+  .cs-cells__cell + .cs-cells__cell {
+    border-left: var(--d1-frame) solid var(--d1-hair);
+  }
+  .cs-cells__cell:hover {
+    color: var(--d1-ink);
+  }
+  .cs-cells__cell svg {
+    width: 13px;
+    height: 13px;
+  }
+  .cs-cells__cell--linkedin svg {
+    width: 12px;
+    height: 12px;
+  }
+  .cs-dock {
+    display: none;
+  }
+  .cs-agent {
+    position: absolute;
+    top: 258px;
+    left: 100px;
+    z-index: 10;
+    display: flex;
+    align-items: flex-start;
+    gap: 4px;
+    pointer-events: none;
+    transition: opacity 150ms ease;
+  }
+  .cs-agent svg {
+    display: block;
+    flex: none;
+    transform-origin: 1.5px 1.5px;
+  }
+  .cs-agent__tag {
+    display: flex;
+    align-items: center;
+    height: 22px;
+    margin-top: 14px;
+    padding: 0 7px;
+    border: var(--d1-frame) solid var(--d1-tag-ink);
+    background: var(--d1-tag);
+    color: var(--d1-tag-ink);
+    font: 500 13px/16px var(--d1-font-sans);
+    white-space: nowrap;
+  }
+  /* once the visitor presses the switch, the visitor's own pointer is the one that acts */
+  [data-visitor-took-over] .cs-agent {
+    opacity: 0;
+  }
+
+  /* ---------- the page tabs: a 2 x 4 grid of cells on the phone ---------- */
+  .co-tabs {
+    padding: 40px var(--d1-gutter-phone) 0;
+  }
+  .co-index__list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1px;
+    padding: 1px;
+    background: var(--d1-hair-strong);
+  }
+  .co-index__item {
+    display: flex;
+  }
+  .co-index__link {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    height: 44px;
+    padding: 0 16px;
+    background: var(--d1-ground);
+    color: var(--d1-ink);
+    font: 400 14px/18px var(--d1-font-sans);
+    text-decoration: none;
+    /* the fill and the label change together, at once (as Contact's topic chips): an eased fill under a label that has
+       already turned passes through colours it cannot be read on (WCAG 1.4.3); the press keeps its scale */
+    transition: scale 160ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .co-index__link:hover {
+    color: var(--d1-ink);
+  }
+  .co-index__link[aria-current='true'] {
+    background: var(--d1-button);
+    color: var(--d1-terminal-ink);
+    font-weight: 500;
+  }
+  .co-index__link:focus-visible {
+    outline-offset: -2px;
+  }
+  .co-index__link:active {
+    scale: 0.97;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .co-index__link:not([aria-current='true']):hover {
+      background: var(--d1-band);
+    }
+  }
+
+  /* ---------- the phone's index bar and sheet (shell/rows-sheet.css); the bar label holds the section's name on one
+     clipped line ---------- */
+  .co .rows-bar__label {
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .co-index--sheet {
+    padding: 4px var(--d1-gutter-phone) 34px;
+  }
+
+  /* ---------- the sections ---------- */
+  .co-section {
+    padding: 80px var(--d1-gutter-phone) 0;
+  }
+  /* On the phone the index bar (64 px) sits under the 56 px header, so the page's scroll padding takes both, as on
+     Experience and Projects: whatever takes focus lands clear of them (WCAG 2.4.11, focus not obscured). A section's
+     margin gives the bar's 64 px back, so a tab still lands its section where it did and the scroll spy reads the same
+     line (padding plus margin). */
+  @media not (min-width: 64rem) {
+    html:has(.co) {
+      scroll-padding-top: calc(var(--d1-nav-height-phone) + 64px);
+    }
+    .co-section {
+      scroll-margin-top: -64px;
+    }
+  }
+  .co-h2 {
+    padding-bottom: 28px;
+    color: var(--d1-ink);
+    font: 500 28px/34px var(--d1-font-sans);
+    letter-spacing: -0.03em;
+  }
+
+  /* cards: Ways to work and Data and analytics (three columns on the desktop) */
+  .co-cards {
+    display: flex;
+    flex-direction: column;
+    border-top: var(--d1-frame) solid var(--d1-ink);
+    border-bottom: var(--d1-frame) solid var(--d1-hair);
+  }
+  .co-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 20px 0 24px;
+  }
+  .co-card + .co-card {
+    border-top: var(--d1-frame) solid var(--d1-hair);
+  }
+  .co-card__title {
+    color: var(--d1-ink);
+    font: 500 20px/28px var(--d1-font-sans);
+    letter-spacing: -0.02em;
+  }
+  .co-card__text {
+    color: var(--d1-muted);
+    font: 400 15px/23px var(--d1-font-sans);
+  }
+  .co-ways {
+    padding-bottom: 72px;
+  }
+  .co-package {
+    gap: 10px;
+    padding: 24px 0 28px;
+  }
+  .co-package__duration {
+    color: var(--d1-ink);
+    font: 500 32px/36px var(--d1-font-sans);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.035em;
+  }
+  .co-package__title {
+    padding-top: 8px;
+    color: var(--d1-ink);
+    font: 500 20px/28px var(--d1-font-sans);
+    letter-spacing: -0.02em;
+  }
+  .co-package__best {
+    color: var(--d1-ink);
+    font: 400 16px/24px var(--d1-font-sans);
+  }
+
+  /* AI agents and automation: the grey band */
+  .co-ai {
+    padding: 72px var(--d1-gutter-phone) 80px;
+    background: var(--d1-band-grey);
+  }
+  .co-ai__head {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding-bottom: 40px;
+  }
+  .co-ai__title {
+    max-width: 300px;
+    color: var(--d1-ink);
+    font: 500 32px/36px var(--d1-font-sans);
+    letter-spacing: -0.035em;
+  }
+  .co-ai__intro {
+    color: var(--d1-ink);
+    font: 400 17px/26px var(--d1-font-sans);
+  }
+  .co-ai__caption {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding-top: 32px;
+    color: var(--d1-muted);
+    font: 400 15px/23px var(--d1-font-sans);
+  }
+  .co-ai__proof strong {
+    color: var(--d1-ink);
+    font-weight: 500;
+  }
+  .co-ai__demo {
+    color: var(--d1-ink);
+    text-decoration: underline 1px;
+    text-underline-position: from-font;
+  }
+  .co-ai__demo:hover {
+    color: var(--d1-accent-hover);
+  }
+  .co-ai__ink {
+    color: var(--d1-ink);
+  }
+  .co-ai__list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 56px;
+  }
+  .co-ai__item {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 20px 0 24px;
+    border-top: var(--d1-frame) solid var(--d1-hair);
+  }
+  .co-ai__item:first-child {
+    border-top-color: var(--d1-ink);
+  }
+  .co-ai__item:last-child {
+    border-bottom: var(--d1-frame) solid var(--d1-hair);
+  }
+  .co-item__title {
+    color: var(--d1-ink);
+    font: 500 17px/22px var(--d1-font-sans);
+    letter-spacing: -0.015em;
+  }
+  .co-item__text {
+    color: var(--d1-muted);
+    font: 400 15px/23px var(--d1-font-sans);
+  }
+  .co-ai__examples {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-top: 28px;
+    font: 400 15px/23px var(--d1-font-sans);
+  }
+  .co-ai__examples-label {
+    color: var(--d1-ink);
+    font-weight: 500;
+  }
+  .co-ai__examples-text {
+    color: var(--d1-muted);
+  }
+
+  /* rows: a title (or label) and its line, stacked on the phone */
+  .co-list {
+    border-top: var(--d1-frame) solid var(--d1-ink);
+  }
+  .co-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 16px 0 20px;
+    border-bottom: var(--d1-frame) solid var(--d1-hair);
+  }
+  .co-row__title {
+    color: var(--d1-ink);
+    font: 500 17px/23px var(--d1-font-sans);
+    letter-spacing: -0.015em;
+  }
+  .co-row__text {
+    color: var(--d1-muted);
+    font: 400 15px/23px var(--d1-font-sans);
+  }
+  .co-list--growth .co-row {
+    padding-block: 16px;
+  }
+  .co-list--growth :is(.co-row__title, .co-row__text) {
+    line-height: 24px;
+  }
+
+  /* the split sections: heading (and link) above the rows on the phone, beside them on the desktop */
+  .co-split__head {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 28px;
+  }
+  .co-split__head .co-h2 {
+    padding-bottom: 0;
+  }
+  .co-split__head:has(.co-more) {
+    gap: 4px;
+    padding-bottom: 20px;
+  }
+  .co-more {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: 8px;
+    height: 44px;
+    color: var(--d1-accent);
+    font: 500 15px/20px var(--d1-font-sans);
+    text-decoration: none;
+  }
+  .co-more__text {
+    text-decoration: underline 1px;
+    text-underline-position: from-font;
+  }
+  .co-more:hover {
+    color: var(--d1-accent-hover);
+  }
+
+  /* Workshops and Tools: a label and its value */
+  .co-list--workshops .co-row {
+    align-items: flex-start;
+    padding: 18px 0 20px;
+  }
+  .co-list--workshops .co-row__label {
+    color: var(--d1-muted);
+    font: 400 15px/24px var(--d1-font-sans);
+  }
+  .co-list--workshops .co-row__value {
+    color: var(--d1-ink);
+    font: 500 20px/28px var(--d1-font-sans);
+    letter-spacing: -0.02em;
+  }
+  .co-list--tools .co-row {
+    gap: 4px;
+    padding-block: 14px;
+  }
+  .co-list--tools .co-row__label {
+    color: var(--d1-ink);
+    font: 500 15px/24px var(--d1-font-sans);
+  }
+  .co-list--tools .co-row__value {
+    color: var(--d1-muted);
+    font: 400 15px/24px var(--d1-font-sans);
+  }
+
+  /* Working style */
+  .co-style__blocks {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+  .co-style__block {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-top: 20px;
+    border-top: var(--d1-frame) solid var(--d1-ink);
+  }
+  .co-style__text {
+    color: var(--d1-muted);
+    font: 400 16px/24px var(--d1-font-sans);
+  }
+
+  /* ---------- the system drawing, S1e2 ---------- */
+  .s1 {
+    margin: 0;
+  }
+  .s1-desk {
+    display: none;
+  }
+  /* phone: one column read top to bottom, a 32 px lane on the right for the return line */
+  .s1p {
+    --lane2: min(180px, 100% - 139px);
+    --s1-line: #71717a;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+  /* the pulse on the phone: a short emerald run on the line and the dot at its head; hidden at rest and in the still */
+  .s1p__trail,
+  .s1p__dot {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 2;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .s1p__trail {
+    width: 2px;
+    height: 0;
+  }
+  .s1p__dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+  }
+  .s1p p {
+    margin: 0;
+  }
+  .s1p__row {
+    display: flex;
+  }
+  .s1p__row > :first-child {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .s1p__lane {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    width: 32px;
+    color: var(--d1-accent);
+  }
+  .s1p__lane svg {
+    display: block;
+    flex: none;
+  }
+  .s1p__return {
+    flex: 1 1 0;
+    width: 1px;
+    margin-left: 15px;
+    background: currentColor;
+  }
+  .s1p__spacer {
+    flex: 1 1 0;
+  }
+  .s1p__gap {
+    position: relative;
+    height: var(--h);
+  }
+  .s1p__part {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 9px;
+    color: var(--s1-line);
+  }
+  .s1p__part--one {
+    left: 8px;
+  }
+  .s1p__part--two {
+    left: calc(var(--lane2) - 4px);
+  }
+  .s1p__part--c1 {
+    right: 61px;
+  }
+  .s1p__port {
+    flex: none;
+    width: 5px;
+    height: 5px;
+    background: currentColor;
+  }
+  .s1p__line {
+    flex: 1 1 0;
+    width: 1px;
+    background: currentColor;
+  }
+  .s1p__head {
+    display: block;
+    flex: none;
+    margin-top: -6px;
+  }
+  .s1p__label {
+    position: absolute;
+    top: 11px;
+    color: var(--d1-muted);
+    font: 400 13px/18px var(--d1-font-sans);
+    white-space: nowrap;
+  }
+  .s1p__label--two {
+    left: calc(var(--lane2) + 10px);
+  }
+  .s1p__label--feeds,
+  .s1p__label--answers {
+    top: 13px;
+  }
+  .s1p__label--answers {
+    right: 8px;
+    color: var(--d1-accent);
+  }
+  .s1p__indent {
+    display: flex;
+  }
+  .s1p__indent > .s1p__box {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .s1p__pass {
+    display: flex;
+    flex: none;
+    width: 28px;
+    color: var(--s1-line);
+  }
+  .s1p__pass .s1p__line {
+    flex: none;
+    margin-left: 12px;
+  }
+  .s1p__box {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 12px 14px;
+    border: var(--d1-frame) solid var(--d1-hair-strong);
+    background: var(--d1-ground);
+  }
+  .s1p__name {
+    color: var(--d1-ink);
+    font: 500 15px/20px var(--d1-font-sans);
+  }
+  .s1p__sub {
+    color: var(--d1-muted);
+    font: 400 13px/20px var(--d1-font-sans);
+  }
+  .s1p__box--small {
+    padding: 10px 12px;
+  }
+  .s1p__box--small .s1p__sub {
+    line-height: 18px;
+  }
+  .s1p__box--focal {
+    border-color: var(--d1-accent);
+    background: var(--d1-accent-tint);
+  }
+  .s1p__group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+    border: var(--d1-frame) dashed #a1a1aa;
+  }
+  .s1p__group-label {
+    color: var(--d1-muted);
+    font: 500 13px/18px var(--d1-font-sans);
+  }
+  .s1p__box--list {
+    gap: 0;
+    padding: 12px 14px 4px;
+  }
+  .s1p__sub--head {
+    padding: 2px 0 10px;
+    border-bottom: var(--d1-frame) solid var(--d1-hair);
+  }
+  .s1p__item {
+    padding: 9px 0;
+    color: var(--d1-ink);
+    font: 400 13px/20px var(--d1-font-sans);
+  }
+  .s1p__item:not(:last-child) {
+    border-bottom: var(--d1-frame) solid var(--d1-hair);
+  }
+  .s1p__box--dark {
+    border-color: var(--d1-terminal);
+    background: var(--d1-terminal);
+  }
+  .s1p__box--dark :is(.s1p__name, .s1p__item) {
+    color: var(--d1-terminal-ink);
+  }
+  .s1p__box--dark .s1p__sub {
+    color: var(--d1-terminal-muted);
+  }
+  .s1p__box--dark :is(.s1p__sub--head, .s1p__item:not(:last-child)) {
+    border-bottom-color: var(--d1-terminal-hair);
+  }
+  .s1p__db {
+    --db-rule: color-mix(in srgb, var(--d1-accent) 24%, transparent);
+    display: flex;
+    flex-direction: column;
+    border: var(--d1-frame) solid var(--d1-accent);
+    background: var(--d1-accent-tint);
+    color: var(--d1-accent-ink);
+  }
+  .s1p__db-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 12px 14px;
+  }
+  .s1p__db-cell:not(:last-child) {
+    border-bottom: var(--d1-frame) solid var(--db-rule);
+  }
+  .s1p__db-cell--sources,
+  .s1p__db-cell--status .s1p__refresh {
+    gap: 8px;
+  }
+  .s1p__db-cell--status {
+    gap: 12px;
+  }
+  .s1p__db-cell--part {
+    padding-block: 10px;
+  }
+  .s1p__db-name {
+    font: 500 15px/20px var(--d1-font-sans);
+  }
+  .s1p__db-sub {
+    font: 400 13px/18px var(--d1-font-sans);
+  }
+  .s1p__db-cell--head .s1p__db-sub {
+    line-height: 20px;
+  }
+  .s1p__db-part {
+    font: 500 13px/18px var(--d1-font-sans);
+  }
+  .s1p__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .s1p__tag {
+    display: flex;
+    align-items: center;
+    height: 26px;
+    padding: 0 8px;
+    border: var(--d1-frame) solid var(--db-rule);
+    font: 400 13px/18px var(--d1-font-sans);
+    white-space: nowrap;
+  }
+  .s1p__status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font: 400 13px/18px var(--d1-font-sans);
+  }
+  .s1p__signal {
+    flex: none;
+    width: 6px;
+    height: 6px;
+    background: var(--d1-signal);
+  }
+  .s1p__refresh {
+    display: flex;
+    flex-direction: column;
+  }
+  .s1p__days {
+    display: flex;
+    gap: 4px;
+  }
+  .s1p__day {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    background: color-mix(in srgb, var(--d1-accent) 20%, transparent);
+  }
+  .s1p__day--today {
+    background: var(--d1-accent);
+  }
+
+  /* desktop drawing (the SVG's classes) */
+  .s1-desk text {
+    font-family: var(--d1-font-sans);
+  }
+  .s1-card {
+    fill: var(--d1-ground);
+    stroke: var(--d1-hair-strong);
+  }
+  .s1-group {
+    fill: none;
+    stroke: #a1a1aa;
+    stroke-dasharray: 4 4;
+  }
+  .s1-focal {
+    fill: var(--d1-accent-tint);
+    stroke: var(--d1-accent);
+  }
+  .s1-dark {
+    fill: var(--d1-terminal);
+    stroke: var(--d1-terminal);
+  }
+  .s1-port {
+    fill: #71717a;
+  }
+  .s1-port--accent {
+    fill: var(--d1-accent);
+  }
+  .s1-rule {
+    fill: none;
+    stroke: var(--d1-hair);
+  }
+  .s1-rule--dark {
+    fill: none;
+    stroke: var(--d1-terminal-hair);
+  }
+  .s1-db-rule,
+  .s1-db-tag {
+    fill: none;
+    stroke: var(--d1-accent);
+    stroke-opacity: 0.24;
+  }
+  .s1-status {
+    fill: var(--d1-signal);
+  }
+  .s1-day {
+    fill: var(--d1-accent);
+    fill-opacity: 0.2;
+  }
+  .s1-day--today {
+    fill-opacity: 1;
+  }
+  .s1-cn {
+    fill: none;
+    stroke: #71717a;
+    stroke-linejoin: miter;
+  }
+  .s1-cn--accent {
+    stroke: var(--d1-accent);
+  }
+  .s1-mask {
+    fill: var(--d1-band-grey);
+  }
+  .s1-t-name {
+    fill: var(--d1-ink);
+    font-size: 15px;
+    font-weight: 500;
+  }
+  .s1-t-sub {
+    fill: var(--d1-muted);
+    font-size: 13px;
+  }
+  .s1-t-row {
+    fill: var(--d1-ink);
+    font-size: 13px;
+  }
+  .s1-t-group {
+    fill: var(--d1-muted);
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .s1-t-label {
+    fill: var(--d1-muted);
+    font-size: 12px;
+  }
+  .s1-t-label--accent {
+    fill: var(--d1-accent);
+  }
+  .s1-t-dbname {
+    fill: var(--d1-accent-ink);
+    font-size: 15px;
+    font-weight: 500;
+  }
+  .s1-t-db,
+  .s1-t-tag {
+    fill: var(--d1-accent-ink);
+    font-size: 13px;
+  }
+  .s1-t-part {
+    fill: var(--d1-accent-ink);
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .s1-t-status,
+  .s1-t-dblabel {
+    fill: var(--d1-accent-ink);
+    font-size: 12px;
+  }
+  .s1-t-name--dark {
+    fill: var(--d1-terminal-ink);
+    font-size: 15px;
+    font-weight: 500;
+  }
+  .s1-t-sub--dark {
+    fill: var(--d1-terminal-muted);
+    font-size: 13px;
+  }
+  .s1-t-row--dark {
+    fill: var(--d1-terminal-ink);
+    font-size: 13px;
+  }
+
+  /* the pulse (system-drawing.ts): a run of emerald on the line, its head, the boxes' edges, the row marks and the
+     chips. The still keeps them at opacity 0; reduced motion and print never show them */
+  .s1-tr {
+    fill: none;
+    stroke: var(--d1-accent);
+    stroke-width: 1.5;
+    stroke-linecap: butt;
+  }
+  .s1-dot {
+    fill: var(--d1-accent);
+  }
+  .s1-edge {
+    fill: none;
+    stroke: var(--d1-accent);
+  }
+  .s1-edge--dash {
+    stroke-dasharray: 4 4;
+  }
+  .s1-edge--dark {
+    stroke: var(--d1-terminal-accent);
+  }
+  .s1-mark {
+    fill: var(--d1-accent);
+  }
+  .s1-mark--dark {
+    fill: var(--d1-terminal-accent);
+  }
+  .s1-chip {
+    fill: var(--d1-ground);
+    stroke: var(--d1-hair-strong);
+  }
+  .s1-t-chip {
+    fill: var(--d1-ink);
+    font-size: 13px;
+    white-space: pre;
+  }
+  .s1-t-chip--note {
+    fill: var(--d1-muted);
+  }
+  /* today's square fills from the bottom */
+  .s1-day--today {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+  }
+  /* with script and motion allowed, the lines wait for the draw-in (no flash of the finished drawing); without them
+     the markup's complete still shows */
+  @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+    .s1-desk:not([data-s1-live]) :is(.s1-lines, .s1-ports),
+    .s1p:not([data-s1-live]) :is([data-s1-path], [data-s1-head], [data-s1-port], .s1p__lane svg, .s1p__label) {
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .s1-beam,
+    .s1-dot,
+    .s1-pulse {
+      display: none;
+    }
+  }
+  @media print {
+    .s1-beam,
+    .s1-dot,
+    .s1-pulse {
+      display: none;
+    }
+  }
+
+  /* ---------- desktop, 1024 px and up ---------- */
+  @media (min-width: 64rem) {
+    .co-hero {
+      display: flex;
+      align-items: flex-start;
+      gap: 48px;
+      max-width: var(--d1-column);
+      margin-inline: auto;
+      padding: 112px 0 0;
+    }
+    .co-hero__text {
+      flex: none;
+      width: 464px;
+    }
+    .co-hero__title {
+      font-size: var(--d1-text-hero);
+      line-height: var(--d1-text-hero-leading);
+    }
+    .co-hero__lead {
+      padding-top: 24px;
+      line-height: 28px;
+    }
+    .co-hero__actions {
+      padding-top: 40px;
+    }
+    .co-hero__actions .co-button {
+      flex: none;
+      padding-inline: 22px;
+    }
+    .co-hero__computer {
+      flex: none;
+      padding-top: 10px;
+    }
+
+    /* the screen: the 702 x 446 desk */
+    .cs__desk {
+      left: 0;
+      width: 702px;
+      height: 446px;
+      margin-left: 0;
+      scale: 1;
+    }
+    .cs-apps {
+      position: static;
+      display: block;
+      width: auto;
+    }
+    .cs-apps__col {
+      position: absolute;
+      top: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      width: 160px;
+    }
+    .cs-apps__col--left {
+      left: 0;
+    }
+    .cs-apps__col--right {
+      left: 542px;
+    }
+    .cs-app {
+      flex: none;
+      width: 160px;
+      gap: 4px;
+    }
+    .cs-app__label {
+      max-width: 124px;
+      padding: 1px 6px;
+      font-size: 13px;
+      line-height: 18px;
+    }
+    .cs-app--wide .cs-app__label {
+      max-width: 136px;
+    }
+    .cs-app__label--desk {
+      display: block;
+    }
+    .cs-app__label--phone {
+      display: none;
+    }
+    .cs-win {
+      top: 12px;
+      left: 170px;
+      width: 362px;
+    }
+    /* drawn 380 tall on the Projects side, its foot behind the dock; the team side is its content's height */
+    .cs-win[data-side='projects'] {
+      height: 380px;
+    }
+    .cs-win__bar {
+      height: 40px;
+      padding: 0 12px;
+    }
+    .cs-seg {
+      --seg-projects: 67px;
+      height: 28px;
+    }
+    .cs-seg__opt {
+      padding: 0 10px;
+    }
+    .cs-win__body {
+      --pad-t: 4px;
+      --pad-x: 14px;
+      padding: var(--pad-t) var(--pad-x) 12px;
+    }
+    .cs-row {
+      align-items: flex-start;
+      padding: 12px 0;
+    }
+    .cs-row__text {
+      display: block;
+    }
+    .cs-line {
+      padding: 12px 0 14px;
+    }
+    .cs-actions {
+      padding-top: 14px;
+    }
+    .cs-button {
+      height: 30px;
+      padding: 0 12px;
+    }
+    .cs-cells {
+      height: 30px;
+    }
+    .cs-cells__cell {
+      width: 30px;
+    }
+    .cs-cells__cell svg {
+      width: 14px;
+      height: 14px;
+    }
+    .cs-cells__cell--linkedin svg {
+      width: 13px;
+      height: 13px;
+    }
+    .cs-dock {
+      position: absolute;
+      top: 372px;
+      left: 263px;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      height: 62px;
+      padding: 0 9px;
+      border: var(--d1-frame) solid var(--d1-ink);
+      background: var(--d1-ground);
+    }
+    .cs-dock__item {
+      display: grid;
+      flex: none;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      border-radius: 9px;
+      background: var(--d1-band);
+    }
+    .cs-dock__item--ask {
+      background: var(--d1-ink);
+    }
+    .cs-agent {
+      top: 330px;
+      left: 261px;
+    }
+
+    /* the tabs: a row, the current one in ink over a 2 px ink rule */
+    .co-tabs {
+      max-width: var(--d1-column);
+      margin-inline: auto;
+      padding: 88px 0 0;
+    }
+    .co-index--page .co-index__list {
+      display: flex;
+      gap: 28px;
+      padding: 0;
+      border-bottom: var(--d1-frame) solid var(--d1-hair);
+      background: none;
+    }
+    .co-index--page .co-index__link {
+      display: inline-grid;
+      width: auto;
+      height: auto;
+      padding: 0 0 14px;
+      background: none;
+      color: var(--d1-muted);
+      white-space: nowrap;
+      transition: color 150ms ease;
+    }
+    /* each tab keeps the width of its bold label, so marking another tab moves nothing */
+    .co-index--page .co-index__link > span,
+    .co-index--page .co-index__link::after {
+      grid-area: 1 / 1;
+    }
+    .co-index--page .co-index__link::after {
+      content: attr(data-label) / '';
+      height: 0;
+      overflow: hidden;
+      font-weight: 500;
+      visibility: hidden;
+    }
+    .co-index--page .co-index__link:hover,
+    .co-index--page .co-index__link[aria-current='true'] {
+      background: none;
+      color: var(--d1-ink);
+    }
+    .co-index--page .co-index__link[aria-current='true'] {
+      padding-bottom: 12px;
+      border-bottom: 2px solid var(--d1-ink);
+    }
+    .co-index--page .co-index__link:focus-visible {
+      outline-offset: 2px;
+    }
+    .co-index--page .co-index__link:active {
+      scale: none;
+    }
+
+    /* the sections: the 1024 px column, 104 px apart */
+    .co-section {
+      max-width: var(--d1-column);
+      margin-inline: auto;
+      padding: 104px 0 0;
+      /* a tab lands its heading 32 px under the header, as Experience and Projects land their rows */
+      scroll-margin-top: -72px;
+    }
+    .co-h2 {
+      padding-bottom: 48px;
+      font-size: var(--d1-text-h2);
+      line-height: var(--d1-text-h2-leading);
+    }
+    .co-cards {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .co-card {
+      padding: 24px 28px 28px;
+    }
+    .co-card:first-child {
+      padding-left: 0;
+    }
+    .co-card:last-child {
+      padding-right: 0;
+    }
+    .co-card + .co-card {
+      border-top: 0;
+      border-left: var(--d1-frame) solid var(--d1-hair);
+    }
+    .co-ways {
+      padding-bottom: 0;
+    }
+    .co-package {
+      gap: 12px;
+      padding-top: 32px;
+      padding-bottom: 40px;
+    }
+    .co-package__duration {
+      font-size: 40px;
+      line-height: 44px;
+    }
+    .co-package__title {
+      padding-top: 20px;
+    }
+
+    .co-ai {
+      max-width: none;
+      padding: 104px 0;
+    }
+    .co-ai__inner {
+      max-width: var(--d1-column);
+      margin-inline: auto;
+    }
+    .co-ai__head {
+      flex-direction: row;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 24px;
+      padding-bottom: 56px;
+    }
+    .co-ai__title {
+      flex: none;
+      width: 420px;
+      max-width: none;
+      font-size: 44px;
+      line-height: 48px;
+    }
+    .co-ai__intro {
+      flex: none;
+      width: 520px;
+      padding-top: 4px;
+      font-size: 18px;
+      line-height: 28px;
+    }
+    .co-ai__caption {
+      max-width: 720px;
+      padding-top: 28px;
+    }
+    .co-ai__list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      padding-top: 72px;
+    }
+    .co-ai__item:nth-child(odd) {
+      padding-right: 24px;
+    }
+    .co-ai__item:nth-child(even) {
+      padding-left: 24px;
+    }
+    .co-ai__item:nth-child(-n + 2) {
+      border-top-color: var(--d1-ink);
+    }
+    .co-ai__item:nth-last-child(-n + 2) {
+      border-bottom: var(--d1-frame) solid var(--d1-hair);
+    }
+    .co-ai__examples {
+      flex-direction: row;
+      gap: 48px;
+    }
+    .co-ai__examples-label {
+      flex: none;
+      width: 220px;
+    }
+    .co-ai__examples-text {
+      flex: 1 1 0;
+    }
+
+    .co-row {
+      flex-direction: row;
+      gap: 32px;
+      padding: 20px 0 22px;
+    }
+    .co-row__title,
+    .co-row__label {
+      flex: none;
+      width: 220px;
+    }
+    .co-row__text,
+    .co-row__value {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+    .co-split {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 24px;
+    }
+    .co-split__head,
+    .co-split__head:has(.co-more) {
+      flex: none;
+      gap: 16px;
+      width: 300px;
+      padding-bottom: 0;
+    }
+    /* the board sets the Agentic heading balanced ("Agentic setups / for teams"); Strategy keeps the plain break the
+       board draws ("Strategy and / advisory"), which balance would move to "Strategy / and advisory" */
+    #co-agentic-title {
+      text-wrap: balance;
+    }
+    .co-more {
+      height: 20px;
+    }
+    .co-list--split {
+      flex: 0 1 660px;
+      min-width: 0;
+    }
+    .co-list--growth .co-row {
+      padding-block: 16px;
+    }
+    .co-list--growth .co-row__title {
+      width: 420px;
+    }
+    .co-list--workshops .co-row {
+      align-items: baseline;
+      padding-block: 22px;
+    }
+    .co-list--workshops .co-row__label {
+      width: 160px;
+    }
+    .co-list--workshops .co-row__value {
+      font-size: 24px;
+      line-height: 32px;
+    }
+    .co-list--workshops .co-row:last-child .co-row__value {
+      line-height: 34px;
+    }
+    .co-list--tools .co-row {
+      gap: 32px;
+      padding-block: 14px;
+    }
+    .co-style__blocks {
+      flex-direction: row;
+      gap: 40px;
+    }
+    .co-style__block {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+
+    .s1-desk {
+      display: block;
+      width: 100%;
+      height: auto;
+      margin-bottom: 32px;
+    }
+    .s1p {
+      display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cs-agent {
+      transition: none;
+    }
+    .co-index__link {
+      transition: none;
+    }
+    .co-button:active,
+    .co-index__link:active {
+      transform: none;
+      scale: none;
+    }
+  }
+
+  @media print {
+    .co-tabs,
+    [data-rows-bar],
+    [data-rows-sheet] {
+      display: none !important;
+    }
+  }
+}

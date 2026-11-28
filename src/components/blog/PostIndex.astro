@@ -1,0 +1,84 @@
+---
+/**
+ * The index with posts (Blog board 2): the topic tabs, then one row per post, newest first: the month it went out,
+ * the title (two lines at most) with its one-sentence summary, the topic and the reading time. The whole row is the
+ * post's link. It replaces the launch page's contents once the Blog has a post.
+ *
+ * The tabs are plain links (/blog?topic=<slug>): without script every post shows, and the script below keeps the
+ * chosen topic's rows. They appear once posts cover two topics, and list only topics that have posts, so no tab
+ * leads to an empty list.
+ */
+import { BLOG_TOPICS, blog } from '../../content/blog-topics';
+import { blogPostPath } from '../../lib/seo';
+import { isoDay, monthOf, readingMinutes, topicOf, withMinutes, type Post } from './posts';
+
+interface Props {
+  posts: Post[];
+}
+
+const { posts } = Astro.props;
+const covered = BLOG_TOPICS.filter((topic) => posts.some((post) => post.data.topic === topic.slug));
+---
+
+<section class="blog-wrap blog-index" aria-label={blog.hero.title}>
+  {
+    covered.length >= 2 && (
+      <nav class="blog-tabs" aria-label={blog.index.tabsLabel} data-blog-tabs>
+        <ul class="blog-tabs__list">
+          <li>
+            <a class="blog-tabs__tab" href="/blog" data-topic-tab="" aria-current="page">
+              {blog.index.allLabel}
+            </a>
+          </li>
+          {covered.map((topic) => (
+            <li>
+              <a class="blog-tabs__tab" href={`/blog?topic=${topic.slug}`} data-topic-tab={topic.slug}>
+                {topic.shortLabel}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    )
+  }
+  <ol class="blog-posts">
+    {
+      posts.map((post) => (
+        <li class="blog-post" data-blog-post data-topic={post.data.topic}>
+          <time class="blog-post__date" datetime={isoDay(post.data.published)}>
+            {monthOf(post.data.published)}
+          </time>
+          <div class="blog-post__main">
+            <h2 class="blog-post__title">
+              <a href={blogPostPath(post.id)}>{post.data.title}</a>
+            </h2>
+            <p class="blog-post__summary" data-post-summary>
+              {post.data.summary}
+            </p>
+          </div>
+          <span class="blog-post__topic" data-post-topic>
+            {topicOf(post).shortLabel}
+          </span>
+          <span class="blog-post__reading" data-post-reading>
+            {withMinutes(blog.index.readingTime, readingMinutes(post))}
+          </span>
+        </li>
+      ))
+    }
+  </ol>
+</section>
+
+<script>
+  // /blog?topic=<slug>: keep that topic's rows and mark its tab. An unknown topic leaves the whole list.
+  const topic = new URLSearchParams(location.search).get('topic');
+  const tabs = [...document.querySelectorAll<HTMLAnchorElement>('[data-topic-tab]')];
+  if (topic && tabs.some((tab) => tab.dataset.topicTab === topic)) {
+    for (const tab of tabs) {
+      if (tab.dataset.topicTab === topic) tab.setAttribute('aria-current', 'page');
+      else tab.removeAttribute('aria-current');
+    }
+    for (const row of document.querySelectorAll<HTMLElement>('[data-blog-post]')) {
+      row.hidden = row.dataset.topic !== topic;
+    }
+  }
+</script>

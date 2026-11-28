@@ -1,0 +1,51 @@
+---
+// Home (design inventory 2.1): the hero with the "Ask your AI about me" toolbar, the workstation, What I do now,
+// Ask (the one React island, hydrated as it nears the view), Things I built, Before this Google, What you can hire me
+// for, Audit build operate, and the shared close. The header and the footer come with Base.
+import { createHash } from 'node:crypto';
+import Base from '../layouts/Base.astro';
+import Ask from '../components/home/Ask';
+import Career from '../components/home/Career.astro';
+import Hero from '../components/home/Hero.astro';
+import Method from '../components/home/Method.astro';
+import Now from '../components/home/Now.astro';
+import Services from '../components/home/Services.astro';
+import Work from '../components/home/Work.astro';
+import Workstation from '../components/home/Workstation.astro';
+import '../components/home/home.css';
+import Close from '../components/shell/Close.astro';
+import { home } from '../content/home';
+import { EARLY_ASK_SCRIPT } from '../scripts/early-presses';
+import { HOLD_ENTRANCE_SCRIPT } from '../motion/scenes/home-entrance';
+import { HASH_LANDING_SCRIPT } from '../scripts/hash-landing';
+
+// The scripts are inline and Astro does not hash inline scripts, so their hashes join this page's policy here, taken
+// from the exact text the page carries: the old addresses' landing, Ask's presses before it hydrates and the
+// workstation's link (they must work from the first paint, before the page's module scripts arrive on a slow phone;
+// early-presses.ts), and the hero entrance's hold (home-entrance.ts).
+for (const script of [HASH_LANDING_SCRIPT, EARLY_ASK_SCRIPT, HOLD_ENTRANCE_SCRIPT])
+  Astro.csp?.insertScriptHash(`sha256-${createHash('sha256').update(script).digest('base64')}`);
+---
+
+<Base route="/" wallpaper>
+  <script is:inline slot="early" set:html={HASH_LANDING_SCRIPT} />
+  <script is:inline slot="early" set:html={EARLY_ASK_SCRIPT} />
+  <main class="home">
+    <Hero />
+    <Workstation />
+    {/* the hero's entrance is held from here, right after its six rows, not from a module script that arrives late */}
+    <script is:inline set:html={HOLD_ENTRANCE_SCRIPT} />
+    <Now />
+    <section class="home-section home-ask" id="ask" aria-labelledby="ask-title">
+      <Ask client:visible copy={home.ask} />
+      <p class="sr-only" role="status" aria-live="polite" data-ask-early data-working={home.ask.states.working}></p>
+      <p class="home-ask__early-failed" data-ask-early-failed hidden>{home.ask.states.failed}</p>
+    </section>
+    <Work />
+    <Career />
+    <Services />
+    <Method />
+    <Close route="/" />
+  </main>
+</Base>
+

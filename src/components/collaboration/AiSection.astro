@@ -1,0 +1,53 @@
+---
+/**
+ * AI agents and automation (board 4XB-0; phone PNG-0): the full-width grey band (ruling 81), the heading and intro,
+ * the S1e2 system drawing, its caption and the proof line (the three demo names link to the demos, ruling 13), the
+ * twelve items in pairs (one column on the phone) and "Examples of work it covers".
+ */
+import SystemDrawing from './SystemDrawing.astro';
+import { collaboration } from '../../content/collaboration';
+
+const { ai } = collaboration;
+---
+
+<section class="co-section co-ai" id={ai.id} data-rows-item aria-labelledby="co-ai-title">
+  <div class="co-ai__inner">
+    <div class="co-ai__head">
+      <h2 class="co-ai__title" id="co-ai-title" tabindex="-1">{ai.heading}</h2>
+      <p class="co-ai__intro">{ai.intro}</p>
+    </div>
+    <SystemDrawing />
+    <div class="co-ai__caption">
+      <p>{ai.caption}</p>
+      <p class="co-ai__proof">
+        {
+          ai.proof.map((s) =>
+            s.type === 'link' ? (
+              <a class="co-ai__demo" href={s.href}>{s.text}</a>
+            ) : s.type === 'strong' ? (
+              <strong>{s.text}</strong>
+            ) : s.type === 'ink' ? (
+              <span class="co-ai__ink">{s.text}</span>
+            ) : (
+              s.text
+            ),
+          )
+        }
+      </p>
+    </div>
+    <ul class="co-ai__list" role="list">
+      {
+        ai.items.map((item) => (
+          <li class="co-ai__item">
+            <h3 class="co-item__title">{item.title}</h3>
+            <p class="co-item__text">{item.text}</p>
+          </li>
+        ))
+      }
+    </ul>
+    <div class="co-ai__examples">
+      <p class="co-ai__examples-label">{ai.examples.label}</p>
+      <p class="co-ai__examples-text">{ai.examples.text}</p>
+    </div>
+  </div>
+</section>

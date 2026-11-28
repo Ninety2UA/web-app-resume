@@ -1,0 +1,99 @@
+---
+/**
+ * Experience, XIa (ruling 48) with the filter F1 (ruling 57) and the hero computer A2 (rulings 55, 59, 64): the hero
+ * text beside the computer; the filter; then the index, sticky beside the rows on the desktop and a bar with a bottom
+ * sheet on the phone; the rows, which open; the shared close. Every visible string of the hero, the filter and the
+ * rows is the protected text (src/content/experience.ts, generated) and carries data-protected; the page adds no
+ * words. The rows, the filter, the index and the sheet run on the shared row engine (src/scripts/rows.ts).
+ */
+import { createHash } from 'node:crypto';
+import Base from '../layouts/Base.astro';
+import Close from '../components/shell/Close.astro';
+import Computer from '../components/shell/Computer.astro';
+import RowsSheet from '../components/shell/RowsSheet.astro';
+import Filters from '../components/experience/Filters.astro';
+import HeroScreen from '../components/experience/HeroScreen.astro';
+import RoleIndex, { type IndexGroup } from '../components/experience/RoleIndex.astro';
+import RoleRow from '../components/experience/RoleRow.astro';
+import { FILTER_RESULT, SHEET_CLOSE } from '../components/experience/labels';
+import { experience } from '../content/experience';
+import { ROWS_NOSCRIPT_CSS } from '../scripts/rows';
+import '../components/experience/experience.css';
+
+const { hero, filters, filterLabel, groups, education } = experience;
+const firstRole = groups[0].roles[0].slug;
+const indexGroups: IndexGroup[] = [
+  ...groups.map((g) => ({ heading: g.heading, entries: g.roles })),
+  { heading: education.heading, entries: education.entries },
+];
+const entryTags = [...groups.flatMap((g) => g.roles.map((r) => r.tags)), ...education.entries.map(() => [])];
+
+// "revenue-driving" stays whole at the end of the paragraph (the design notes: no break at its hyphen)
+const KEEP_WHOLE = 'revenue-driving';
+const [before, after] = hero.paragraph.includes(KEEP_WHOLE) ? hero.paragraph.split(KEEP_WHOLE) : [hero.paragraph, null];
+
+// the page's one inline style: shown only when script is off, so its hash joins the page policy
+Astro.csp?.insertStyleHash(`sha256-${createHash('sha256').update(ROWS_NOSCRIPT_CSS).digest('base64')}`);
+---
+
+<Base route="/experience" wallpaper>
+  <main class="xp">
+    <section class="xp-hero" aria-labelledby="experience-title">
+      <div class="xp-hero__text">
+        <h1 class="xp-hero__title" id="experience-title" data-protected>{hero.title}</h1>
+        <div class="xp-hero__copy">
+          <p class="xp-hero__lead" data-protected>{hero.lead}</p>
+          <p class="xp-hero__para" data-protected>
+            {before}{after !== null && <span class="xp-nowrap">{KEEP_WHOLE}</span>}{after}
+          </p>
+        </div>
+      </div>
+      <div class="xp-hero__computer">
+        <Computer route="/experience"><HeroScreen /></Computer>
+      </div>
+    </section>
+
+    <div class="xp-rows" data-rows>
+      <div class="xp-filters">
+        <Filters label={filterLabel} filters={filters} entries={entryTags} />
+        <p class="sr-only" role="status" data-rows-status={FILTER_RESULT}></p>
+      </div>
+      <div class="xp-columns">
+        <div class="xp-columns__index">
+          <RoleIndex groups={indexGroups} labelledBy="experience-title" />
+        </div>
+        <div class="xp-list" data-rows-list>
+          {
+            groups.map((group) => (
+              <div class="xp-group" data-rows-group>
+                {group.heading && (
+                  <h2 class="xp-group__head" data-protected>
+                    {group.heading}
+                  </h2>
+                )}
+                {group.roles.map((role) => (
+                  <RoleRow entry={role} open={role.slug === firstRole} />
+                ))}
+              </div>
+            ))
+          }
+          <div class="xp-group" data-rows-group>
+            <h2 class="xp-group__head" data-protected>{education.heading}</h2>
+            {education.entries.map((entry) => <RoleRow entry={entry} />)}
+          </div>
+        </div>
+      </div>
+      <RowsSheet sheetId="experience-sheet" barLabelId="experience-bar-label" labelledBy="experience-title" closeLabel={SHEET_CLOSE}>
+        <RoleIndex groups={indexGroups} labelledBy="experience-title" class="xp-index--sheet" />
+      </RowsSheet>
+    </div>
+
+    <noscript><style is:inline set:html={ROWS_NOSCRIPT_CSS}></style></noscript>
+    <Close route="/experience" />
+  </main>
+</Base>
+
+<script>
+  import { initAllRows } from '../scripts/rows';
+  initAllRows();
+</script>

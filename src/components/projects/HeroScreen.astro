@@ -1,0 +1,126 @@
+---
+/**
+ * The Projects hero computer's screen, the designed still frame (hero-scene.ts): goes in <Computer>'s slot. One set of
+ * elements serves both screens: each carries its desktop and phone place as CSS variables; the phone layout is a
+ * 356 px wide desk centred on the screen, with six of the icons.
+ *
+ * The hero loop (src/motion/scenes/projects-hero.ts) plays over this still. Its hooks, all stable:
+ * [data-scene="projects"] on the root; [data-scene-icon="<project slug>"] with
+ * [data-scene-frame] (the 48 px frame), [data-scene-label] and [data-scene-selected] (the tag fill, shown on Agent
+ * Triforge in the still) inside; [data-scene-window="browser"] with [data-scene-url], [data-scene-controls] (minimize,
+ * maximize, close) and [data-scene-shot] (the live page); [data-scene-dock]; [data-scene-agent] with
+ * [data-scene-arrow] and [data-scene-tag].
+ *
+ * The screen is a picture (aria-hidden in <Computer>); the list below is the keyboard and screen-reader path.
+ */
+import { projects } from '../../content/projects';
+import { HERO_SHOTS } from './shots';
+import { SCENE } from './hero-scene';
+import PointerArrow from '../shell/PointerArrow.astro';
+
+const px = (n: number) => `${n}px`;
+/** An icon's label: the project's name, in two lines where the board breaks it. */
+const linesOf = (icon: (typeof SCENE.icons)[number]) => {
+  const words = projects.rows.find((row) => row.slug === icon.id)!.name.split(' ');
+  const at = 'breakAfter' in icon ? icon.breakAfter : words.length;
+  return [words.slice(0, at).join(' '), words.slice(at).join(' ')].filter(Boolean);
+};
+const [wx, wy, ww, wh] = SCENE.window.desk;
+const [pwx, pwy, pww, pwh] = SCENE.window.phone;
+const { desktop, phone } = HERO_SHOTS;
+---
+
+<div class="pjh" data-scene="projects">
+  <div class="pjh__desk">
+    {
+      SCENE.icons.map((icon) => (
+        <div
+          class:list={['pjh-icon', !icon.phone && 'pjh-icon--desk-only', linesOf(icon).length > 1 && 'pjh-icon--two']}
+          data-scene-icon={icon.id}
+          style={`--x:${px(icon.desk[0])};--y:${px(icon.desk[1])}` + (icon.phone ? `;--px:${px(icon.phone[0])};--py:${px(icon.phone[1])}` : '')}
+        >
+          <span class="pjh-icon__frame" data-scene-frame>
+            <svg width="28" height="28" viewBox="0 0 28 28" set:html={icon.glyph} />
+          </span>
+          <span class="pjh-icon__label">
+            <span class="pjh-icon__text" data-scene-label>
+              {linesOf(icon).map((line, i) => (i > 0 ? [<br />, line] : line))}
+            </span>
+            <span
+              class="pjh-icon__text pjh-icon__text--selected"
+              data-scene-selected
+              style={'selected' in icon && icon.selected ? undefined : 'opacity:0'}
+            >
+              {linesOf(icon).map((line, i) => (i > 0 ? [<br />, line] : line))}
+            </span>
+          </span>
+        </div>
+      ))
+    }
+
+    <div
+      class="pjh-window"
+      data-scene-window="browser"
+      style={`--x:${px(wx)};--y:${px(wy)};--w:${px(ww)};--h:${px(wh)};--px:${px(pwx)};--py:${px(pwy)};--pw:${px(pww)};--ph:${px(pwh)}`}
+    >
+      <div class="pjh-window__bar">
+        <span class="pjh-window__url" data-scene-url>{projects.computer.browserUrl}</span>
+        <span class="pjh-window__controls" data-scene-controls>
+          <svg width="60" height="12" viewBox="0 0 60 12">
+            <path d="M2 6H11" fill="none" stroke="currentColor" stroke-width="1.2"></path>
+            <rect x="25.5" y="1.5" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1.2"></rect>
+            <path d="M49 1.5L58 10.5M58 1.5L49 10.5" fill="none" stroke="currentColor" stroke-width="1.2"></path>
+          </svg>
+        </span>
+      </div>
+      <picture class="pjh-window__page">
+        <source media="(min-width: 64rem)" srcset={desktop.srcset} width={desktop.width} height={desktop.height} />
+        <img
+          data-scene-shot
+          src={phone.src}
+          srcset={phone.srcset}
+          width={phone.width}
+          height={phone.height}
+          alt=""
+          decoding="async"
+        />
+      </picture>
+    </div>
+
+    <div class="pjh-dock" data-scene-dock style={`--x:${px(SCENE.dock[0])};--y:${px(SCENE.dock[1])}`}>
+      <span class="pjh-dock__item pjh-dock__item--on">
+        <svg width="22" height="16" viewBox="0 0 22 16">
+          <path d="M2 2L8 8L2 14" fill="none" stroke="#FFFFFF" stroke-width="1.8"></path>
+          <path d="M11 14H20" fill="none" stroke="#FFFFFF" stroke-width="1.8"></path>
+        </svg>
+      </span>
+      <span class="pjh-dock__item">
+        <svg width="28" height="22" viewBox="0 0 28 22">
+          <path d="M2 4.5V19.5H26V7H13L10.5 3H2Z" fill="#E4E4E7" stroke="#52525C" stroke-width="1.4" stroke-linejoin="round"></path>
+          <path d="M2 9H26" fill="none" stroke="#52525C" stroke-width="1.4" stroke-linejoin="round"></path>
+        </svg>
+      </span>
+      <span class="pjh-dock__item">
+        <svg width="22" height="26" viewBox="0 0 22 26">
+          <path d="M3 1.5H14L19.5 7V24.5H3Z" fill="#FFFFFF" stroke="#52525C" stroke-width="1.4" stroke-linejoin="round"></path>
+          <path d="M14 1.5V7H19.5" fill="none" stroke="#52525C" stroke-width="1.4" stroke-linejoin="round"></path>
+          <path d="M6.5 12H16M6.5 16H16M6.5 20H12" fill="none" stroke="#52525C" stroke-width="1.4" stroke-linejoin="round"></path>
+        </svg>
+      </span>
+    </div>
+
+    <div
+      class="pjh-agent"
+      data-scene-agent
+      style={`--x:${px(SCENE.agent.desk[0])};--y:${px(SCENE.agent.desk[1])};--px:${px(SCENE.agent.phone[0])};--py:${px(SCENE.agent.phone[1])}`}
+    >
+      <PointerArrow data-scene-arrow />
+      <span class="pjh-agent__tag" data-scene-tag>{projects.computer.pointer}</span>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { mountProjectsHero } from '../../motion/scenes/projects-hero';
+  for (const root of document.querySelectorAll<HTMLElement>('[data-scene="projects"]')) mountProjectsHero(root);
+</script>

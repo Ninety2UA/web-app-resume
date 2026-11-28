@@ -1,0 +1,22 @@
+---
+/**
+ * The Blog hero (Blog boards 1, 2 and 4): "Blog" and the intro in a 464 px column, the Blog computer with its left
+ * edge on the page's centre line and its right edge 16 px from the screen's. The same on the launch page and the
+ * index with posts.
+ */
+import Computer from '../shell/Computer.astro';
+import { blog } from '../../content/blog-topics';
+import BlogDesk from './BlogDesk.astro';
+---
+
+<section class="blog-hero" aria-labelledby="blog-title">
+  <div class="blog-hero__text">
+    <h1 class="blog-hero__title" id="blog-title">{blog.hero.title}</h1>
+    <p class="blog-hero__intro">{blog.hero.intro}</p>
+  </div>
+  <div class="blog-hero__computer">
+    <Computer route="/blog">
+      <BlogDesk />
+    </Computer>
+  </div>
+</section>

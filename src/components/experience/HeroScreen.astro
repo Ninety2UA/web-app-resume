@@ -1,0 +1,182 @@
+---
+/**
+ * The Experience hero computer's screen, the designed still frame (hero-scene.ts): goes in <Computer>'s slot. One set
+ * of elements serves both screens: each carries its desktop and phone place as CSS variables, and the phone layout is
+ * a 356 px wide desk centred on the screen. Stable hooks for the motion layer: [data-scene="experience"] on the root;
+ * [data-scene-icon="<id>"] with [data-scene-label] and [data-scene-selected] (the tag fill) inside;
+ * [data-scene-window="ask"]; [data-scene-command], [data-scene-line="<n>"], [data-scene-prompt] and
+ * [data-scene-caret] in the terminal; [data-scene-dock]; [data-scene-agent].
+ *
+ * The screen is a picture (aria-hidden in <Computer>): its folders, career lines and Files rows are pointer targets
+ * only (tabindex -1, data-rows-target), each opening its role in the list below; the list itself is the keyboard path.
+ *
+ * The motion (src/motion/scenes/experience-hero.ts) plays the story up to this still once, when the hero first comes
+ * into view. It also drives the Google folder's Files window ([data-scene-window="files"], its rows
+ * [data-scene-file] with their hover band [data-scene-band]), closed in the still, the typed command
+ * ([data-scene-typed]) and its caret ([data-scene-typing]). Where the motion will play, the page shows the story's
+ * first frame until the script takes over (experience.css, the scripting and reduced-motion media queries).
+ */
+import { SCENE } from './hero-scene';
+import PointerArrow from '../shell/PointerArrow.astro';
+
+const px = (n: number) => `${n}px`;
+const nameColumn = Math.max(...SCENE.lines.map((l) => l.name.length));
+const [askX, askY, askW] = SCENE.ask.desk;
+const [askPX, askPY, askPW, askPH] = SCENE.ask.phone;
+const [filesX, filesY, filesW] = SCENE.files.desk;
+const [filesPX, filesPY, filesPW, filesPH] = SCENE.files.phone;
+---
+
+<div class="xh" data-scene="experience">
+  <div class="xh__desk">
+    {
+      SCENE.icons.map((icon) => (
+        <div
+          class="xh-icon"
+          data-scene-icon={icon.id}
+          data-rows-target={icon.target ?? undefined}
+          tabindex={icon.target ? '-1' : undefined}
+          style={`--x:${px(icon.desk[0])};--y:${px(icon.desk[1])};--px:${px(icon.phone[0])};--py:${px(icon.phone[1])}`}
+        >
+          <span class="xh-icon__frame">
+            {icon.glyph === 'folder' && (
+              <svg width="28" height="28" viewBox="0 0 28 28">
+                <path d="M3.5 6.5H11L13.5 9.5H24.5V22.5H3.5Z" fill="#FFFFFF" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" />
+                <path d="M3.5 12.5H24.5" fill="none" stroke="currentColor" stroke-width="1.3" />
+              </svg>
+            )}
+            {icon.glyph === 'ask' && (
+              <span class="xh-icon__tile">
+                <svg width="20" height="14" viewBox="0 0 20 14">
+                  <path d="M2 2L7 7L2 12" fill="none" stroke="#FFFFFF" stroke-width="1.6" />
+                  <path d="M10 12H18" fill="none" stroke="#FFFFFF" stroke-width="1.6" />
+                </svg>
+              </span>
+            )}
+            {icon.glyph === 'doc' && (
+              <svg width="28" height="28" viewBox="0 0 28 28">
+                <path d="M6.5 2.5H17L22.5 8V25.5H6.5Z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" />
+                <path d="M17 2.5V8H22.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" />
+                <path d="M10 13H19M10 17H19M10 21H15" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" />
+              </svg>
+            )}
+          </span>
+          <span class="xh-icon__label">
+            <span class="xh-icon__text" data-scene-label>{icon.label}</span>
+            <span class="xh-icon__text xh-icon__text--selected" data-scene-selected style={icon.selected ? undefined : 'opacity:0'}>
+              {icon.label}
+            </span>
+          </span>
+        </div>
+      ))
+    }
+
+    <div class="xh-dock" data-scene-dock style={`--x:${px(SCENE.dock[0])};--y:${px(SCENE.dock[1])}`}>
+      <span class="xh-dock__item xh-dock__item--ask">
+        <svg width="22" height="16" viewBox="0 0 22 16">
+          <path d="M2 2L8 8L2 14" fill="none" stroke="#FFFFFF" stroke-width="1.8" />
+          <path d="M11 14H20" fill="none" stroke="#FFFFFF" stroke-width="1.8" />
+        </svg>
+      </span>
+      <span class="xh-dock__item">
+        <svg width="28" height="22" viewBox="0 0 28 22">
+          <path d="M2 4.5V19.5H26V7H13L10.5 3H2Z" fill="#E4E4E7" stroke="#52525C" stroke-width="1.4" stroke-linejoin="round" />
+          <path d="M2 9H26" fill="none" stroke="#52525C" stroke-width="1.4" stroke-linejoin="round" />
+        </svg>
+      </span>
+      <span class="xh-dock__item">
+        <svg width="22" height="26" viewBox="0 0 22 26">
+          <path d="M3 1.5H14L19.5 7V24.5H3Z" fill="#FFFFFF" stroke="#52525C" stroke-width="1.4" stroke-linejoin="round" />
+          <path d="M14 1.5V7H19.5" fill="none" stroke="#52525C" stroke-width="1.4" stroke-linejoin="round" />
+          <path d="M6.5 12H16M6.5 16H16M6.5 20H12" fill="none" stroke="#52525C" stroke-width="1.4" stroke-linejoin="round" />
+        </svg>
+      </span>
+    </div>
+
+    <section
+      class="xh-window"
+      data-scene-window="ask"
+      style={`--x:${px(askX)};--y:${px(askY)};--w:${px(askW)};--px:${px(askPX)};--py:${px(askPY)};--pw:${px(askPW)};--ph:${px(askPH)}`}
+    >
+      <div class="xh-window__bar">
+        <span class="xh-window__title">{SCENE.window}</span>
+        <svg width="76" height="12" viewBox="0 0 76 12">
+          <path d="M2 6H12" fill="none" stroke="currentColor" stroke-width="1.2" />
+          <rect x="33.5" y="1.5" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1.2" />
+          <path d="M65 1.5L74 10.5M74 1.5L65 10.5" fill="none" stroke="currentColor" stroke-width="1.2" />
+        </svg>
+      </div>
+      <div class="xh-term" style={`--name:${nameColumn}ch`}>
+        <div class="xh-term__line" data-scene-command>
+          <span class="xh-term__prompt">{SCENE.prompt} </span><span data-scene-typed>{SCENE.command}</span><span
+            class="xh-term__caret xh-term__caret--typing"
+            data-scene-typing></span>
+        </div>
+        <div class="xh-term__out">
+          {
+            SCENE.lines.map((line, i) => (
+              <div
+                class:list={['xh-term__row', line.now && 'xh-term__row--now']}
+                data-scene-line={i}
+                data-rows-target={line.target}
+                tabindex="-1"
+              >
+                <span>{line.year}</span>
+                <span>{line.name}</span>
+                {line.city && <span>{line.city}</span>}
+              </div>
+            ))
+          }
+        </div>
+        <div class="xh-term__line" data-scene-prompt>
+          <span class="xh-term__prompt">{SCENE.prompt} </span><span class="xh-term__caret" data-scene-caret></span>
+        </div>
+      </div>
+    </section>
+
+    <section
+      class="xh-window xh-window--files"
+      data-scene-window="files"
+      style={`--x:${px(filesX)};--y:${px(filesY)};--w:${px(filesW)};--px:${px(filesPX)};--py:${px(filesPY)};--pw:${px(filesPW)};--ph:${px(filesPH)};visibility:hidden;opacity:0`}
+    >
+      <div class="xh-window__bar">
+        <span class="xh-window__title">{SCENE.files.title}</span>
+        <svg width="76" height="12" viewBox="0 0 76 12">
+          <path d="M2 6H12" fill="none" stroke="currentColor" stroke-width="1.2" />
+          <rect x="33.5" y="1.5" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1.2" />
+          <path d="M65 1.5L74 10.5M74 1.5L65 10.5" fill="none" stroke="currentColor" stroke-width="1.2" />
+        </svg>
+      </div>
+      <div class="xh-files">
+        {
+          SCENE.files.rows.map((row, i) => (
+            <div class="xh-files__row" data-scene-file={i} data-rows-target={row.target} tabindex="-1">
+              <i class="xh-files__band" data-scene-band></i>
+              <svg class="xh-files__glyph" width="16" height="16" viewBox="0 0 16 16">
+                <path d="M3.5 1.5H9.5L12.5 4.5V14.5H3.5Z" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round" />
+                <path d="M9.5 1.5V4.5H12.5M5.75 8H10.25M5.75 10.5H10.25" fill="none" stroke="currentColor" stroke-width="1.1" />
+              </svg>
+              <span class="xh-files__title">{row.title}</span>
+              <span class="xh-files__year">{row.year}</span>
+              <span class="xh-files__city">{row.city}</span>
+            </div>
+          ))
+        }
+      </div>
+    </section>
+
+    <div
+      class="xh-agent"
+      data-scene-agent
+      style={`--x:${px(SCENE.agent.desk[0])};--y:${px(SCENE.agent.desk[1])};--px:${px(SCENE.agent.phone[0])};--py:${px(SCENE.agent.phone[1])};--rx:${px(SCENE.rest.desk[0])};--ry:${px(SCENE.rest.desk[1])};--prx:${px(SCENE.rest.phone[0])};--pry:${px(SCENE.rest.phone[1])}`}
+    >
+      <PointerArrow />
+      <span class="xh-agent__tag">{SCENE.pointer}</span>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { mountExperienceHero } from '../../motion/scenes/experience-hero';
+  for (const root of document.querySelectorAll<HTMLElement>('[data-scene="experience"]')) mountExperienceHero(root);
+</script>

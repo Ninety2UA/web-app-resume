@@ -1,0 +1,23 @@
+---
+/**
+ * "Ask your AI about this post" (ruling 35, Blog article board): the shared toolbar at its footer size, with this
+ * label, a prompt that points at the post's Markdown copy, and no copy cell. ChatGPT, Claude and Perplexity open
+ * with the prompt in their address; Gemini's cell copies it as Gemini opens (shell/AskYourAi.astro).
+ */
+import AskYourAi from '../shell/AskYourAi.astro';
+import { blog } from '../../content/blog-topics';
+
+interface Props {
+  title: string;
+  markdownUrl: string;
+}
+
+const { title, markdownUrl } = Astro.props;
+const { article } = blog;
+---
+
+<AskYourAi
+  route="/blog"
+  size="footer"
+  post={{ label: article.askAi, prompt: article.askAiPrompt(title, markdownUrl), linkLabel: article.askAiLink }}
+/>

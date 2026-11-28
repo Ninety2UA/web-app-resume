@@ -1,0 +1,58 @@
+---
+/**
+ * The phone's index on the row pages, Experience, Projects and Collaboration (rulings 49 and 50; the sheet board, the
+ * phone boards' index bar, board PI6-0): a 64 px bar, hidden on the first screen, that slides in at the top once the
+ * list reaches it and names the entry in view (the row engine copies the current index entry into it), and a bottom
+ * sheet with the page's index over a 40% ink scrim. The bar's chevron opens the sheet, and so does a tap anywhere on
+ * the bar; the chevron is named by the page title and the entry in the bar. The sheet closes by a swipe down, a tap
+ * on the dimmed page, the bar, Escape and its close cell (a cross, named for screen readers only, ruling 49).
+ * Desktop has neither. The page passes its index in the slot; the row engine (src/scripts/rows.ts) drives both parts
+ * through their data-rows-* attributes, and rows-sheet.css draws them.
+ */
+import './rows-sheet.css';
+
+interface Props {
+  /** The dialog's id, which the chevron controls. */
+  sheetId: string;
+  /** The bar label's id, the second half of the chevron's name. */
+  barLabelId: string;
+  /** The page title's id: it names the sheet and starts the chevron's name. */
+  labelledBy: string;
+  /** The close cell's name for screen readers. */
+  closeLabel: string;
+  /** Leaves both parts out of the page's Markdown copy for agents, where the page already lists the same anchors. */
+  agentSkip?: boolean;
+}
+
+const { sheetId, barLabelId, labelledBy, closeLabel, agentSkip = false } = Astro.props;
+const skip = agentSkip ? { 'data-agent-skip': '' } : {};
+---
+
+<div class="rows-bar" data-rows-bar {...skip}>
+  <span class="rows-bar__label" id={barLabelId} data-rows-bar-label></span>
+  <button
+    class="rows-bar__open"
+    type="button"
+    data-rows-sheet-open
+    aria-haspopup="dialog"
+    aria-expanded="false"
+    aria-controls={sheetId}
+    aria-labelledby={`${labelledBy} ${barLabelId}`}
+  >
+    <svg width="14" height="14" viewBox="0 0 14 14" focusable="false" aria-hidden="true">
+      <path d="M2 5L7 10L12 5" fill="none" stroke="currentColor" stroke-width="1.5"></path>
+    </svg>
+  </button>
+</div>
+
+<dialog class="rows-sheet" id={sheetId} data-rows-sheet {...skip} aria-labelledby={labelledBy}>
+  <div class="rows-sheet__grab" data-rows-sheet-grab>
+    <span class="rows-sheet__grabber" aria-hidden="true"></span>
+    <button class="rows-sheet__close" type="button" data-rows-sheet-close aria-label={closeLabel}>
+      <svg width="14" height="14" viewBox="0 0 14 14" focusable="false" aria-hidden="true">
+        <path d="M2 2L12 12M12 2L2 12" fill="none" stroke="currentColor" stroke-width="1.5"></path>
+      </svg>
+    </button>
+  </div>
+  <slot />
+</dialog>

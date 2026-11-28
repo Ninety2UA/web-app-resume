@@ -1,0 +1,29 @@
+---
+/**
+ * The Home hero (design inventory 2.1, section 2): the name, the sentence, "Book a call" and "Resume (PDF)", the
+ * "Ask your AI about me" toolbar and the note pointing at Ask. Centred from 1024 px, left-aligned on the phone, where
+ * the two buttons share the width. Nothing here waits for a script: the name, the page's largest text, is in the
+ * first paint. The film's entrance plays once on load in CSS (home.css): the rows (data-home-entrance) rise into place
+ * on its stagger, and the name and the sentence only rise, so they are painted whole from the first frame. An inline
+ * script after the workstation (index.astro, src/motion/scenes/home-entrance.ts) holds each row while it is off screen
+ * or the tab is hidden, so a page opened at #ask, or left at once, saves the entrance for when the hero is seen.
+ */
+import { home } from '../../content/home';
+import AskYourAi from '../shell/AskYourAi.astro';
+
+const { hero } = home;
+---
+
+<section class="home-hero" data-home-hero aria-labelledby="home-title">
+  <h1 class="home-hero__title" id="home-title" data-home-entrance>{hero.title}</h1>
+  <p class="home-hero__sentence" data-home-entrance>{hero.sentence}</p>
+  <div class="home-hero__actions" data-home-entrance>
+    <a class="home-button" href={hero.primary.href}>{hero.primary.label}</a>
+    <a class="home-button home-button--ghost" href={hero.secondary.href}>{hero.secondary.label}</a>
+  </div>
+  <div class="home-hero__toolbar" data-home-entrance>
+    <AskYourAi route="/" size="hero" />
+  </div>
+  <p class="home-hero__note" data-home-entrance>{hero.note}</p>
+</section>
+

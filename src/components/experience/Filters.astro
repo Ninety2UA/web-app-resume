@@ -1,0 +1,53 @@
+---
+/**
+ * The filter, F1 (rulings 57 and 58): six equal cells, each a native radio with its label and the number of entries
+ * it shows; one ink fill slides to the chosen cell, carrying a white copy of the labels that it reveals as it passes.
+ * The labels are protected text; the counts are counted here from the tags (All Experience counts every entry, the
+ * Education entry included). The legend is the filter group's name from the protected page, for screen readers.
+ */
+import type { ExperienceFilter } from '../../content/types';
+
+interface Props {
+  label: string;
+  filters: readonly ExperienceFilter[];
+  /** Every entry's tags, the Education entry's (none) included. */
+  entries: readonly (readonly string[])[];
+}
+
+const { label, filters, entries } = Astro.props;
+const countOf = (id: string) => (id === 'all' ? entries.length : entries.filter((tags) => tags.includes(id)).length);
+---
+
+<fieldset class="xp-filter" data-rows-filter>
+  <legend class="sr-only">{label}</legend>
+  <div class="xp-filter__cells">
+    {
+      filters.map((filter) => (
+        <label class="xp-filter__cell">
+          <input
+            class="sr-only"
+            type="radio"
+            name="experience-filter"
+            value={filter.id}
+            checked={filter.id === 'all'}
+            autocomplete="off"
+          />
+          <span class="xp-filter__label" data-protected>{filter.label}</span>
+          <span class="xp-filter__count" data-filter-count>{countOf(filter.id)}</span>
+        </label>
+      ))
+    }
+    <span class="xp-filter__fill" aria-hidden="true">
+      <span class="xp-filter__copy">
+        {
+          filters.map((filter) => (
+            <span class="xp-filter__cell xp-filter__cell--copy">
+              <span class="xp-filter__label">{filter.label}</span>
+              <span class="xp-filter__count">{countOf(filter.id)}</span>
+            </span>
+          ))
+        }
+      </span>
+    </span>
+  </div>
+</fieldset>

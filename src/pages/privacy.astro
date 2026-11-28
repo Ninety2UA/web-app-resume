@@ -1,0 +1,14 @@
+---
+// The privacy policy (/privacy), in the Blog's article layout (src/components/legal/LegalArticle.astro); its words are in
+// src/content/legal.ts. It ends on its text, without the close: no close word is recorded for the legal pages.
+//
+// NOT CHECKED BY A LAWYER. This text has not yet been checked by a lawyer or a legal-text generator; the owner has
+// the final text checked before launch. The page shows no note about it.
+import Base from '../layouts/Base.astro';
+import LegalArticle from '../components/legal/LegalArticle.astro';
+import { LEGAL_PAGES } from '../content/legal';
+---
+
+<Base route="/privacy">
+  <LegalArticle page={LEGAL_PAGES['/privacy']} />
+</Base>

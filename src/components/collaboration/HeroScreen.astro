@@ -1,0 +1,190 @@
+---
+/**
+ * The Collaboration hero computer's screen with the hiring switch (ruling 94a), drawn as the designed still: the five offer areas as
+ * apps, the window on its "Projects" side with the Agent pointer resting on "Book a call", and the dock. Goes in
+ * <Computer route="/collaboration">'s slot. Desktop: the 702 x 446 screen, two columns of apps, the window 362 wide
+ * and 380 tall (its foot behind the dock). Phone: a 356 px desk centred on the screen (scaled down where the screen is
+ * narrower), one row of five apps by their short names, the window 336 wide at its content's height.
+ *
+ * The window's two-part switch is pressable (ruling): a press shows the other side, the window's height follows its
+ * content, and the first press tells the hero loop to stop (hero-switch.ts). The screen is a picture (aria-hidden in
+ * <Computer>): its controls carry tabindex="-1", and the page's own buttons are the keyboard path.
+ *
+ * The hero loop (src/motion/scenes/collab-hero.ts) plays the switch over this still and stops at the visitor's first
+ * press. Its hooks, all stable:
+ * - [data-scene="collaboration"] the scene root; [data-collab-app="<name>"] each app.
+ * - [data-collab-window] the window, with data-side="projects" | "team" (the side the page's CSS draws).
+ * - [data-collab-switch] the switch; [data-collab-switch-option="projects" | "team"] its two buttons;
+ *   [data-collab-switch-thumb] the ink layer over them, clipped to the chosen segment (clip-path inset).
+ * - [data-collab-side="projects"] the three rows ([data-collab-row] each); [data-collab-side="team"] the line.
+ * - [data-collab-actions] the action row both sides share; [data-collab-action="resume" | "book" | "cells"] its items.
+ * - [data-collab-dock] the dock (desktop); [data-collab-agent] the Agent pointer, with [data-collab-agent-arrow].
+ * - On the first press, the nearest [data-computer] gets data-visitor-took-over and the event
+ *   "collaboration:took-over" (bubbling, detail { side }) fires from it, before the window changes side.
+ */
+import ContactMark from '../shell/ContactMark.astro';
+import { collaboration } from '../../content/collaboration';
+import { LINKS } from '../../content/shell';
+import PointerArrow from '../shell/PointerArrow.astro';
+
+const { computer } = collaboration;
+const [resume, book] = computer.teamSide.actions;
+const left = computer.apps.slice(0, 3);
+const right = computer.apps.slice(3);
+/** The drawn width cap of each label (Data and analytics and Workshops sit in a wider box on the board). */
+const wide = new Set([1, 4]);
+const cells = [
+  { mark: 'gmail', href: LINKS.email },
+  { mark: 'linkedin', href: LINKS.linkedin },
+  { mark: 'github', href: LINKS.github },
+] as const;
+---
+
+<div class="cs" data-scene="collaboration">
+  <div class="cs__desk">
+    <div class="cs-apps">
+      {
+        [left, right].map((column, c) => (
+          <div class:list={['cs-apps__col', c === 0 ? 'cs-apps__col--left' : 'cs-apps__col--right']}>
+            {column.map((name, j) => {
+              const i = c * 3 + j;
+              return (
+                <div class:list={['cs-app', wide.has(i) && 'cs-app--wide']} data-collab-app={name}>
+                  <span class="cs-app__frame">
+                    <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+                      {i === 0 && (
+                        <>
+                          <rect x="3.5" y="3.5" width="7" height="7" fill="none" stroke="currentColor" stroke-width="1.5" />
+                          <path d="M10.5 7H17V13.5" fill="none" stroke="currentColor" stroke-width="1.5" />
+                          <rect x="13.5" y="13.5" width="7" height="7" fill="currentColor" stroke="currentColor" stroke-width="1.5" />
+                        </>
+                      )}
+                      {i === 1 && (
+                        <>
+                          <ellipse cx="12" cy="5.5" rx="7.5" ry="2.5" fill="none" stroke="currentColor" stroke-width="1.5" />
+                          <path d="M4.5 5.5V18.5C4.5 19.9 7.9 21 12 21C16.1 21 19.5 19.9 19.5 18.5V5.5" fill="none" stroke="currentColor" stroke-width="1.5" />
+                          <path d="M4.5 12C4.5 13.4 7.9 14.5 12 14.5C16.1 14.5 19.5 13.4 19.5 12" fill="none" stroke="currentColor" stroke-width="1.5" />
+                        </>
+                      )}
+                      {i === 2 && (
+                        <>
+                          <path d="M3.5 3.5V20.5H20.5" fill="none" stroke="currentColor" stroke-width="1.5" />
+                          <path d="M7 15.5L11 11.5L14 14.5L19.5 9" fill="none" stroke="currentColor" stroke-width="1.5" />
+                          <path d="M15.5 9H19.5V13" fill="none" stroke="currentColor" stroke-width="1.5" />
+                        </>
+                      )}
+                      {i === 3 && (
+                        <>
+                          <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.5" />
+                          <path d="M15.5 8.5L13.5 13.5L8.5 15.5L10.5 10.5Z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+                        </>
+                      )}
+                      {i === 4 && (
+                        <>
+                          <rect x="3.5" y="4.5" width="17" height="11" fill="none" stroke="currentColor" stroke-width="1.5" />
+                          <path d="M12 15.5V19.5M8 20.5H16" fill="none" stroke="currentColor" stroke-width="1.5" />
+                          <path d="M7 8.5H13M7 11.5H16" fill="none" stroke="currentColor" stroke-width="1.5" />
+                        </>
+                      )}
+                    </svg>
+                  </span>
+                  <span class="cs-app__label cs-app__label--desk">{name}</span>
+                  <span class="cs-app__label cs-app__label--phone">{computer.appsPhone[i]}</span>
+                </div>
+              );
+            })}
+          </div>
+        ))
+      }
+    </div>
+
+    <section class="cs-win" data-collab-window data-side="projects">
+      <div class="cs-win__bar">
+        <div class="cs-seg" data-collab-switch>
+          <div class="cs-seg__labels">
+            <button class="cs-seg__opt" type="button" tabindex="-1" data-collab-switch-option="projects">
+              {computer.switch.projects}
+            </button>
+            <button class="cs-seg__opt" type="button" tabindex="-1" data-collab-switch-option="team">
+              {computer.switch.team}
+            </button>
+          </div>
+          <div class="cs-seg__labels cs-seg__thumb" data-collab-switch-thumb>
+            <span class="cs-seg__opt">{computer.switch.projects}</span>
+            <span class="cs-seg__opt">{computer.switch.team}</span>
+          </div>
+        </div>
+        <svg class="cs-win__controls" width="60" height="12" viewBox="0 0 60 12">
+          <path d="M2 6H11" fill="none" stroke="currentColor" stroke-width="1.2" />
+          <rect x="25.5" y="1.5" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1.2" />
+          <path d="M49 1.5L58 10.5M58 1.5L49 10.5" fill="none" stroke="currentColor" stroke-width="1.2" />
+        </svg>
+      </div>
+      <div class="cs-win__body">
+        <div class="cs-rows" data-collab-side="projects">
+          {
+            computer.projectsSide.stages.map((stage) => (
+              <div class="cs-row" data-collab-row>
+                <span class="cs-row__duration">{stage.duration}</span>
+                <span class="cs-row__main">
+                  <span class="cs-row__name">{stage.title}</span>
+                  <span class="cs-row__text">{stage.text}</span>
+                </span>
+              </div>
+            ))
+          }
+        </div>
+        <div class="cs-line" data-collab-side="team">
+          <p>{computer.teamSide.text}</p>
+        </div>
+        <div class="cs-actions" data-collab-actions>
+          <a class="cs-button cs-button--resume" href={resume.href} tabindex="-1" data-collab-action="resume">{resume.label}</a>
+          <a class="cs-button cs-button--book" href={book.href} tabindex="-1" data-collab-action="book">{book.label}</a>
+          <span class="cs-cells" data-collab-action="cells">
+            {
+              cells.map((cell) => (
+                <a class={`cs-cells__cell cs-cells__cell--${cell.mark}`} href={cell.href} tabindex="-1">
+                  <ContactMark mark={cell.mark} size={14} />
+                </a>
+              ))
+            }
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <div class="cs-dock" data-collab-dock>
+      <span class="cs-dock__item cs-dock__item--ask">
+        <svg width="22" height="16" viewBox="0 0 22 16">
+          <path d="M2 2L8 8L2 14" fill="none" stroke="#FFFFFF" stroke-width="1.8" />
+          <path d="M11 14H20" fill="none" stroke="#FFFFFF" stroke-width="1.8" />
+        </svg>
+      </span>
+      <span class="cs-dock__item">
+        <svg width="28" height="22" viewBox="0 0 28 22">
+          <path d="M2 4.5V19.5H26V7H13L10.5 3H2Z" fill="#E4E4E7" stroke="#52525C" stroke-width="1.4" stroke-linejoin="round" />
+          <path d="M2 9H26" fill="none" stroke="#52525C" stroke-width="1.4" stroke-linejoin="round" />
+        </svg>
+      </span>
+      <span class="cs-dock__item">
+        <svg width="22" height="26" viewBox="0 0 22 26">
+          <path d="M3 1.5H14L19.5 7V24.5H3Z" fill="#FFFFFF" stroke="#52525C" stroke-width="1.4" stroke-linejoin="round" />
+          <path d="M14 1.5V7H19.5" fill="none" stroke="#52525C" stroke-width="1.4" stroke-linejoin="round" />
+          <path d="M6.5 12H16M6.5 16H16M6.5 20H12" fill="none" stroke="#52525C" stroke-width="1.4" stroke-linejoin="round" />
+        </svg>
+      </span>
+    </div>
+
+    <div class="cs-agent" data-collab-agent>
+      <PointerArrow data-collab-agent-arrow />
+      <span class="cs-agent__tag">{computer.pointer}</span>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { mountCollabHero } from '../../motion/scenes/collab-hero';
+  import { initHeroSwitch } from './hero-switch';
+  initHeroSwitch();
+  for (const root of document.querySelectorAll<HTMLElement>('[data-scene="collaboration"]')) mountCollabHero(root);
+</script>

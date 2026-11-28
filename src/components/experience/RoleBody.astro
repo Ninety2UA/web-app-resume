@@ -1,0 +1,82 @@
+---
+/**
+ * A role's open content, all protected text (design: XIa row 1 and the XI notes): the tag, the summary, then the
+ * blocks in the order the text runs: sub-sections with bullets, bare bullet lists, Key Projects boxes and chips.
+ */
+import type { ExperienceRole } from '../../content/types';
+import Rich from './Rich.astro';
+
+interface Props {
+  role: ExperienceRole;
+}
+
+const { role } = Astro.props;
+const hasIntro = !!(role.badge || role.summary);
+---
+
+<div class="xp-body" data-protected>
+  {
+    hasIntro && (
+      <div class="xp-body__intro">
+        {role.badge && <p class="xp-tag">{role.badge}</p>}
+        {role.summary && (
+          <p class="xp-body__summary">
+            <Rich segments={role.summary} />
+          </p>
+        )}
+      </div>
+    )
+  }
+  {
+    role.blocks.map((block) => {
+      if (block.type === 'section' || block.type === 'list')
+        return (
+          <div class="xp-block">
+            {block.type === 'section' && <h3 class="xp-block__head">{block.heading}</h3>}
+            <ul class="xp-bullets">
+              {block.items.map((item) => (
+                <li>
+                  <Rich segments={item} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        );
+      if (block.type === 'key-projects')
+        return (
+          <div class="xp-block">
+            <h3 class="xp-block__head">{block.heading}</h3>
+            <div class="xp-projects">
+              {block.projects.map((project) => (
+                <div class="xp-project">
+                  <div class="xp-project__head">
+                    <h4 class="xp-project__title">{project.title}</h4>
+                    {project.link && (
+                      <a class="xp-link xp-project__link" href={project.link.href}>
+                        {project.link.text}
+                      </a>
+                    )}
+                  </div>
+                  <p class="xp-project__body">{project.body}</p>
+                  {project.chips.length > 0 && (
+                    <ul class="xp-chips xp-chips--in-box">
+                      {project.chips.map((chip) => (
+                        <li class="xp-chip">{chip}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      return (
+        <ul class="xp-block xp-chips">
+          {block.items.map((chip) => (
+            <li class="xp-chip">{chip}</li>
+          ))}
+        </ul>
+      );
+    })
+  }
+</div>

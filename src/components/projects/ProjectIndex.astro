@@ -1,0 +1,39 @@
+---
+/**
+ * The index: the four group heads, each over its projects, every entry linking /projects#<slug>. It sits in the
+ * sticky 220 px column beside the rows on the desktop and in the bottom sheet on the phone; the row engine marks the
+ * entry being read (aria-current) and slides the one ink rule to it. Named by the page's H1, so it adds no words.
+ */
+export interface IndexGroup {
+  label: string;
+  entries: readonly { slug: string; name: string }[];
+}
+
+interface Props {
+  groups: readonly IndexGroup[];
+  labelledBy: string;
+  class?: string;
+}
+
+const { groups, labelledBy, class: className } = Astro.props;
+---
+
+<nav class:list={['pj-index', className]} data-rows-index aria-labelledby={labelledBy}>
+  <span class="pj-index__rule" data-rows-rule aria-hidden="true"></span>
+  {
+    groups.map((group) => (
+      <div class="pj-index__group" data-rows-index-group>
+        <p class="pj-index__head">{group.label}</p>
+        <ul class="pj-index__list">
+          {group.entries.map((entry) => (
+            <li data-rows-entry>
+              <a class="pj-index__link" href={`#${entry.slug}`}>
+                <span class="pj-index__name">{entry.name}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    ))
+  }
+</nav>

@@ -1,0 +1,61 @@
+---
+/**
+ * The filter, as on Experience (the selection board's filter row): five cells, each a native radio with its
+ * label and the number of rows it shows, counted here from the rows. Desktop: one row of five equal cells. Phone: All
+ * projects across the width, then two by two. One ink layer, a copy of the cells with white labels, is clipped to the
+ * chosen cell and slides to the next one; the row engine reads the radios.
+ */
+import type { ProjectGroupId } from '../../content/projects';
+
+interface Props {
+  legend: string;
+  allLabel: string;
+  groups: readonly { id: ProjectGroupId; label: string }[];
+  /** Every row's group. */
+  rows: readonly ProjectGroupId[];
+  /** Screen-reader names: "{label}, {count}" and "All projects, {count}". */
+  cellName: string;
+  allCellName: string;
+}
+
+const { legend, allLabel, groups, rows, cellName, allCellName } = Astro.props;
+const cells = [
+  { id: 'all', label: allLabel, count: rows.length },
+  ...groups.map((g) => ({ id: g.id, label: g.label, count: rows.filter((r) => r === g.id).length })),
+];
+const nameOf = (cell: (typeof cells)[number]) =>
+  (cell.id === 'all' ? allCellName : cellName).replace('{label}', cell.label).replace('{count}', String(cell.count));
+---
+
+<fieldset class="pj-filter" data-rows-filter>
+  <legend class="sr-only">{legend}</legend>
+  <div class="pj-filter__cells">
+    {
+      cells.map((cell) => (
+        <label class="pj-filter__cell">
+          <input
+            class="sr-only"
+            type="radio"
+            name="projects-filter"
+            value={cell.id}
+            checked={cell.id === 'all'}
+            autocomplete="off"
+            aria-label={nameOf(cell)}
+          />
+          <span class="pj-filter__label" data-filter-label>{cell.label}</span>
+          <span class="pj-filter__count" data-filter-count>{cell.count}</span>
+        </label>
+      ))
+    }
+    <span class="pj-filter__fill" aria-hidden="true">
+      {
+        cells.map((cell) => (
+          <span class="pj-filter__cell pj-filter__cell--copy">
+            <span class="pj-filter__label">{cell.label}</span>
+            <span class="pj-filter__count">{cell.count}</span>
+          </span>
+        ))
+      }
+    </span>
+  </div>
+</fieldset>

@@ -1,0 +1,52 @@
+---
+/**
+ * The end of a post (Blog article board): "Filed under <topic>" and "Share" on a hairline, then the author card: the
+ * mark, his name, the line ending "let's talk.", and "All posts". The card's "Book a call" is hidden on the board
+ * and left out here: the close under the post carries it. "Share" is drawn here; what it does comes with the first
+ * post.
+ */
+import { blog } from '../../content/blog-topics';
+import type { BlogTopic } from '../../content/blog-topics';
+
+interface Props {
+  topic: BlogTopic;
+}
+
+const { topic } = Astro.props;
+const { article } = blog;
+---
+
+<div class="article-end">
+  <div class="article-filed">
+    <p class="article-filed__topic" data-article-filed>
+      <span class="article-filed__label">{article.filedUnder}</span>{' '}
+      <a href={`/blog?topic=${topic.slug}`}>{topic.name}</a>
+    </p>
+    <button type="button" class="article-share" data-share>
+      <svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true" focusable="false">
+        <path d="M9 2.5h-6.5v9h9v-6.5M12 2l-5.5 5.5M8.5 1.5h4v4" fill="none" stroke="currentColor" stroke-width="1.2"></path>
+      </svg>
+      {article.share}
+    </button>
+  </div>
+  <section class="article-author" aria-labelledby="article-author-name" data-article-author-card>
+    <svg class="article-author__mark" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true" focusable="false">
+      <rect x="1.5" y="1.5" width="7" height="7" fill="none" stroke="#9F9FA9" stroke-width="1"></rect>
+      <rect x="12.5" y="1.5" width="7" height="7" fill="none" stroke="#9F9FA9" stroke-width="1"></rect>
+      <rect x="1.5" y="12.5" width="7" height="7" fill="none" stroke="#9F9FA9" stroke-width="1"></rect>
+      <rect x="23.5" y="23.5" width="7" height="7" fill="none" stroke="#9F9FA9" stroke-width="1"></rect>
+      <rect x="1" y="23" width="8" height="8" fill="#18181B"></rect>
+      <rect x="12" y="23" width="8" height="8" fill="#18181B"></rect>
+      <rect x="12" y="12" width="8" height="8" fill="#18181B"></rect>
+      <rect x="23" y="12" width="8" height="8" fill="#18181B"></rect>
+      <rect x="23" y="1" width="8" height="8" fill="#007A55"></rect>
+    </svg>
+    <div class="article-author__text">
+      <h2 class="article-author__name" id="article-author-name" data-author-name>{article.author.name}</h2>
+      <p class="article-author__line">{article.author.line}</p>
+      <div class="article-author__actions">
+        <a class="blog-button blog-button--ink" href={article.allPosts.href}>{article.allPosts.label}</a>
+      </div>
+    </div>
+  </section>
+</div>

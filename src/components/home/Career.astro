@@ -1,0 +1,46 @@
+---
+/**
+ * "Before this, Google" (design inventory 2.1, section 7): the heading, "Full experience", and the table Role / City
+ * / Years. On the phone the head row goes and each row stacks: the role over its team, the city over the years on the
+ * right. The table's roles are stated explicitly so it stays a table to assistive technology while the phone
+ * restyles its rows.
+ */
+import { home } from '../../content/home';
+
+const { career } = home;
+---
+
+<section class="home-section home-career" aria-labelledby="career-title">
+  <div class="home-career__head">
+    <h2 class="home-h2" id="career-title">{career.heading}</h2>
+    <a class="home-arrow-link" href={career.all.href}>
+      {career.all.label}
+      <svg viewBox="0 0 14 12" width="13" height="11" aria-hidden="true">
+        <path d="M1 6H12.5M8 1.5L12.5 6L8 10.5" fill="none" stroke="currentColor" stroke-width="1.4"></path>
+      </svg>
+    </a>
+  </div>
+  <table class="home-career__table" role="table" aria-labelledby="career-title">
+    <thead role="rowgroup">
+      <tr role="row">
+        <th role="columnheader" scope="col">{career.columns.role}</th>
+        <th role="columnheader" scope="col">{career.columns.city}</th>
+        <th role="columnheader" scope="col">{career.columns.years}</th>
+      </tr>
+    </thead>
+    <tbody role="rowgroup">
+      {
+        career.rows.map((row) => (
+          <tr role="row" data-career-row>
+            <td role="cell" class="home-career__role">
+              <span class="home-career__title">{row.title}</span>
+              <span class="home-career__team">{row.team}</span>
+            </td>
+            <td role="cell" class="home-career__city">{row.city}</td>
+            <td role="cell" class="home-career__years">{row.years}</td>
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+</section>

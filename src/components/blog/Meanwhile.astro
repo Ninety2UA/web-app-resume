@@ -1,0 +1,39 @@
+---
+/**
+ * "Meanwhile" (Blog boards 1 and 4): the things he built, each row one link to the live site or its code, with the
+ * Health demos' sign-in address, then "All projects". On the phone a row shows the name and the arrow only.
+ */
+import { blog } from '../../content/blog-topics';
+import ArrowIcon from './ArrowIcon.astro';
+
+const { meanwhile } = blog;
+---
+
+<section class="blog-meanwhile" aria-labelledby="blog-meanwhile-title">
+  <div class="blog-meanwhile__intro">
+    <h2 class="blog-meanwhile__title" id="blog-meanwhile-title">{meanwhile.heading}</h2>
+    <p class="blog-meanwhile__text">{meanwhile.intro}</p>
+    <p class="blog-meanwhile__text blog-meanwhile__sign-in">
+      {meanwhile.signIn.text} <span class="blog-meanwhile__address">{meanwhile.signIn.address}</span>
+    </p>
+  </div>
+  <div class="blog-meanwhile__list">
+    <ul class="blog-meanwhile__projects">
+      {
+        meanwhile.items.map((item) => (
+          <li>
+            <a class="blog-project" href={item.href} data-meanwhile-project={item.slug}>
+              <span class="blog-project__name">{item.name}</span>
+              <span class="blog-project__text">{item.text}</span>
+              <ArrowIcon kind="out" class="blog-project__arrow" />
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+    <a class="blog-meanwhile__all" href={meanwhile.all.href}>
+      {meanwhile.all.label}
+      <ArrowIcon kind="on" />
+    </a>
+  </div>
+</section>

@@ -2,29 +2,39 @@
   "name": "web-app-resume",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.23.4"
+  },
   "scripts": {
-    "dev": "next dev --turbopack",
-    "build": "next build",
-    "start": "next start",
-    "lint": "next lint"
+    "dev": "astro dev",
+    "build": "astro build && node scripts/agent-files.mjs && python3 scripts/check_site.py .vercel/output/static --trailing-slash never --allow .well-known/agent-skills/about-dominik-benger/SKILL.md",
+    "check": "astro check",
+    "test": "vitest run"
   },
   "dependencies": {
-    "@google/generative-ai": "^0.24.1",
-    "@vercel/analytics": "^1.4.0",
-    "framer-motion": "^11.15.0",
-    "next": "^15.1.0",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "@astrojs/react": "7.1.9",
+    "@astrojs/rss": "4.0.19",
+    "@astrojs/sitemap": "3.7.6",
+    "@astrojs/vercel": "11.0.22",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@tailwindcss/vite": "4.3.5",
+    "astro": "7.4.13",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "resend": "6.11.0",
+    "tailwindcss": "4.3.5",
+    "zod": "4.6.7"
   },
   "devDependencies": {
-    "@types/node": "^22.0.0",
-    "@types/react": "^19.0.0",
-    "@types/react-dom": "^19.0.0",
-    "autoprefixer": "^10.4.0",
-    "eslint": "^9.0.0",
-    "eslint-config-next": "^15.1.0",
-    "postcss": "^8.4.0",
-    "tailwindcss": "^3.4.0",
-    "typescript": "^5.7.0"
+    "@astrojs/check": "0.9.12",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/react": "16.3.3",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vercel/routing-utils": "6.6.1",
+    "jsdom": "31.0.1",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
   }
 }

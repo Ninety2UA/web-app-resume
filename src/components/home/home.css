@@ -1,0 +1,1740 @@
+/* Home: the hero, the workstation and sections 4 to 9 of the signed-off Home (Paper 4EB-0 at 1440, PIC-0 at 390),
+   values from Paper's computed styles. The phone composition is the default; from 1024 px (64rem) the desktop one.
+   The Ask island's classes live here too, since an island cannot use a component's scoped style. Colours are the
+   --d1-* tokens; the line drawings carry the board's own literal colours in their markup.
+   The layer order repeats global.css's, so it holds whichever stylesheet the page loads first. */
+@layer theme, base, components, utilities;
+
+@layer components {
+  /* ---------- shared ---------- */
+  .home-section {
+    padding: 88px var(--d1-gutter-phone) 0;
+  }
+  .home-h2 {
+    color: var(--d1-ink);
+    font: 500 28px/34px var(--d1-font-sans);
+    letter-spacing: -0.03em;
+  }
+  .home-button {
+    display: inline-flex;
+    flex: 1 1 0;
+    align-items: center;
+    justify-content: center;
+    height: 48px;
+    background: var(--d1-button);
+    color: var(--d1-terminal-ink);
+    font: 500 15px/20px var(--d1-font-sans);
+    text-decoration: none;
+    white-space: nowrap;
+    transition:
+      background-color 75ms cubic-bezier(0.2, 0, 0, 1),
+      transform 75ms cubic-bezier(0.2, 0, 0, 1);
+  }
+  .home-button:hover {
+    color: var(--d1-terminal-ink);
+  }
+  .home-button--ghost {
+    border: var(--d1-frame) solid var(--d1-ink);
+    background: var(--d1-ground);
+    color: var(--d1-ink);
+  }
+  .home-button--ghost:hover {
+    color: var(--d1-ink);
+  }
+  .home-button:active {
+    transform: scale(0.96);
+  }
+  /* an outlined link button with an arrow ("See all projects") */
+  .home-outline-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    height: 44px;
+    padding-inline: 18px;
+    border: var(--d1-frame) solid var(--d1-ink);
+    color: var(--d1-ink);
+    font: 500 15px/20px var(--d1-font-sans);
+    text-decoration: none;
+    white-space: nowrap;
+    transition:
+      background-color 75ms cubic-bezier(0.2, 0, 0, 1),
+      transform 75ms cubic-bezier(0.2, 0, 0, 1);
+  }
+  .home-outline-link:hover {
+    color: var(--d1-ink);
+  }
+  /* pressed, as every button (the motion values: 0.96 in 75 ms) */
+  .home-outline-link:active {
+    transform: scale(0.96);
+  }
+  /* an underlined emerald link with an arrow ("Full experience", "How we can work together"); 44 px tall on the phone */
+  .home-arrow-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 44px;
+    color: var(--d1-accent);
+    font: 500 16px/22px var(--d1-font-sans);
+    text-decoration: underline 1px;
+    text-underline-position: from-font;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .home-button:hover {
+      background: var(--d1-accent-hover);
+    }
+    .home-button--ghost:hover,
+    .home-outline-link:hover {
+      background: var(--d1-band);
+    }
+  }
+
+  /* ---------- hero ---------- */
+  .home-hero {
+    display: flex;
+    flex-direction: column;
+    padding: 48px var(--d1-gutter-phone) 0;
+  }
+  .home-hero__title {
+    color: var(--d1-ink);
+    font: 500 var(--d1-text-hero-phone) / var(--d1-text-hero-phone-leading) var(--d1-font-sans);
+    letter-spacing: var(--d1-text-hero-tracking);
+  }
+  .home-hero__sentence {
+    padding-top: 20px;
+    color: var(--d1-muted);
+    font: 400 18px/27px var(--d1-font-sans);
+    letter-spacing: -0.005em;
+    text-wrap: balance;
+  }
+  .home-hero__actions {
+    display: flex;
+    gap: 12px;
+    padding-top: 28px;
+  }
+  /* above the note under it: while the entrance runs, both rise on a transform, each its own layer, and the note, later
+     in the page, would cover the tips that hang from the toolbar (WCAG 1.4.13: the pointer must reach a tip) */
+  .home-hero__toolbar {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    padding-top: 20px;
+  }
+  .home-hero__note {
+    padding-top: 16px;
+    color: var(--d1-muted);
+    font: 400 14px/20px var(--d1-font-sans);
+  }
+
+  /* ---------- the workstation ---------- */
+  /* Phone: the content width, 400 px tall; the desktop's icons, windows, dock and pointer sit on a 356 x 358 layer
+     centred on the screen (scaled down where the screen is narrower). From 1024 px: 1040 x 560, scaled as one below
+     1072 px. The link to Ask is an empty layer stretched over the picture, so the press, the pointer cursor and the focus
+     ring are its own and no word of the picture sits inside it. */
+  .home-station-wrap {
+    container-type: inline-size;
+    padding-top: 32px;
+  }
+  .home-station {
+    position: relative;
+    display: block;
+    height: 400px;
+    margin-inline: var(--d1-gutter-phone);
+    color: var(--d1-ink);
+  }
+  .home-station__link {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    cursor: pointer;
+  }
+  .home-station__link:focus-visible {
+    outline-offset: 4px;
+  }
+  .home-station__stage {
+    /* its own stacking context, so nothing in the picture (the pointer's z-index among them) rises over the link */
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    overflow: clip;
+    border: var(--d1-frame) solid var(--d1-hair-strong);
+    background: var(--d1-ground);
+  }
+  .home-station__bar {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: space-between;
+    height: 40px;
+    padding-inline: 16px;
+    border-bottom: var(--d1-frame) solid var(--d1-hair-strong);
+    background: var(--d1-ground);
+    font: 500 13px/16px var(--d1-font-sans);
+  }
+  .home-station__title,
+  .home-station__status {
+    display: flex;
+    align-items: center;
+  }
+  .home-station__title {
+    gap: 12px;
+  }
+  .home-station__status {
+    gap: 20px;
+  }
+  .home-station__clock {
+    font-variant-numeric: tabular-nums;
+    white-space: pre;
+  }
+  .home-station__clock [data-clock-time] {
+    display: inline-block;
+  }
+  .home-station__fullscreen {
+    display: none;
+  }
+  .home-station__screen {
+    position: relative;
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: clip;
+    background: url('/wallpapers/w8-fog-hills.webp') 50% 100% / cover no-repeat var(--d1-band);
+  }
+  .home-station__desk {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    width: 356px;
+    height: 358px;
+    transform-origin: 50% 0;
+    translate: -50% 0;
+    scale: tan(atan2(min(100cqw - 34px, 356px), 356px));
+  }
+  .home-station__icon {
+    position: absolute;
+    left: var(--px);
+    top: var(--py);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    width: 118px;
+  }
+  .home-station__frame {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border: var(--d1-frame) solid var(--d1-ink);
+    background: var(--d1-ground);
+  }
+  .home-station__frame svg {
+    display: block;
+  }
+  /* the Ask app's tile, rounded as drawn */
+  .home-station__tile {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 7px;
+    background: var(--d1-ink);
+  }
+  .home-station__label {
+    display: grid;
+  }
+  .home-station__name {
+    grid-area: 1 / 1;
+    padding: 1px 6px;
+    background: var(--d1-ground);
+    color: var(--d1-ink);
+    font: 500 13px/18px var(--d1-font-sans);
+    text-align: center;
+  }
+  /* the selected label is off until the loop selects it; in the still, Ask's is on (data-station-still) */
+  .home-station__name--selected {
+    background: var(--d1-tag);
+    color: var(--d1-tag-ink);
+    opacity: 0;
+  }
+  .home-station__name--selected[data-station-still] {
+    opacity: 1;
+  }
+  .home-station__window {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    border: var(--d1-frame) solid var(--d1-ink);
+    background: var(--d1-ground);
+  }
+  .home-station__window--ask {
+    left: 8px;
+    top: 8px;
+    z-index: 1;
+    width: 288px;
+  }
+  .home-station__window--triforge {
+    left: 8px;
+    top: 112px;
+    z-index: 2;
+    width: 288px;
+  }
+  .home-station__window-bar {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    height: 34px;
+    padding-inline: 12px;
+    border-bottom: var(--d1-frame) solid var(--d1-ink);
+    background: var(--d1-ground);
+    color: var(--d1-ink);
+    font: 500 13px/16px var(--d1-font-sans);
+  }
+  .home-station__controls {
+    display: block;
+    flex: none;
+  }
+  .home-station__controls--desk {
+    display: none;
+  }
+  .home-station__term {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 10px 12px;
+    background: var(--d1-terminal);
+  }
+  .home-station__qrow {
+    display: flex;
+    gap: 10px;
+  }
+  .home-station__field {
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    gap: 8px;
+    height: 34px;
+    padding-inline: 10px;
+    border: var(--d1-frame) solid var(--d1-terminal-accent);
+    outline: 2px solid color-mix(in srgb, var(--d1-terminal-accent) 35%, transparent);
+    outline-offset: 2px;
+    background: var(--d1-button);
+  }
+  .home-station__field svg {
+    display: block;
+    flex: none;
+  }
+  .home-station__q {
+    color: var(--d1-terminal-ink);
+    font: 400 13px/18px var(--d1-font-sans);
+    white-space: pre;
+  }
+  .home-station__caret {
+    flex: none;
+    width: 2px;
+    height: 16px;
+    background: var(--d1-terminal-accent);
+  }
+  .home-station__go {
+    display: none;
+    align-items: center;
+    height: 52px;
+    padding-inline: 24px;
+    background: var(--d1-tag);
+    color: var(--d1-tag-ink);
+    font: 500 15px/20px var(--d1-font-sans);
+  }
+  .home-station__ans {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-top: 10px;
+    border-top: var(--d1-frame) solid var(--d1-terminal-hair);
+  }
+  .home-station__meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .home-station__ex {
+    display: flex;
+    align-items: center;
+    height: 20px;
+    padding-inline: 6px;
+    border: var(--d1-frame) solid var(--d1-muted);
+    color: var(--d1-hair);
+    font: 500 13px/16px var(--d1-font-sans);
+  }
+  .home-station__echo {
+    color: var(--d1-terminal-muted);
+    font: 400 13px/18px var(--d1-font-sans);
+    white-space: nowrap;
+  }
+  .home-station__atext {
+    color: var(--d1-terminal-ink);
+    font: 400 13px/20px var(--d1-font-sans);
+    text-wrap: pretty;
+  }
+  .home-station__atext br {
+    display: none;
+  }
+  .home-station__lnk {
+    color: var(--d1-terminal-accent);
+    text-decoration: underline 1px;
+    text-underline-position: from-font;
+  }
+  .home-station__src {
+    color: var(--d1-terminal-muted);
+    font: 400 13px/18px var(--d1-font-sans);
+  }
+  .home-station__card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px 12px 14px;
+    background: var(--d1-ground);
+  }
+  .home-station__card-title {
+    color: var(--d1-ink);
+    font: 500 16px/22px var(--d1-font-sans);
+    letter-spacing: -0.01em;
+  }
+  .home-station__card-line {
+    color: var(--d1-muted);
+    font: 400 14px/20px var(--d1-font-sans);
+  }
+  .home-station__card-link {
+    align-self: flex-start;
+    color: var(--d1-accent);
+    font: 500 14px/18px var(--d1-font-sans);
+    text-decoration: underline 1px;
+    text-underline-position: from-font;
+  }
+  .home-station__dock {
+    position: absolute;
+    left: 84px;
+    top: 282px;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 62px;
+    padding-inline: 9px;
+    border: var(--d1-frame) solid var(--d1-ink);
+    background: var(--d1-ground);
+  }
+  /* the dock's app tiles, rounded as drawn */
+  .home-station__dock-app {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 9px;
+    background: var(--d1-band);
+  }
+  .home-station__dock-app--on {
+    background: var(--d1-ink);
+  }
+  .home-station__dock-app svg {
+    display: block;
+  }
+  /* the Agent pointer in the still: on the phone at its rest by the dock (as drawn); on the desktop where it pressed
+     Ask (with motion, the film's first frame puts it at its rest, below) */
+  .home-station__pointer {
+    position: absolute;
+    left: 270px;
+    top: 298px;
+    z-index: 10;
+    display: flex;
+    align-items: flex-start;
+    gap: 4px;
+    pointer-events: none;
+  }
+  .home-station__pointer svg {
+    display: block;
+    /* the press scales the arrow about its tip */
+    transform-origin: 1.5px 1.5px;
+  }
+  /* a click hands the workstation to the visitor: the loop ends and the Agent leaves (home-hero.ts) */
+  .home-station[data-station-handed] .home-station__pointer {
+    opacity: 0;
+    transition: opacity 240ms cubic-bezier(0.25, 1, 0.5, 1);
+  }
+  .home-station__tag {
+    display: flex;
+    align-items: center;
+    height: 22px;
+    margin-top: 14px;
+    padding-inline: 7px;
+    border: var(--d1-frame) solid var(--d1-tag-ink);
+    background: var(--d1-tag);
+    color: var(--d1-tag-ink);
+    font: 500 13px/16px var(--d1-font-sans);
+    white-space: nowrap;
+  }
+
+  /* ---------- What I do now ---------- */
+  .home-now__head {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding-bottom: 32px;
+  }
+  .home-now__paragraph {
+    color: var(--d1-ink);
+    font: 400 16px/24px var(--d1-font-sans);
+  }
+  .home-now__cells {
+    border-top: var(--d1-frame) solid var(--d1-hair);
+  }
+  .home-now__cell {
+    display: flex;
+    align-items: flex-start;
+    gap: 20px;
+    padding-block: 24px;
+    border-bottom: var(--d1-frame) solid var(--d1-hair);
+  }
+  .home-now__drawing {
+    display: block;
+    flex: none;
+    width: 72px;
+    height: 45px;
+    margin-top: 2px;
+  }
+  .home-now__words {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .home-now__title {
+    color: var(--d1-ink);
+    font: 500 18px/24px var(--d1-font-sans);
+    letter-spacing: -0.02em;
+  }
+  .home-now__text {
+    color: var(--d1-muted);
+    font: 400 15px/22px var(--d1-font-sans);
+    text-wrap: balance;
+  }
+
+  /* ---------- Ask ---------- */
+  .home-ask__grid {
+    display: grid;
+    grid-template-areas: 'head' 'window' 'notice' 'chips';
+  }
+  .home-ask__head {
+    display: flex;
+    grid-area: head;
+    flex-direction: column;
+    gap: 16px;
+    padding-bottom: 28px;
+  }
+  .home-ask__intro {
+    color: var(--d1-ink);
+    font: 400 16px/24px var(--d1-font-sans);
+  }
+  .home-ask__window {
+    display: flex;
+    grid-area: window;
+    flex-direction: column;
+    min-width: 0;
+    border: var(--d1-frame) solid var(--d1-ink);
+  }
+  .home-window-bar {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    height: 40px;
+    padding-inline: 16px;
+    border-bottom: var(--d1-frame) solid var(--d1-ink);
+    background: var(--d1-ground);
+    color: var(--d1-ink);
+    font: 500 13px/16px var(--d1-font-sans);
+  }
+  .home-window-bar__controls {
+    display: block;
+    flex: none;
+  }
+  .home-ask__term {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 20px 16px 24px;
+    background: var(--d1-terminal);
+  }
+  .home-ask__term :focus-visible {
+    outline-color: var(--d1-terminal-accent);
+  }
+  .home-ask__form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .home-ask__field {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 52px;
+    padding-inline: 13px;
+    border: var(--d1-frame) solid var(--d1-terminal-accent);
+    background: var(--d1-button);
+    color: var(--d1-terminal-accent);
+    cursor: text;
+  }
+  /* the board draws the focused field: the soft emerald ring 2 px outside it */
+  .home-ask__field:focus-within {
+    outline: 2px solid color-mix(in srgb, var(--d1-terminal-accent) 35%, transparent);
+    outline-offset: 2px;
+  }
+  .home-ask__prompt {
+    display: block;
+    flex: none;
+  }
+  .home-ask__input {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--d1-terminal-ink);
+    font: 400 16px/24px var(--d1-font-sans);
+    caret-color: var(--d1-terminal-accent);
+  }
+  /* the ring on the field is the focus indicator */
+  .home-ask__input:focus-visible {
+    outline: none;
+  }
+  .home-ask__input::placeholder {
+    color: var(--d1-terminal-muted);
+    opacity: 1;
+  }
+  .home-ask__go {
+    position: relative;
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    height: 48px;
+    padding: 0 24px;
+    border: 0;
+    background: var(--d1-tag);
+    color: var(--d1-tag-ink);
+    font: 500 15px/20px var(--d1-font-sans);
+    cursor: pointer;
+    transition: transform 75ms cubic-bezier(0.2, 0, 0, 1);
+  }
+  .home-ask__go:not([aria-disabled='true']):active {
+    transform: scale(0.97);
+  }
+  .home-ask__go[aria-disabled='true'] {
+    cursor: default;
+  }
+  /* working: the label keeps its width under the climbing mark */
+  .home-ask__mark {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    display: block;
+    translate: -50% -50%;
+    visibility: hidden;
+  }
+  /* out of sight while the mark climbs, but still the button's name ("Ask"): visibility would take it from assistive
+     tech too, leaving a button with no name */
+  .home-ask__go[data-state='working'] .home-ask__go-label {
+    opacity: 0;
+  }
+  .home-ask__go[data-state='working'] .home-ask__mark {
+    visibility: visible;
+  }
+  /* mark C in the Agent key's colours: tag-ink cells, the emerald, outlines a step lighter than the cells */
+  .home-ask__mark-lines rect {
+    fill: none;
+    stroke: #3da781;
+    stroke-width: 1;
+  }
+  .home-ask__mark-cell {
+    fill: var(--d1-tag-ink);
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .home-ask__mark-cell--top {
+    fill: var(--d1-accent);
+  }
+  /* the climb (logos/rising): each cell fades back in the first 90 ms, then rises from scale 0.55 on the house curve,
+     the cells at 90, 170, 245 and 315 ms (160 ms each), the emerald at 380 ms (220 ms); 600 ms climb, 300 ms hold */
+  /* longhands: a shorthand with no name is written out as `animation: none` by the minifier, which drops the rest */
+  .home-ask__go[data-state='working'] .home-ask__mark-cell {
+    animation-duration: 0.9s;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+  }
+  /* off screen or in a hidden tab the climb holds where it is (pause-unseen.ts) */
+  .home-ask__mark[data-paused] .home-ask__mark-cell {
+    animation-play-state: paused;
+  }
+  .home-ask__go[data-state='working'] .home-ask__mark-cell:nth-of-type(1) {
+    animation-name: home-climb-1;
+  }
+  .home-ask__go[data-state='working'] .home-ask__mark-cell:nth-of-type(2) {
+    animation-name: home-climb-2;
+  }
+  .home-ask__go[data-state='working'] .home-ask__mark-cell:nth-of-type(3) {
+    animation-name: home-climb-3;
+  }
+  .home-ask__go[data-state='working'] .home-ask__mark-cell:nth-of-type(4) {
+    animation-name: home-climb-4;
+  }
+  .home-ask__go[data-state='working'] .home-ask__mark-cell:nth-of-type(5) {
+    animation-name: home-climb-5;
+  }
+  /* the failure line index.astro shows under Ask when its island never arrived, in the page's ink */
+  .home-ask__early-failed {
+    margin-top: 16px;
+    color: var(--d1-ink);
+    font: 400 15px/24px var(--d1-font-sans);
+  }
+  .home-ask__answer {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-top: 20px;
+    border-top: var(--d1-frame) solid var(--d1-terminal-hair);
+  }
+  .home-ask__meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .home-ask__tag {
+    display: flex;
+    flex: none;
+    align-items: center;
+    height: 22px;
+    padding-inline: 7px;
+    border: var(--d1-frame) solid var(--d1-muted);
+    color: var(--d1-hair);
+    font: 500 13px/16px var(--d1-font-sans);
+  }
+  .home-ask__echo {
+    color: var(--d1-terminal-muted);
+    font: 400 14px/18px var(--d1-font-sans);
+  }
+  .home-ask__text {
+    color: var(--d1-terminal-ink);
+    font: 400 16px/26px var(--d1-font-sans);
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+    text-wrap: pretty;
+  }
+  .home-ask__text--quiet {
+    color: var(--d1-terminal-muted);
+  }
+  .home-ask__text a {
+    color: var(--d1-terminal-accent);
+    text-decoration: underline 1px;
+    text-underline-position: from-font;
+  }
+  .home-ask__text a:hover {
+    color: var(--d1-terminal-ink);
+  }
+  .home-ask__source {
+    color: var(--d1-terminal-muted);
+    font: 400 14px/18px var(--d1-font-sans);
+  }
+  /* the characters left as the question nears its 500 (ruling 132b): quiet, 8 px under the form */
+  .home-ask__left {
+    margin-top: -12px;
+    color: var(--d1-terminal-muted);
+    font: 400 13px/20px var(--d1-font-sans);
+  }
+  /* where the question goes, under the window: quiet, in the drafter hint's size */
+  .home-ask__notice {
+    grid-area: notice;
+    margin: 0;
+    padding-top: 12px;
+    color: var(--d1-muted);
+    font: 400 13px/20px var(--d1-font-sans);
+  }
+  .home-ask__notice a {
+    color: inherit;
+    text-decoration: underline 1px;
+    text-underline-offset: 0.2em;
+    white-space: nowrap;
+  }
+  .home-ask__notice a:hover {
+    color: var(--d1-ink);
+  }
+  .home-ask__chips {
+    display: flex;
+    grid-area: chips;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 16px;
+  }
+  .home-ask__chip {
+    display: flex;
+    align-items: center;
+    height: 44px;
+    padding: 0 14px;
+    border: var(--d1-frame) solid var(--d1-hair-strong);
+    background: var(--d1-ground);
+    color: var(--d1-ink);
+    font: 500 15px/18px var(--d1-font-sans);
+    text-align: left;
+    cursor: pointer;
+    transition:
+      background-color 75ms cubic-bezier(0.2, 0, 0, 1),
+      transform 75ms cubic-bezier(0.2, 0, 0, 1);
+  }
+  .home-ask__chip:active {
+    transform: scale(0.98);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .home-ask__chip:hover {
+      background: var(--d1-band);
+    }
+  }
+
+  /* ---------- Things I built ---------- */
+  .home-work__head {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    padding-bottom: 32px;
+  }
+  .home-work__intro {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .home-work__note {
+    padding-bottom: 8px;
+    color: var(--d1-ink);
+    font: 400 16px/24px var(--d1-font-sans);
+  }
+  .home-outline-link svg {
+    display: block;
+    flex: none;
+  }
+  .home-work__board {
+    border-top: var(--d1-frame) solid var(--d1-hair);
+    border-left: var(--d1-frame) solid var(--d1-hair);
+  }
+  .home-work__head-cell,
+  .home-work__cell,
+  .home-work__shot {
+    border-right: var(--d1-frame) solid var(--d1-hair);
+    border-bottom: var(--d1-frame) solid var(--d1-hair);
+  }
+  .home-work__head-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 20px;
+  }
+  .home-work__group-name {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .home-work__group-name h3 {
+    color: var(--d1-muted);
+    font: 500 14px/18px var(--d1-font-sans);
+  }
+  .home-work__group-name p {
+    color: var(--d1-muted);
+    font: 400 13px/18px var(--d1-font-sans);
+  }
+  .home-work__group-name span {
+    color: var(--d1-ink);
+  }
+  .home-work__drawing {
+    display: block;
+    flex: none;
+  }
+  .home-work__cell {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 20px;
+  }
+  .home-work__name {
+    color: var(--d1-ink);
+    font: 500 18px/24px var(--d1-font-sans);
+    letter-spacing: -0.01em;
+  }
+  .home-work__text {
+    color: var(--d1-muted);
+    font: 400 15px/22px var(--d1-font-sans);
+  }
+  .home-work__link {
+    align-self: flex-start;
+    color: var(--d1-accent);
+    font: 500 14px/18px var(--d1-font-sans);
+    text-decoration: underline 1px;
+    text-underline-position: from-font;
+  }
+  /* the whole cell is the link's target; its focus ring draws round the cell */
+  .home-work__link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  .home-work__link:focus-visible {
+    outline: none;
+  }
+  .home-work__link:focus-visible::after {
+    outline: 2px solid var(--d1-accent);
+    outline-offset: -2px;
+  }
+  .home-work__shot {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 0;
+    padding: 20px;
+    background: var(--d1-band);
+  }
+  .home-work__window {
+    display: flex;
+    flex-direction: column;
+    width: 240px;
+    overflow: clip;
+    border: var(--d1-frame) solid var(--d1-hair-strong);
+    background: var(--d1-ground);
+  }
+  /* 26 px as drawn, and taller when its address wraps (larger text spacing, WCAG 1.4.12) */
+  .home-work__url {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    min-height: 26px;
+    padding: 4px 10px;
+    border-bottom: var(--d1-frame) solid var(--d1-hair);
+    color: var(--d1-muted);
+    font: 500 13px/16px var(--d1-font-sans);
+  }
+  .home-work__window img {
+    display: block;
+    width: 238px;
+    height: 238px;
+    object-fit: cover;
+  }
+  .home-work__shot figcaption {
+    color: var(--d1-muted);
+    font: 400 13px/18px var(--d1-font-sans);
+  }
+
+  /* ---------- Before this, Google ---------- */
+  .home-career__head {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding-bottom: 24px;
+  }
+  .home-arrow-link svg {
+    display: block;
+    flex: none;
+  }
+  .home-career__table {
+    width: 100%;
+    border-collapse: collapse;
+    border-top: var(--d1-frame) solid var(--d1-ink);
+  }
+  /* the phone draws no head row; it stays for assistive technology */
+  .home-career__table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  /* the city row takes its own height and the years' row the rest, so the years stand on the team's first line even
+     when the team wraps to two (the role spans both rows) */
+  .home-career__table tbody tr {
+    display: grid;
+    grid-template-columns: 1fr 104px;
+    grid-template-rows: auto 1fr;
+    column-gap: 16px;
+    row-gap: 2px;
+    align-items: start;
+    padding-block: 16px;
+    border-bottom: var(--d1-frame) solid var(--d1-hair);
+  }
+  .home-career__table td {
+    padding: 0;
+  }
+  .home-career__role {
+    display: flex;
+    grid-row: 1 / span 2;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .home-career__title {
+    color: var(--d1-ink);
+    font: 500 17px/24px var(--d1-font-sans);
+  }
+  .home-career__team {
+    color: var(--d1-muted);
+    font: 400 15px/22px var(--d1-font-sans);
+  }
+  .home-career__city {
+    color: var(--d1-ink);
+    font: 400 15px/24px var(--d1-font-sans);
+    text-align: right;
+  }
+  .home-career__years {
+    color: var(--d1-ink);
+    font: 400 15px/22px var(--d1-font-sans);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  /* ---------- What you can hire me for ---------- */
+  .home-services__head {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding-bottom: 24px;
+  }
+  .home-services__strip {
+    border-top: var(--d1-frame) solid var(--d1-ink);
+  }
+  .home-services__group {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    padding-block: 20px;
+    border-bottom: var(--d1-frame) solid var(--d1-hair);
+  }
+  .home-services__title {
+    flex: none;
+    width: 140px;
+    color: var(--d1-ink);
+    font: 500 18px/24px var(--d1-font-sans);
+    letter-spacing: -0.02em;
+  }
+  .home-services__lines {
+    flex: 1 1 0;
+    color: var(--d1-muted);
+    font: 400 15px/24px var(--d1-font-sans);
+  }
+
+  /* ---------- Audit, build, operate ---------- */
+  .home-method__title {
+    padding-bottom: 32px;
+  }
+  .home-method__body {
+    display: flex;
+    gap: 20px;
+  }
+  .home-method__drawing {
+    display: block;
+    flex: none;
+  }
+  .home-method__drawing--across {
+    display: none;
+  }
+  .home-method__stages {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: 40px;
+  }
+  .home-method__stage {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .home-method__duration {
+    order: -1;
+    color: var(--d1-muted);
+    font: 500 15px/20px var(--d1-font-sans);
+  }
+  .home-method__name {
+    color: var(--d1-ink);
+    font: 500 22px/28px var(--d1-font-sans);
+    letter-spacing: -0.02em;
+  }
+  .home-method__text {
+    color: var(--d1-ink);
+    font: 400 16px/24px var(--d1-font-sans);
+    text-wrap: pretty;
+  }
+
+  /* ---------- from 1024 px: the desktop board ---------- */
+  @media (min-width: 64rem) {
+    .home-section {
+      max-width: var(--d1-column);
+      margin-inline: auto;
+      padding: 136px 0 0;
+    }
+    .home-h2 {
+      font-size: var(--d1-text-h2);
+      line-height: var(--d1-text-h2-leading);
+      letter-spacing: var(--d1-text-h2-tracking);
+    }
+    .home-button {
+      flex: none;
+      padding-inline: 22px;
+    }
+
+    .home-hero {
+      align-items: center;
+      max-width: var(--d1-column);
+      margin-inline: auto;
+      padding: 112px 0 0;
+      text-align: center;
+    }
+    .home-hero__title {
+      font-size: var(--d1-text-hero);
+      line-height: var(--d1-text-hero-leading);
+    }
+    .home-hero__sentence {
+      width: 560px;
+      line-height: 28px;
+      letter-spacing: normal;
+      text-wrap: wrap;
+    }
+    .home-hero__actions {
+      padding-top: 40px;
+    }
+    .home-hero__toolbar {
+      align-items: center;
+      padding-top: 28px;
+    }
+    .home-hero__note {
+      padding-top: 20px;
+    }
+
+    .home-station-wrap {
+      padding-top: 72px;
+    }
+    .home-station {
+      width: min(1040px, 100cqw - 32px);
+      height: calc(min(1040px, 100cqw - 32px) * 560 / 1040);
+      margin-inline: auto;
+    }
+    .home-station__stage {
+      width: 1040px;
+      height: 560px;
+      transform-origin: 0 0;
+      scale: tan(atan2(min(1040px, 100cqw - 32px), 1040px));
+    }
+    .home-station__fullscreen {
+      display: block;
+    }
+    /* the drawing's crop: the wallpaper at 1040 x 585 from the top left */
+    .home-station__screen {
+      background-position: 0 0;
+      background-size: 1040px 585px;
+    }
+    .home-station__desk {
+      left: 0;
+      width: 1038px;
+      height: 518px;
+      translate: none;
+      scale: none;
+    }
+    .home-station__icon {
+      left: var(--x);
+      top: var(--y);
+      width: var(--w);
+    }
+    .home-station__name {
+      white-space: pre;
+    }
+    .home-station__window--ask {
+      left: 233px;
+      top: 24px;
+      width: 660px;
+    }
+    .home-station__window--triforge {
+      left: 293px;
+      top: 104px;
+      width: 360px;
+    }
+    .home-station__window-bar {
+      height: 40px;
+      padding-inline: 16px;
+    }
+    .home-station__controls--desk {
+      display: block;
+    }
+    .home-station__controls--phone {
+      display: none;
+    }
+    .home-station__term {
+      gap: 24px;
+      padding: 32px 32px 36px;
+    }
+    .home-station__field {
+      gap: 10px;
+      height: 52px;
+      padding-inline: 16px;
+    }
+    .home-station__q {
+      font-size: 17px;
+      line-height: 24px;
+    }
+    .home-station__caret {
+      height: 22px;
+    }
+    .home-station__go {
+      display: flex;
+    }
+    .home-station__ans {
+      gap: 14px;
+      padding-top: 24px;
+    }
+    .home-station__meta {
+      gap: 12px;
+    }
+    .home-station__ex {
+      height: 22px;
+      padding-inline: 7px;
+    }
+    .home-station__echo {
+      font-size: 14px;
+    }
+    .home-station__atext {
+      font-size: 17px;
+      line-height: 28px;
+      text-wrap: wrap;
+    }
+    .home-station__atext br {
+      display: inline;
+    }
+    .home-station__src {
+      font-size: 14px;
+    }
+    .home-station__card {
+      gap: 8px;
+      padding: 16px 16px 20px;
+    }
+    .home-station__card-title {
+      font-size: 18px;
+      line-height: 24px;
+    }
+    .home-station__card-line {
+      font-size: 15px;
+      line-height: 22px;
+    }
+    .home-station__dock {
+      left: 428px;
+      top: 440px;
+    }
+    .home-station__pointer {
+      left: 843px;
+      top: 119px;
+    }
+
+    .home-now__head {
+      flex-direction: row;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 0;
+      padding-bottom: 48px;
+    }
+    .home-now__paragraph {
+      flex-shrink: 0;
+      width: 520px;
+      font-size: var(--d1-text-body);
+      line-height: var(--d1-text-body-leading);
+    }
+    .home-now__cells {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      border-left: var(--d1-frame) solid var(--d1-hair);
+    }
+    .home-now__cell {
+      flex-direction: column;
+      gap: 0;
+      height: 224px;
+      padding: 32px 28px;
+      border-right: var(--d1-frame) solid var(--d1-hair);
+    }
+    .home-now__drawing {
+      width: 96px;
+      height: 60px;
+      margin-top: 0;
+    }
+    .home-now__words {
+      flex: none;
+      gap: 0;
+    }
+    .home-now__title {
+      padding-top: 28px;
+      font-size: var(--d1-text-h3);
+      line-height: 28px;
+    }
+    .home-now__text {
+      padding-top: 8px;
+      white-space: pre-line;
+      text-wrap: wrap;
+    }
+
+    .home-ask__grid {
+      grid-template-areas: 'head window' 'chips window' 'chips notice';
+      grid-template-columns: 300px 660px;
+      grid-template-rows: auto 1fr auto;
+      align-items: start;
+      justify-content: space-between;
+    }
+    .home-ask__head {
+      gap: 20px;
+      padding: 8px 0 0;
+    }
+    .home-ask__intro {
+      font-size: var(--d1-text-body);
+      line-height: var(--d1-text-body-leading);
+      white-space: pre-line;
+    }
+    .home-ask__chips {
+      align-items: flex-start;
+      padding-top: 36px;
+    }
+    .home-ask__chip {
+      height: 38px;
+      padding-inline: 12px;
+    }
+    .home-ask__term {
+      gap: 24px;
+      padding: 32px 32px 36px;
+    }
+    .home-ask__form {
+      flex-direction: row;
+      gap: 10px;
+    }
+    .home-ask__field {
+      flex: 1 1 0;
+      padding-inline: 15px;
+    }
+    .home-ask__input {
+      font-size: 17px;
+    }
+    .home-ask__go {
+      height: 52px;
+    }
+    .home-ask__answer {
+      gap: 14px;
+      padding-top: 24px;
+    }
+    .home-ask__meta {
+      gap: 12px;
+    }
+    /* the board's measure: the example breaks after "users,", "at" and "my" */
+    .home-ask__text {
+      max-width: 456px;
+      font-size: 17px;
+      line-height: 28px;
+    }
+
+    .home-work__head {
+      flex-direction: row;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 0;
+      padding-bottom: 48px;
+    }
+    .home-work__note {
+      padding-bottom: 0;
+      font-size: var(--d1-text-body);
+      line-height: var(--d1-text-body-leading);
+    }
+    .home-work__board {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    /* the drawn heights are the least: a cell grows with its text (a visitor's text spacing, WCAG 1.4.12) rather than
+       letting its link fall onto the next project */
+    .home-work__head-cell {
+      justify-content: space-between;
+      gap: 0;
+      min-height: 188px;
+      padding: 24px;
+    }
+    .home-work__cell {
+      min-height: 176px;
+      padding: 24px;
+    }
+    .home-work__text {
+      flex: 1 1 0;
+    }
+    .home-work__shot {
+      justify-content: space-between;
+      min-height: 352px;
+      padding: 24px;
+    }
+    .home-work__window {
+      width: auto;
+    }
+    .home-work__window img {
+      width: 100%;
+      height: 206px;
+    }
+
+    .home-career {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+    }
+    .home-career__head {
+      gap: 20px;
+      width: 300px;
+      padding-bottom: 0;
+    }
+    .home-arrow-link {
+      height: auto;
+    }
+    .home-career__table {
+      width: 660px;
+      flex: none;
+      border-top: 0;
+    }
+    .home-career__table thead {
+      position: static;
+      width: auto;
+      height: auto;
+      overflow: visible;
+      clip-path: none;
+    }
+    .home-career__table thead tr {
+      display: flex;
+      align-items: center;
+      height: 36px;
+      border-bottom: var(--d1-frame) solid var(--d1-ink);
+    }
+    .home-career__table th {
+      flex: none;
+      padding: 0;
+      color: var(--d1-muted);
+      font: 500 14px/18px var(--d1-font-sans);
+      text-align: left;
+    }
+    .home-career__table th:nth-child(1),
+    .home-career__role {
+      width: 400px;
+    }
+    .home-career__table th:nth-child(2),
+    .home-career__city {
+      width: 140px;
+    }
+    .home-career__table th:nth-child(3),
+    .home-career__years {
+      width: 120px;
+      text-align: right;
+    }
+    .home-career__table tbody tr {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      height: 76px;
+      padding: 0;
+    }
+    .home-career__table td {
+      flex: none;
+    }
+    .home-career__city,
+    .home-career__years {
+      font-size: 16px;
+      line-height: 22px;
+      font-variant-numeric: normal;
+    }
+    .home-career__city {
+      text-align: left;
+    }
+
+    .home-services__head {
+      flex-direction: row;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 0;
+      padding-bottom: 48px;
+    }
+    .home-services__head .home-arrow-link {
+      margin-bottom: 6px;
+    }
+    .home-services__strip {
+      display: flex;
+      border-bottom: var(--d1-frame) solid var(--d1-hair);
+    }
+    /* the board's widths, shrinking together between 1024 and 1056 px, where the column is narrower than 1024 */
+    .home-services__group {
+      flex: 0 1 auto;
+      flex-direction: column;
+      width: 205px;
+      min-width: 0;
+      padding: 28px 16px 32px 20px;
+      border-right: var(--d1-frame) solid var(--d1-hair);
+      border-bottom: 0;
+    }
+    .home-services__group:first-child {
+      padding-inline: 0 24px;
+    }
+    .home-services__group:last-child {
+      width: 204px;
+      padding-right: 0;
+      border-right: 0;
+    }
+    .home-services__title {
+      width: auto;
+      height: 52px;
+      font-size: var(--d1-text-h3);
+      line-height: 28px;
+    }
+    .home-services__lines {
+      line-height: 26px;
+    }
+
+    .home-method__title {
+      padding-bottom: 56px;
+    }
+    .home-method__body {
+      flex-direction: column;
+      gap: 0;
+    }
+    .home-method__drawing--across {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    .home-method__drawing--down {
+      display: none;
+    }
+    .home-method__stages {
+      flex-direction: row;
+      gap: 40px;
+      padding-top: 48px;
+    }
+    .home-method__stage {
+      flex: 0 1 auto;
+      gap: 10px;
+      width: 300px;
+      min-width: 0;
+    }
+    .home-method__stage:nth-child(2) {
+      width: 344px;
+    }
+    .home-method__name {
+      font-size: 24px;
+      line-height: 30px;
+    }
+    .home-method__text {
+      font-size: var(--d1-text-body);
+      line-height: var(--d1-text-body-leading);
+      text-wrap: wrap;
+    }
+  }
+
+  /* The hero's entrance, once on load (the film's times and curves, round2/home-hero-motion): each row rises from a
+     short drop with orgo's expo-out (0.16, 1, 0.3, 1): the name 16 px from 0, the sentence 10 px from 100 ms, the
+     buttons, the toolbar and the note 8 px from 190, 280 and 360 ms, the workstation 16 px from 440 ms. The rows that
+     support the name also fade in on the house curve over the first 55% of their rise. The name, the sentence and
+     the workstation (the page's largest text and largest picture) only rise: they are painted, whole, in the first
+     frame. CSS, so it needs no script and runs on the compositor while the page loads. A row the script holds
+     (data-entrance-held: off screen, or the tab hidden; holdEntrance in home-entrance.ts) is paused where it is. */
+  @media (prefers-reduced-motion: no-preference) {
+    .home-hero__title,
+    .home-hero__sentence,
+    .home-hero__actions,
+    .home-hero__toolbar,
+    .home-hero__note,
+    .home-station {
+      animation: home-rise 560ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    }
+    .home-hero__title {
+      --home-rise: 16px;
+      animation-duration: 640ms;
+    }
+    .home-hero__sentence {
+      --home-rise: 10px;
+      animation-duration: 600ms;
+      animation-delay: 100ms;
+    }
+    .home-hero__actions,
+    .home-hero__toolbar,
+    .home-hero__note {
+      --home-rise: 8px;
+      animation:
+        home-rise 560ms cubic-bezier(0.16, 1, 0.3, 1) var(--home-at) backwards,
+        home-fade 308ms cubic-bezier(0.25, 1, 0.5, 1) var(--home-at) backwards;
+    }
+    .home-hero__actions {
+      --home-at: 190ms;
+    }
+    .home-hero__toolbar {
+      --home-at: 280ms;
+    }
+    .home-hero__note {
+      --home-at: 360ms;
+    }
+    .home-station {
+      --home-rise: 16px;
+      animation-duration: 620ms;
+      animation-delay: 440ms;
+    }
+    [data-home-entrance][data-entrance-held] {
+      animation-play-state: paused;
+    }
+    /* a row whose rise has ended, or whose entrance a change of motion preference ended, does not rise again */
+    [data-home-entrance][data-entrance-done] {
+      animation: none;
+    }
+
+    /* With motion the workstation opens on the film's first frame (L 0, "Rest, as drawn"), the frame its loop starts
+       from: no window open, no label selected, the pointer at its rest. Reduced motion keeps the still the rules above
+       draw (L 7.4: Ask open with its answer). The loop's inline styles take over from these once it plays. */
+    .home-station__window--ask {
+      visibility: hidden;
+      opacity: 0;
+    }
+    .home-station__name--selected[data-station-still] {
+      opacity: 0;
+    }
+    @media (min-width: 64rem) {
+      .home-station__pointer {
+        left: 430px;
+        top: 176px;
+      }
+    }
+    /* the windows and the pointer move every frame of the loop: they keep their own layer, so their text never steps */
+    .home-station__window,
+    .home-station__pointer {
+      will-change: transform, opacity;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .home-button,
+    .home-outline-link,
+    .home-ask__go,
+    .home-ask__chip {
+      transition: none;
+    }
+    .home-button:active,
+    .home-outline-link:active,
+    .home-ask__go:not([aria-disabled='true']):active,
+    .home-ask__chip:active {
+      transform: none;
+    }
+    /* the mark stays whole while Ask works */
+    .home-ask__go[data-state='working'] .home-ask__mark-cell {
+      animation: none;
+    }
+  }
+}
+
+@keyframes home-rise {
+  from {
+    transform: translate3d(0, var(--home-rise, 0), 0);
+  }
+}
+@keyframes home-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes home-climb-1 {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+    animation-timing-function: cubic-bezier(0.25, 1, 0.5, 1);
+  }
+  10% {
+    opacity: 0;
+    transform: scale(0.55);
+    animation-timing-function: cubic-bezier(0.25, 1, 0.5, 1);
+  }
+  27.78%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes home-climb-2 {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+    animation-timing-function: cubic-bezier(0.25, 1, 0.5, 1);
+  }
+  10%,
+  18.89% {
+    opacity: 0;
+    transform: scale(0.55);
+    animation-timing-function: cubic-bezier(0.25, 1, 0.5, 1);
+  }
+  36.67%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes home-climb-3 {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+    animation-timing-function: cubic-bezier(0.25, 1, 0.5, 1);
+  }
+  10%,
+  27.22% {
+    opacity: 0;
+    transform: scale(0.55);
+    animation-timing-function: cubic-bezier(0.25, 1, 0.5, 1);
+  }
+  45%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes home-climb-4 {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+    animation-timing-function: cubic-bezier(0.25, 1, 0.5, 1);
+  }
+  10%,
+  35% {
+    opacity: 0;
+    transform: scale(0.55);
+    animation-timing-function: cubic-bezier(0.25, 1, 0.5, 1);
+  }
+  52.78%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes home-climb-5 {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+    animation-timing-function: cubic-bezier(0.25, 1, 0.5, 1);
+  }
+  10%,
+  42.22% {
+    opacity: 0;
+    transform: scale(0.55);
+    animation-timing-function: cubic-bezier(0.25, 1, 0.5, 1);
+  }
+  66.67%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}

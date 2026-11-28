@@ -1,0 +1,60 @@
+---
+/**
+ * The hero computer every inner page carries (design inventory 1.7): a D1 window with a title bar (mark C, the
+ * page's name, a clock showing the time) over a screen with the W8 "Fog over hills" wallpaper. The page puts its desktop
+ * (icons, windows, the dock, the Agent pointer) in the default slot, drawn on the 702 x 446 screen.
+ *
+ * Size: 704 x 488 at 1440, scaled as one by min(1, (viewport / 2 - 16) / 704) from 1024 px up, so its left edge can
+ * sit on the page's centre line and its right edge 16 px from the screen's. Below 1024 px it is the phone's 400 px
+ * tall window at the content width, unscaled: the slot draws its phone layout there.
+ *
+ * The computer is a picture of the page's content, so the title bar and the screen are hidden from assistive
+ * technology, and the page's own content is the keyboard and screen-reader path. A screen with live targets is not
+ * inert: give its controls tabindex="-1" and let the scene's script take pointer clicks.
+ */
+import { COMPUTER } from '../../content/shell';
+import type { LegalRoute, RoutePath } from '../../lib/seo';
+import Logo from './Logo.astro';
+
+interface Props {
+  route: Exclude<RoutePath, '/' | LegalRoute>;
+}
+
+const { route } = Astro.props;
+const label = COMPUTER.labels[route];
+---
+
+<div class="computer" data-computer>
+  <div class="computer__stage">
+    <div class="computer__bar" aria-hidden="true">
+      <span class="computer__title">
+        <Logo size={16} />
+        <span data-computer-label>{label}</span>
+      </span>
+      <span class="computer__status">
+        <span class="computer__clock"
+          ><span
+            class="computer__time"
+            data-clock-time
+            style="inline-size: 2.8em"></span></span
+        >
+        <svg class="computer__fullscreen" viewBox="0 0 14 14" width="14" height="14" focusable="false">
+          <path
+            d="M8.5 1.5H12.5V5.5M12.5 1.5L8 6M5.5 12.5H1.5V8.5M1.5 12.5L6 8"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.3"
+            stroke-linecap="square"></path>
+        </svg>
+      </span>
+    </div>
+    <div class="computer__screen" data-computer-screen aria-hidden="true">
+      <slot />
+    </div>
+  </div>
+</div>
+
+<script>
+  import { startClocks } from './clock';
+  startClocks();
+</script>

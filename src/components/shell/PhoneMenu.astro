@@ -1,0 +1,177 @@
+---
+/**
+ * The phone menu, below 1024 px (ruling 116a: Paper "OPTIONS · Phone menu M1" and the motion study
+ * round2/phone-menu/m1-ledger.html). The menu button at the right of the bar opens a full-width panel under the bar:
+ * the five pages at 48 px, each led by its index 01 to 05, the current page in ink with one 6 px emerald square under
+ * the close icon, and a footer line with the address and the resume. "Book a call" stays in the bar, and the page
+ * behind sits under a light veil. The panel is a native popover, so it opens and closes without the script too:
+ * the button toggles it, Escape and a tap on the veil close it. The script names the state on the button, hangs the
+ * panel from the bar, takes focus into the panel and back, holds the page behind out of reach while it is open, and
+ * closes the panel when a link in it is chosen or the window widens past 1024 px (focus then moves to the desktop
+ * bar, since the menu button is hidden there). Motion is CSS (phone-menu.css).
+ */
+import './phone-menu.css';
+import { HEADER, PAGES, PHONE_MENU } from '../../content/shell';
+import type { RoutePath } from '../../lib/seo';
+
+interface Props {
+  route: RoutePath | '404';
+}
+
+const { route } = Astro.props;
+---
+
+<div class="phone-menu" data-phone-menu-root>
+  <button
+    type="button"
+    class="phone-menu__button"
+    popovertarget="phone-menu"
+    aria-controls="phone-menu"
+    aria-expanded="false"
+    aria-label={HEADER.menu}
+    data-phone-menu-button
+  >
+    <svg
+      class="phone-menu__icon"
+      viewBox="0 0 22 14"
+      width="22"
+      height="14"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.5"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d="M1 3H21" data-phone-menu-line></path>
+      <path d="M1 11H21" data-phone-menu-line></path>
+    </svg>
+  </button>
+  <div class="phone-menu__veil" aria-hidden="true" data-phone-menu-veil></div>
+  <nav class="phone-menu__panel" id="phone-menu" popover aria-label={HEADER.navLabel} data-phone-menu-panel>
+    <div class="phone-menu__frame" data-phone-menu-frame>
+      <div class="phone-menu__sheet" data-phone-menu-sheet>
+        <ol class="phone-menu__pages">
+          {
+            PAGES.map((page, i) => {
+              const current = route === page.href;
+              return (
+                <li>
+                  <span class="phone-menu__index" aria-hidden="true" data-phone-menu-index>
+                    {String(i + 1).padStart(2, '0')}
+                  </span>
+                  <a href={page.href} aria-current={current ? 'page' : undefined}>
+                    <span data-phone-menu-label>{page.label}</span>
+                    <span class="phone-menu__slot">
+                      {current && <span class="phone-menu__marker" data-phone-menu-marker />}
+                    </span>
+                  </a>
+                </li>
+              );
+            })
+          }
+        </ol>
+        <div class="phone-menu__foot" data-phone-menu-foot>
+          {PHONE_MENU.foot.map((link) => <a href={link.href}>{link.label}</a>)}
+        </div>
+      </div>
+      <div class="phone-menu__edge" aria-hidden="true" data-phone-menu-edge></div>
+    </div>
+  </nav>
+</div>
+
+<script>
+  import { DESKTOP } from '../../lib/media';
+
+  const root = document.querySelector<HTMLElement>('[data-phone-menu-root]');
+  const button = root?.querySelector<HTMLButtonElement>('[data-phone-menu-button]');
+  const panel = document.getElementById('phone-menu');
+  const bar = root?.closest('header');
+  if (root && button && panel && bar) {
+    const wide = matchMedia(DESKTOP);
+    // the page behind the veil (skip link, content, footer): out of reach of Tab and screen readers while it is open
+    const held: HTMLElement[] = [];
+    let returnFocus = false;
+
+    const page = document.documentElement;
+    // the last link focus was on in the panel: at the breakpoint the stylesheet can hide the panel, and drop focus to the
+    // page, before the change below is heard, and this keeps which page the visitor was on
+    let lastLink: string | null = null;
+    panel.addEventListener('focusin', (event) => {
+      lastLink = (event.target as Element).closest('a')?.getAttribute('href') ?? null;
+    });
+
+    /** The button and the page follow the panel: open, the page behind the veil is held out of reach. */
+    const follow = (open: boolean) => {
+      button.setAttribute('aria-expanded', String(open));
+      // a desktop scrollbar keeps its width while the page is held still (phone-menu.css), so nothing in the bar moves
+      page.style.scrollbarGutter = open && innerWidth > page.clientWidth ? 'stable' : '';
+      if (open) {
+        lastLink = null;
+        root.style.setProperty('--phone-menu-top', `${Math.max(0, bar.getBoundingClientRect().bottom)}px`);
+        for (const el of document.body.children) {
+          if (el instanceof HTMLElement && !el.contains(root) && !el.inert && !(el instanceof HTMLScriptElement)) {
+            el.inert = true;
+            held.push(el);
+          }
+        }
+      } else {
+        const active = document.activeElement;
+        returnFocus = !active || active === document.body || panel.contains(active);
+        for (const el of held.splice(0)) el.inert = false;
+      }
+    };
+    /* Focus goes in to the first link. A short window scrolls the panel (phone-menu.css), and the panel keeps the scroll
+       of its last opening, so it goes back to its top first: the first link and its focus ring are in view. */
+    const focusFirst = () => {
+      panel.scrollTop = 0;
+      panel.querySelector('a')?.focus({ preventScroll: true });
+    };
+    // from here the script holds the page behind the veil (inert); until now the stylesheet did (phone-menu.css)
+    root.setAttribute('data-ready', '');
+    // beforetoggle runs before the popover changes state, so the button and the page change with it
+    panel.addEventListener('beforetoggle', (event) => follow((event as ToggleEvent).newState === 'open'));
+    /* The button opens the panel without this script (popovertarget), so on a slow load the panel can already be open
+       when the script arrives, its toggle events gone: the page and the button take the open state now, and focus goes
+       in as on any opening. */
+    if (panel.matches(':popover-open') && !wide.matches) {
+      follow(true);
+      // a link the visitor already reached keeps focus; otherwise focus goes in as on any opening
+      if (!panel.contains(document.activeElement)) focusFirst();
+    }
+    // toggle runs once the panel is drawn (or gone): focus goes in to the first link and comes back to the button
+    panel.addEventListener('toggle', (event) => {
+      if ((event as ToggleEvent).newState === 'open') focusFirst();
+      else if (returnFocus) {
+        // checked again now: a Tab pressed right after Escape has already moved focus on, and it stays there
+        const active = document.activeElement;
+        if (!active || active === document.body || panel.contains(active)) button.focus({ preventScroll: true });
+      }
+    });
+    panel.addEventListener('click', (event) => {
+      if ((event.target as Element).closest('a')) panel.hidePopover();
+    });
+    /* From the breakpoint the stylesheet hides the menu, button and all, so focus in the panel or on the button has
+       nowhere to go and drops to the page's start. It goes instead to the desktop bar's own link for the page focus
+       was on in the panel (remembered, in case focus dropped first), else the bar's current page, else the lockup,
+       without scrolling. */
+    const toDesktop = () => {
+      if (!wide.matches || !panel.matches(':popover-open')) return;
+      const active = document.activeElement;
+      const dropped = !active || active === document.body;
+      const chosen = active?.closest('#phone-menu a')?.getAttribute('href') ?? (dropped ? lastLink : null);
+      const lost = !active || active === document.body || active === button || panel.contains(active);
+      panel.hidePopover();
+      if (!lost) return;
+      returnFocus = false;
+      const links = [...bar.querySelectorAll<HTMLAnchorElement>('a[href]')].filter((a) => !root.contains(a) && a.getClientRects().length > 0);
+      const target =
+        links.find((a) => chosen && a.getAttribute('href') === chosen) ??
+        links.find((a) => a.getAttribute('aria-current') === 'page') ??
+        links[0];
+      target?.focus({ preventScroll: true });
+    };
+    wide.addEventListener('change', toDesktop);
+    // a panel opened on the phone before this script arrived, the screen turned to a desktop width since: it closes now
+    toDesktop();
+  }
+</script>

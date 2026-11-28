@@ -1,0 +1,35 @@
+# Search engines and AI assistants may read every page. The Content-Signal line (contentsignals.org) asks that the
+# text be used for search and for answers given in AI assistants, and not to train models.
+User-agent: *
+Content-Signal: search=yes, ai-input=yes, ai-train=no
+Allow: /
+
+# AI search crawlers, the fetchers that act for a user, and the crawlers that also feed answers in AI assistants
+# (Google-Extended also governs grounding in Gemini apps): every page, with the same signal.
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: DuckAssistBot
+User-agent: MistralAI-User
+User-agent: Google-Extended
+User-agent: Amazonbot
+User-agent: meta-externalagent
+Content-Signal: search=yes, ai-input=yes, ai-train=no
+Allow: /
+
+# Crawlers their makers run only to gather training data, beside separate crawlers for search and answers: no page.
+User-agent: GPTBot
+User-agent: ClaudeBot
+User-agent: Applebot-Extended
+User-agent: CCBot
+User-agent: Bytespider
+Content-Signal: search=yes, ai-input=yes, ai-train=no
+Disallow: /
+
+# What agents can use on this site, the skill, the MCP server and the feed, is listed in
+# https://dbenger.com/.well-known/ai-catalog.json (robots.txt has no directive for it, so it stays a comment).
+
+Sitemap: https://dbenger.com/sitemap-index.xml

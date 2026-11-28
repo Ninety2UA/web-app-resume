@@ -1,0 +1,24 @@
+---
+/**
+ * The two arrows the Blog boards draw after a link's words: "out" (up and right) for a place elsewhere, "on" (right)
+ * for "All projects". Decorative: the words name the link.
+ */
+interface Props {
+  kind: 'out' | 'on';
+  class?: string;
+}
+
+const { kind, class: className } = Astro.props;
+---
+
+{
+  kind === 'out' ? (
+    <svg class:list={['blog-arrow', className]} viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false">
+      <path d="M3.5 2.5h6v6M9.5 2.5l-7 7" fill="none" stroke="currentColor" stroke-width="1.2" />
+    </svg>
+  ) : (
+    <svg class:list={['blog-arrow', className]} viewBox="0 0 14 14" width="14" height="14" aria-hidden="true" focusable="false">
+      <path d="M2 7h10M8 3l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.3" />
+    </svg>
+  )
+}

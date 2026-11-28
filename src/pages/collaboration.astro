@@ -1,0 +1,212 @@
+---
+/**
+ * Collaboration (SELECTION · Collaboration: B, drawing S1e2, the hiring-switch hero; desktop 4SE-0, phone PHM-0): the
+ * hero with its computer, whose window switches between "Projects" and "Join your team"; the eight page tabs (a 2 x 4
+ * grid of cells on the phone); the sections in the board's order, each tabbed one carrying its anchor id; the close.
+ * Every string comes from src/content/collaboration.ts.
+ *
+ * The tabs, the phone's index bar and its sheet run on the shared row engine (src/scripts/rows.ts): the sections are
+ * its items (no toggles, no panels), the tabs its index, so it marks the tab of the section being read, names that
+ * section in the phone bar and opens the anchors in the sheet. "Working style" has no tab, as on the board. Before the
+ * reader reaches the sections, the AI section's tab is the current one (data-rows-initial), as both boards draw it.
+ */
+import { createHash } from 'node:crypto';
+import Base from '../layouts/Base.astro';
+import Close from '../components/shell/Close.astro';
+import Computer from '../components/shell/Computer.astro';
+import RowsSheet from '../components/shell/RowsSheet.astro';
+import AiSection from '../components/collaboration/AiSection.astro';
+import HeroScreen from '../components/collaboration/HeroScreen.astro';
+import PageIndex from '../components/collaboration/PageIndex.astro';
+import { collaboration } from '../content/collaboration';
+import '../components/collaboration/collaboration.css';
+import { EARLY_COLLAB_SCRIPT } from '../scripts/early-presses';
+
+const { hero, tabs, waysToWork, ai, agentic, data, growth, strategy, workshops, workingStyle, tools, a11y } = collaboration;
+// A press on the hero's switch before its module script arrives on a slow phone must work from the first paint, so that
+// script is inline; Astro does not hash inline scripts, so its hash joins this page's policy here, taken from the exact
+// text the page carries (early-presses.ts).
+Astro.csp?.insertScriptHash(`sha256-${createHash('sha256').update(EARLY_COLLAB_SCRIPT).digest('base64')}`);
+---
+
+<Base route="/collaboration" wallpaper>
+  <script is:inline slot="early" set:html={EARLY_COLLAB_SCRIPT} />
+  <main class="co">
+    <section class="co-hero" aria-labelledby="co-title">
+      <div class="co-hero__text">
+        <h1 class="co-hero__title" id="co-title">{hero.title}</h1>
+        <p class="co-hero__lead">{hero.lead}</p>
+        <div class="co-hero__actions">
+          {
+            hero.actions.map((action, i) => (
+              <a class:list={['co-button', i === 0 && 'co-button--filled']} href={action.href}>
+                {action.label}
+              </a>
+            ))
+          }
+        </div>
+      </div>
+      <div class="co-hero__computer">
+        <Computer route="/collaboration"><HeroScreen /></Computer>
+      </div>
+    </section>
+
+    <div class="co-rows" data-rows data-rows-initial={ai.id}>
+      <div class="co-tabs">
+        <PageIndex tabs={tabs} labelledBy="co-title" variant="page" />
+      </div>
+      {/* the phone's bar and sheet are for the visitor only: the Markdown copy for agents skips them, since the page
+          tabs already list the same anchors */}
+      <RowsSheet sheetId="collaboration-sheet" barLabelId="collaboration-bar-label" labelledBy="co-title" closeLabel={a11y.sheetClose} agentSkip>
+        <PageIndex tabs={tabs} labelledBy="co-title" variant="sheet" />
+      </RowsSheet>
+
+      <div class="co-sections" data-rows-list>
+        <section class="co-section co-ways" id={waysToWork.id} data-rows-item aria-labelledby="co-ways-title">
+          <h2 class="co-h2" id="co-ways-title" tabindex="-1">{waysToWork.heading}</h2>
+          <ul class="co-cards co-cards--ways" role="list">
+            {
+              waysToWork.packages.map((p) => (
+                <li class="co-card co-package">
+                  <p class="co-package__duration">{p.duration}</p>
+                  <h3 class="co-package__title">{p.title}</h3>
+                  <p class="co-package__best">{p.bestIf}</p>
+                  <p class="co-card__text">{p.text}</p>
+                </li>
+              ))
+            }
+          </ul>
+        </section>
+
+        <AiSection />
+
+        <section class="co-section co-split" id={agentic.id} data-rows-item aria-labelledby="co-agentic-title">
+          <div class="co-split__head">
+            <h2 class="co-h2" id="co-agentic-title" tabindex="-1">{agentic.heading}</h2>
+            <a class="co-more" href={agentic.link.href}>
+              <span class="co-more__text">{agentic.link.label}</span>
+              <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" focusable="false">
+                <path d="M2 10L10 2M4 2H10V8" fill="none" stroke="currentColor" stroke-width="1.4"></path>
+              </svg>
+            </a>
+          </div>
+          <ul class="co-list co-list--split" role="list">
+            {
+              agentic.rows.map((row) => (
+                <li class="co-row">
+                  <h3 class="co-row__title">{row.title}</h3>
+                  <p class="co-row__text">{row.text}</p>
+                </li>
+              ))
+            }
+          </ul>
+        </section>
+
+        <section class="co-section co-data" id={data.id} data-rows-item aria-labelledby="co-data-title">
+          <h2 class="co-h2" id="co-data-title" tabindex="-1">{data.heading}</h2>
+          <ul class="co-cards" role="list">
+            {
+              data.cards.map((card) => (
+                <li class="co-card">
+                  <h3 class="co-card__title">{card.title}</h3>
+                  <p class="co-card__text">{card.text}</p>
+                </li>
+              ))
+            }
+          </ul>
+        </section>
+
+        <section class="co-section co-growth" id={growth.id} data-rows-item aria-labelledby="co-growth-title">
+          <h2 class="co-h2" id="co-growth-title" tabindex="-1">{growth.heading}</h2>
+          <ul class="co-list co-list--growth" role="list">
+            {
+              growth.rows.map((row) => (
+                <li class="co-row">
+                  <h3 class="co-row__title">{row.title}</h3>
+                  <p class="co-row__text">{row.text}</p>
+                </li>
+              ))
+            }
+          </ul>
+        </section>
+
+        <section class="co-section co-split" id={strategy.id} data-rows-item aria-labelledby="co-strategy-title">
+          <div class="co-split__head">
+            <h2 class="co-h2" id="co-strategy-title" tabindex="-1">{strategy.heading}</h2>
+          </div>
+          <ul class="co-list co-list--split" role="list">
+            {
+              strategy.rows.map((row) => (
+                <li class="co-row">
+                  <h3 class="co-row__title">{row.title}</h3>
+                  <p class="co-row__text">{row.text}</p>
+                </li>
+              ))
+            }
+          </ul>
+        </section>
+
+        <section class="co-section co-workshops" id={workshops.id} data-rows-item aria-labelledby="co-workshops-title">
+          <h2 class="co-h2" id="co-workshops-title" tabindex="-1">{workshops.heading}</h2>
+          <dl class="co-list co-list--workshops">
+            {
+              workshops.rows.map((row) => (
+                <div class="co-row">
+                  <dt class="co-row__label">{row.label}</dt>
+                  <dd class="co-row__value">{row.text}</dd>
+                </div>
+              ))
+            }
+          </dl>
+        </section>
+
+        <section class="co-section co-style" aria-labelledby="co-style-title">
+          <h2 class="co-h2" id="co-style-title">{workingStyle.heading}</h2>
+          <ul class="co-style__blocks" role="list">
+            {
+              workingStyle.blocks.map((block) => (
+                <li class="co-style__block">
+                  <h3 class="co-card__title">{block.title}</h3>
+                  <p class="co-style__text">{block.text}</p>
+                </li>
+              ))
+            }
+          </ul>
+        </section>
+
+        <section class="co-section co-tools" id={tools.id} data-rows-item aria-labelledby="co-tools-title">
+          <h2 class="co-h2" id="co-tools-title" tabindex="-1">{tools.heading}</h2>
+          <dl class="co-list co-list--tools">
+            {
+              tools.rows.map((row) => (
+                <div class="co-row">
+                  <dt class="co-row__label">{row.label}</dt>
+                  <dd class="co-row__value">{row.text}</dd>
+                </div>
+              ))
+            }
+          </dl>
+        </section>
+      </div>
+    </div>
+
+    <Close route="/collaboration" />
+  </main>
+</Base>
+
+<script>
+  import { initAllRows } from '../scripts/rows';
+  initAllRows();
+
+  // A tab or a sheet anchor brings its section in through the row engine, which moves focus only to an item's toggle;
+  // the sections have none, so focus moves to the section's heading, where the next Tab and a screen reader carry on,
+  // as a plain anchor link would leave them.
+  for (const root of document.querySelectorAll<HTMLElement>('[data-rows]')) {
+    root.addEventListener('click', (e) => {
+      const link = (e.target as Element).closest<HTMLAnchorElement>('[data-rows-index] a[href^="#"]');
+      if (!link || !e.defaultPrevented) return;
+      const section = document.getElementById(decodeURIComponent(link.hash.slice(1)));
+      section?.querySelector<HTMLElement>('h2[tabindex="-1"]')?.focus({ preventScroll: true });
+    });
+  }
+</script>

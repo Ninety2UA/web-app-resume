@@ -1,0 +1,27 @@
+---
+/**
+ * "Get new posts" (Blog boards 1 and 4): where new posts go, with the RSS feed and LinkedIn as outlined buttons, side
+ * by side from 1024 px and full width on the phone.
+ */
+import { blog } from '../../content/blog-topics';
+import FeedIcon from './FeedIcon.astro';
+
+const { follow } = blog;
+---
+
+<section class="blog-follow" aria-labelledby="blog-follow-title">
+  <div class="blog-follow__text">
+    <h2 class="blog-follow__title" id="blog-follow-title">{follow.heading}</h2>
+    <p class="blog-follow__line">{follow.line}</p>
+  </div>
+  <div class="blog-follow__actions">
+    {
+      follow.actions.map((action, i) => (
+        <a class="blog-button" href={action.href}>
+          {i === 0 && <FeedIcon />}
+          {action.label}
+        </a>
+      ))
+    }
+  </div>
+</section>

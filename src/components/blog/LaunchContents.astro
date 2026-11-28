@@ -1,0 +1,38 @@
+---
+/**
+ * The launch page's contents (Blog boards 1 and 4): what the first posts will cover, as seven numbered topics, each
+ * with one line and a link to where that work lives on the site today. Shown while the Blog has no posts.
+ */
+import { blog } from '../../content/blog-topics';
+import ArrowIcon from './ArrowIcon.astro';
+---
+
+<section class="blog-contents" aria-labelledby="blog-statement">
+  <div class="blog-contents__head">
+    <h2 class="blog-contents__statement" id="blog-statement" data-blog-statement>{blog.contents.statement}</h2>
+    <p class="blog-contents__place-label">{blog.contents.placeLabel}</p>
+  </div>
+  <ol class="blog-contents__topics">
+    {
+      blog.topics.map((topic) => (
+        <li class="blog-topic" data-blog-topic={topic.slug}>
+          <span class="blog-topic__number" data-topic-number aria-hidden="true">
+            {topic.number}
+          </span>
+          <div class="blog-topic__body">
+            <h3 class="blog-topic__name" id={`topic-${topic.slug}`}>
+              {topic.name}
+            </h3>
+            <p class="blog-topic__line" data-topic-line>
+              {topic.line}
+            </p>
+          </div>
+          <a class="blog-topic__place" href={topic.place.href} aria-describedby={`topic-${topic.slug}`}>
+            {topic.place.label}
+            <ArrowIcon kind="out" />
+          </a>
+        </li>
+      ))
+    }
+  </ol>
+</section>

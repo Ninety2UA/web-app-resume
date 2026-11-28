@@ -1,0 +1,102 @@
+---
+// Every page's document: the head from seo.ts, the favicon set and the share image, the fonts, the global styles;
+// then the shared shell around the page: a skip link, the header, the page, the footer. A page passes its route;
+// the 404 page passes '404' and gets no canonical, since it stands for no address. Anything a page needs at the very
+// top of its head (the hash-landing script on /) goes in the "head" slot, which renders before the fonts and styles.
+// The close and the hero computer are the pages' own to place (src/components/shell). A Blog post passes its own
+// `seo` (title, description, canonical), since it is a page of the /blog route with an address of its own.
+import { createHash } from 'node:crypto';
+import { Font } from 'astro:assets';
+import '../styles/global.css';
+import '../components/shell/shell.css';
+import Footer from '../components/shell/Footer.astro';
+import Header from '../components/shell/Header.astro';
+import { getPosts } from '../components/blog/posts';
+import { HEADER } from '../content/shell';
+import { BLOG_FEED, NOT_FOUND, ROUTE_SEO, SITE_URL, canonicalUrl, type RoutePath, type RouteSeo } from '../lib/seo';
+import { jsonLdText, markdownPath, postData, structuredDataFor } from '../lib/structured-data';
+import { LOGO_INTRO_SCRIPT } from '../motion/scenes/logo-intro';
+import { EARLY_GEMINI_SCRIPT } from '../scripts/early-presses';
+// Vite's worker build is used only for what it makes: one self-contained file with a known address. The file runs as
+// an ordinary script in the page (src/scripts/webmcp.ts).
+import webmcpUrl from '../scripts/webmcp.ts?worker&url';
+
+interface Props {
+  route: RoutePath | '404';
+  seo?: RouteSeo & { canonical: string };
+  /** The page's hero draws the W8 wallpaper, its largest paint: fetch it with the document, not when CSS reaches it. */
+  wallpaper?: boolean;
+}
+
+const { route, seo, wallpaper = false } = Astro.props;
+const { title, description } = seo ?? (route === '404' ? NOT_FOUND : ROUTE_SEO[route]);
+const canonical = seo?.canonical ?? (route === '404' ? undefined : canonicalUrl(route));
+// the share image for every page (1200 x 630); share cards need its absolute address
+const shareImage = `${SITE_URL}/og-image.png`;
+// the hero computers' wallpaper, as shell.css and home.css draw it
+const WALLPAPER = '/wallpapers/w8-fog-hills.webp';
+// the JSON-LD (src/lib/structured-data.ts): /blog lists the posts and a post describes itself; the 404 page has none
+const posts = route === '/blog' ? (await getPosts()).map(postData) : [];
+const post = seo ? posts.find((p) => `${SITE_URL}/blog/${p.slug}` === seo.canonical) : undefined;
+const jsonLd = route === '404' ? null : jsonLdText(structuredDataFor({ route, title, description, posts, post }));
+// Tools for an AI agent that uses the site in the visitor's browser (WebMCP). This inline line adds the tools' file
+// only where the browser offers the API, so a visitor without it fetches nothing and the page's first load is the
+// same as without it. Its hash goes into the policy here, with the logo intro's.
+const WEBMCP_LOADER = `if('modelContext'in document||'modelContext'in navigator){var s=document.createElement('script');s.src=${JSON.stringify(webmcpUrl)};document.head.appendChild(s)}`;
+Astro.csp?.insertScriptHash(`sha256-${createHash('sha256').update(WEBMCP_LOADER).digest('base64')}`);
+// The logo intro decides before the mark is painted whether it plays (src/motion/scenes/logo-intro.ts). Its inline
+// script's hash is added here, in the layout's frontmatter: the static build streams the page, so a hash added by a
+// component rendered after <head> would miss the policy.
+Astro.csp?.insertScriptHash(`sha256-${createHash('sha256').update(LOGO_INTRO_SCRIPT).digest('base64')}`);
+// Gemini's toolbar cell copies its prompt from the first paint, before the toolbar's module script (early-presses.ts)
+Astro.csp?.insertScriptHash(`sha256-${createHash('sha256').update(EARLY_GEMINI_SCRIPT).digest('base64')}`);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <slot name="head" />
+    {wallpaper && <link rel="preload" as="image" type="image/webp" href={WALLPAPER} fetchpriority="high" />}
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {canonical && <link rel="canonical" href={canonical} />}
+    {canonical && <link rel="alternate" type="text/markdown" href={markdownPath(canonical)} />}
+    <link rel="ai-catalog" type="application/json" href="/.well-known/ai-catalog.json" />
+    <link rel="alternate" type="application/rss+xml" title={BLOG_FEED.title} href={BLOG_FEED.path} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="icon" href="/favicon-16.png" type="image/png" sizes="16x16" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    {/* the share card's words come from the same head; a post sets og:type article in its own head slot */}
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    {canonical && <meta property="og:url" content={canonical} />}
+    {!seo && <meta property="og:type" content="website" />}
+    <meta property="og:image" content={shareImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={shareImage} />
+    <Font cssVariable="--font-geist" preload />
+    <Font cssVariable="--font-geist-mono" />
+  </head>
+  <body>
+    {/* Astro writes the page's Content-Security-Policy meta element at the end of the head, and a browser applies a
+        meta policy only to what it parses after it. So the inline scripts that must run before anything is painted
+        open the body instead: the logo intro, still ahead of the header and its mark, and a page's own (slot "early"). */}
+    <script is:inline set:html={LOGO_INTRO_SCRIPT} />
+    <script is:inline set:html={EARLY_GEMINI_SCRIPT} />
+    <slot name="early" />
+    <a class="skip-link" href="#content">{HEADER.skip}</a>
+    <Header route={route} />
+    <div id="content">
+      <slot />
+    </div>
+    <Footer route={route} />
+    {/* the JSON-LD is data for search engines and agents, so it comes after everything a visitor sees first */}
+    {jsonLd && <script type="application/ld+json" is:inline set:html={jsonLd} />}
+    <script is:inline set:html={WEBMCP_LOADER} />
+  </body>
+</html>

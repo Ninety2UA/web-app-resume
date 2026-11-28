@@ -1,0 +1,38 @@
+{
+  "/": {
+    "changed": "2026-11-28",
+    "fingerprint": "a126a8400fdc004f"
+  },
+  "/experience": {
+    "changed": "2026-11-27",
+    "fingerprint": "a89b1d9c128fa88e"
+  },
+  "/projects": {
+    "changed": "2026-11-27",
+    "fingerprint": "b927ab0651b73c1b"
+  },
+  "/collaboration": {
+    "changed": "2026-11-27",
+    "fingerprint": "3469dcf99475dda0"
+  },
+  "/blog": {
+    "changed": "2026-11-27",
+    "fingerprint": "b204c886f9219c3b"
+  },
+  "/contact": {
+    "changed": "2026-11-28",
+    "fingerprint": "8e76d9602173f087"
+  },
+  "/legal": {
+    "changed": "2026-11-28",
+    "fingerprint": "a5023d95b873450d"
+  },
+  "/privacy": {
+    "changed": "2026-11-28",
+    "fingerprint": "0fd3356974ecdfa7"
+  },
+  "/cookies": {
+    "changed": "2026-11-28",
+    "fingerprint": "d436f4c425f950ef"
+  }
+}

@@ -1,0 +1,16 @@
+---
+/** Protected inline text: its segments in order with nothing added between them (types.ts, RichText). */
+import type { RichText } from '../../content/types';
+
+interface Props {
+  segments: RichText;
+}
+
+const { segments } = Astro.props;
+---
+
+{
+  segments.map((s) =>
+    s.type === 'link' ? <a class="xp-link" href={s.href}>{s.text}</a> : s.type === 'strong' ? <strong>{s.text}</strong> : s.text,
+  )
+}

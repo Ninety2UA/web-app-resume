@@ -1,0 +1,53 @@
+---
+/**
+ * /blog/<slug>: one post in the article layout (Blog article board). The head (crumbs, title, dek, meta, "Copy as
+ * Markdown" and the article toolbar), the text with "On this page" beside it, "Filed under" and "Share", the author
+ * card, then the close. With no posts the Blog builds no page here, so every /blog/<anything> is the 404 page.
+ */
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import ArticleContents from '../../components/blog/ArticleContents.astro';
+import ArticleEnd from '../../components/blog/ArticleEnd.astro';
+import ArticleHeader from '../../components/blog/ArticleHeader.astro';
+import { getPosts, topicOf, type Post } from '../../components/blog/posts';
+import Close from '../../components/shell/Close.astro';
+import { blogPostSeo, blogPostUrl } from '../../lib/seo';
+import '../../components/blog/blog.css';
+
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  return posts.map((post) => ({ params: { slug: post.id }, props: { post } }));
+}
+
+interface Props {
+  post: Post;
+}
+
+const { post } = Astro.props;
+const { Content, headings } = await render(post);
+const { published, updated } = post.data;
+const seo = { ...blogPostSeo(post.data), canonical: blogPostUrl(post.id) };
+---
+
+<Base route="/blog" seo={seo}>
+  <Fragment slot="head">
+    <meta property="og:type" content="article" />
+    <meta property="article:published_time" content={published.toISOString()} />
+    <meta property="article:modified_time" content={(updated ?? published).toISOString()} />
+  </Fragment>
+  <main class="blog-page">
+    <article class="blog-wrap article">
+      <ArticleHeader post={post} />
+      <div class="article-layout">
+        <ArticleContents headings={headings} />
+        <div class="article-column">
+          <div class="article-body" data-article-body>
+            <Content />
+          </div>
+          <ArticleEnd topic={topicOf(post)} />
+        </div>
+      </div>
+    </article>
+    <Close route="/blog" />
+  </main>
+</Base>

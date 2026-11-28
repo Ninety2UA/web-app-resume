@@ -1,0 +1,1672 @@
+/* Contact (design C3b with the drafter D3): the hero, the ledger, the rows, the drafter, the Agenda Builder and the
+   hero computer's still frame. Values from the SELECTION boards (desktop OX6-0, phone P6T-0) and Paper's computed
+   styles; colours from the --d1-* tokens, plus the drafter's own greys from its board (#71717B for inert text and
+   placeholders, #A1A1AA outlines on the green hover, #00D492 the emerald on ink). Phone first; one breakpoint,
+   1024 px. Light only, radius 0 (the dock tiles inside the computer are drawn rounded), no shadows. */
+@layer components {
+  /* ---------- the hero ---------- */
+  .contact-hero {
+    padding: 48px var(--d1-gutter-phone) 0;
+  }
+  .contact-hero__title {
+    color: var(--d1-ink);
+    font: 500 var(--d1-text-hero-phone) / var(--d1-text-hero-phone-leading) var(--d1-font-sans);
+    letter-spacing: var(--d1-text-hero-tracking);
+  }
+  .contact-hero__lead {
+    padding-top: 20px;
+    color: var(--d1-ink);
+    font: 450 18px/27px var(--d1-font-sans);
+    letter-spacing: -0.005em;
+  }
+  .contact-hero__actions {
+    display: flex;
+    gap: 12px;
+    padding-top: 28px;
+  }
+  .contact-hero__actions .contact-button {
+    flex: 1 1 0;
+    padding-inline: 0;
+  }
+  .contact-hero__visual {
+    padding-top: 32px;
+  }
+
+  /* ---------- buttons: the filled and the outlined 48 px button ---------- */
+  .contact-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 48px;
+    padding-inline: 22px;
+    border: var(--d1-frame) solid var(--d1-ink);
+    background: var(--d1-ground);
+    color: var(--d1-ink);
+    font: 500 15px/20px var(--d1-font-sans);
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      background-color 75ms cubic-bezier(0.2, 0, 0, 1),
+      transform 75ms cubic-bezier(0.2, 0, 0, 1);
+  }
+  .contact-button--filled {
+    border-color: var(--d1-button);
+    background: var(--d1-button);
+    color: var(--d1-terminal-ink);
+  }
+  .contact-button:hover,
+  .contact-button:focus {
+    color: var(--d1-ink);
+  }
+  .contact-button--filled:hover,
+  .contact-button--filled:focus {
+    color: var(--d1-terminal-ink);
+  }
+  .contact-button:focus-visible {
+    outline: 2px solid var(--d1-accent);
+    outline-offset: 4px;
+  }
+  .contact-button:not([aria-disabled='true']):active {
+    transform: scale(0.96);
+  }
+  .contact-button[aria-disabled='true'] {
+    cursor: progress;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .contact-button:not([aria-disabled='true']):hover {
+      background: var(--d1-band);
+    }
+    .contact-button--filled:not([aria-disabled='true']):hover {
+      border-color: var(--d1-accent-hover);
+      background: var(--d1-accent-hover);
+    }
+  }
+
+  /* ---------- the columns: the ledger beside the rows ---------- */
+  .contact-columns {
+    padding: 24px var(--d1-gutter-phone) 0;
+  }
+
+  /* ---------- the ledger (phone: full-width rows with 44 px cells) ---------- */
+  .ledger__channels {
+    border-top: var(--d1-frame) solid var(--d1-ink);
+  }
+  .ledger__entry {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-block: 10px;
+    border-bottom: var(--d1-frame) solid var(--d1-hair);
+  }
+  .ledger__link {
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    color: var(--d1-ink);
+    text-decoration: none;
+  }
+  .ledger__link:hover {
+    color: var(--d1-ink);
+  }
+  .ledger__link:hover .ledger__name {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .ledger__mark {
+    display: flex;
+    flex-shrink: 0;
+    width: 16px;
+    color: var(--d1-ink);
+  }
+  .ledger__words {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .ledger__name {
+    color: var(--d1-ink);
+    font: 500 16px/24px var(--d1-font-sans);
+  }
+  .ledger__value {
+    color: var(--d1-muted);
+    font: 400 14px/20px var(--d1-font-sans);
+  }
+  .ledger__cell {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border: var(--d1-frame) solid var(--d1-hair-strong);
+    background: var(--d1-ground);
+    color: var(--d1-ink);
+  }
+  .ledger__cell svg {
+    width: 14px;
+    height: 14px;
+  }
+  .ledger__copy {
+    cursor: pointer;
+    transition: background-color 150ms ease;
+  }
+  /* until its script holds it (Ledger.astro), as the toolbar's copy cell */
+  .ledger__copy:disabled {
+    cursor: default;
+  }
+  .ledger__check-icon,
+  .ledger__copy[data-copied] .ledger__copy-icon {
+    display: none;
+  }
+  .ledger__copy[data-copied] .ledger__check-icon {
+    display: block;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .ledger__copy:not(:disabled):hover {
+      background: var(--d1-band);
+    }
+  }
+  .ledger__group {
+    padding: 28px 0 8px;
+    color: var(--d1-ink);
+    font: 500 14px/20px var(--d1-font-sans);
+  }
+  .ledger__fact {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 6px 0 8px 16px;
+    border-left: var(--d1-frame) solid var(--d1-hair);
+  }
+  .ledger__fact-title {
+    color: var(--d1-ink);
+    font: 400 15px/22px var(--d1-font-sans);
+  }
+  .ledger__fact-text {
+    color: var(--d1-muted);
+    font: 400 14px/20px var(--d1-font-sans);
+  }
+
+  /* ---------- the rows ---------- */
+  .contact-row {
+    padding-top: 72px;
+  }
+  .contact-row--first {
+    padding-top: 48px;
+  }
+  .contact-row__head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding-bottom: 14px;
+    border-bottom: var(--d1-frame) solid var(--d1-ink);
+  }
+  .contact-row__head h2 {
+    color: var(--d1-ink);
+    font: 500 18px/24px var(--d1-font-sans);
+    letter-spacing: -0.015em;
+  }
+  .contact-row__mark {
+    display: flex;
+    flex-shrink: 0;
+    padding-bottom: 4px;
+    color: var(--d1-muted);
+  }
+  .contact-row__intro {
+    max-width: 600px;
+    padding-top: 16px;
+    color: var(--d1-muted);
+    font: 400 16px/24px var(--d1-font-sans);
+  }
+
+  /* ---------- Send a Message ---------- */
+  .contact-form {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding-top: 24px;
+  }
+  .contact-form__pair {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .contact-field {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+  }
+  .contact-field > label,
+  .contact-topics legend {
+    color: var(--d1-ink);
+    font: 500 14px/20px var(--d1-font-sans);
+  }
+  .contact-input {
+    box-sizing: border-box;
+    width: 100%;
+    height: 48px;
+    padding-inline: 14px;
+    border: var(--d1-frame) solid var(--d1-field-edge);
+    border-radius: 0;
+    background: var(--d1-ground);
+    color: var(--d1-ink);
+    font: 400 16px/24px var(--d1-font-sans);
+  }
+  .contact-input::placeholder,
+  .drafter__text::placeholder,
+  .agenda__goal::placeholder {
+    color: #71717b;
+    opacity: 1;
+  }
+  .contact-input:focus-visible,
+  .agenda__goal:focus-visible {
+    border-color: var(--d1-ink);
+    outline: 0;
+  }
+  /* an error is ink, never colour alone: a 2 px edge, the square and the words */
+  .contact-input[aria-invalid='true'] {
+    padding-inline: 13px;
+    border: 2px solid var(--d1-ink);
+  }
+  /* the error's 2 px ink edge is already what focus draws, so a focused field in error takes the site's focus ring as
+     well (WCAG 2.4.7: focus has to show on the field the error sends the visitor to) */
+  .contact-input[aria-invalid='true']:focus-visible {
+    outline: 2px solid var(--d1-accent);
+    outline-offset: 2px;
+  }
+  .contact-marked {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    color: var(--d1-ink);
+    font: 400 14px/20px var(--d1-font-sans);
+  }
+  .contact-marked__square {
+    flex-shrink: 0;
+    width: 8px;
+    height: 8px;
+    background: var(--d1-ink);
+  }
+  .contact-marked .contact-marked__square {
+    align-self: center;
+  }
+
+  .contact-topics {
+    min-width: 0;
+  }
+  .contact-topics__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  /* the chosen chip turns 500 weight; its hidden copy of the label holds that width, so nothing reflows */
+  .contact-chip {
+    display: inline-grid;
+    align-content: center;
+    justify-content: center;
+    height: 44px;
+    padding-inline: 14px;
+    border: var(--d1-frame) solid var(--d1-field-edge);
+    background: var(--d1-ground);
+    color: var(--d1-ink);
+    font: 400 14px/20px var(--d1-font-sans);
+    white-space: nowrap;
+    cursor: pointer;
+    /* the fill and the label change together, at once: a fill eased under a label that has already turned passes
+       through colours the label cannot be read on (WCAG 1.4.3); the press keeps its scale */
+    transition: transform 75ms cubic-bezier(0.2, 0, 0, 1);
+  }
+  .contact-chip::after {
+    content: attr(data-label);
+    grid-area: 1 / 1;
+    height: 0;
+    overflow: hidden;
+    font-weight: 500;
+    visibility: hidden;
+  }
+  .contact-chip > span {
+    grid-area: 1 / 1;
+  }
+  .contact-chip[aria-pressed='true'] {
+    border-color: var(--d1-button);
+    background: var(--d1-button);
+    color: var(--d1-terminal-ink);
+    font-weight: 500;
+  }
+  .contact-chip:active {
+    transform: scale(0.96);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .contact-chip[aria-pressed='false']:hover {
+      background: var(--d1-band);
+    }
+  }
+
+  .contact-honeypot {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+
+  .contact-send {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    padding-top: 4px;
+  }
+  .contact-send__status:empty {
+    display: none;
+  }
+  /* where the text goes, under the Message field, Generate Agenda and Send Message: quiet, in the drafter hint's size */
+  .contact-notice {
+    color: var(--d1-muted);
+    font: 400 13px/20px var(--d1-font-sans);
+  }
+  .contact-notice a {
+    color: inherit;
+    text-decoration: underline 1px;
+    text-underline-offset: 0.2em;
+    white-space: nowrap;
+  }
+  .contact-notice a:hover {
+    color: var(--d1-ink);
+  }
+  /* the agenda's line sits as close under its button as Send's does under Send */
+  .agenda__form > .contact-notice {
+    margin-top: -4px;
+  }
+  /* the characters left as the goal nears its 500 (ruling 132b), 8 px under the field, in the notice's voice */
+  .agenda__left {
+    margin-top: -8px;
+    color: var(--d1-muted);
+    font: 400 13px/20px var(--d1-font-sans);
+  }
+
+  /* the receipt that replaces the fields */
+  .receipt {
+    padding-top: 24px;
+    animation: contact-rise 200ms cubic-bezier(0.23, 1, 0.32, 1) backwards;
+  }
+  .receipt__head {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .receipt__check {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    background: var(--d1-accent);
+    color: #ffffff;
+  }
+  .receipt__title {
+    color: var(--d1-ink);
+    font: 500 17px/22px var(--d1-font-sans);
+    outline-offset: 4px;
+  }
+  .receipt__line {
+    padding-top: 4px;
+    color: var(--d1-muted);
+    font: 400 15px/23px var(--d1-font-sans);
+    overflow-wrap: anywhere;
+  }
+  .receipt__readback {
+    padding-top: 24px;
+  }
+  .receipt__row {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    padding-block: 10px;
+    border-top: var(--d1-frame) solid var(--d1-hair);
+  }
+  .receipt__row dt {
+    flex-shrink: 0;
+    width: 116px;
+    color: var(--d1-muted);
+    font: 400 13px/16px var(--d1-font-sans);
+  }
+  .receipt__row dd {
+    min-width: 0;
+    color: var(--d1-ink);
+    font: 400 14px/20px var(--d1-font-sans);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  /* ---------- the drafter inside the Message field ---------- */
+  .drafter {
+    container: drafter / inline-size;
+  }
+  .drafter__box {
+    border: var(--d1-frame) solid var(--d1-field-edge);
+    background: var(--d1-ground);
+  }
+  .drafter__box:focus-within {
+    border-color: var(--d1-ink);
+  }
+  .drafter__field {
+    display: grid;
+  }
+  .drafter__text,
+  .drafter__stream {
+    grid-area: 1 / 1;
+    padding: 16px;
+    font: 400 16px/24px var(--d1-font-sans);
+  }
+  .drafter__text {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 160px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--d1-ink);
+    resize: none;
+    caret-color: var(--d1-ink);
+  }
+  .drafter__text:focus-visible {
+    outline: 0;
+  }
+  /* the notes dim at the press and give way once the draft's words arrive; dimmed, they still read at 4.8:1 (the
+     inactive tone's grey; WCAG 1.4.3) */
+  .drafter__text.is-drafting {
+    color: #71717b;
+    transition: color 120ms ease;
+  }
+  .drafter__text.is-streaming {
+    color: transparent;
+    caret-color: transparent;
+  }
+  .drafter__stream {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-self: start;
+    max-height: 320px;
+    overflow: hidden;
+    color: var(--d1-ink);
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+    pointer-events: none;
+  }
+  .drafter__word {
+    animation: contact-word 120ms ease backwards;
+  }
+
+  /* the bar: on the phone it slides in at the third word, with the hint under the box */
+  .drafter__bar {
+    display: flex;
+    align-items: center;
+    height: 0;
+    padding-inline: 8px;
+    overflow: hidden;
+    border-top: 0 solid var(--d1-hair);
+    transition: height 150ms cubic-bezier(0.2, 0, 0, 1);
+  }
+  .drafter__box[data-control] .drafter__bar {
+    height: 53px;
+    border-top-width: var(--d1-frame);
+    transition-duration: 200ms;
+  }
+  .drafter__hint--bar {
+    display: none;
+  }
+  .drafter__hint {
+    color: var(--d1-muted);
+    font: 400 13px/20px var(--d1-font-sans);
+  }
+  .drafter__hint-text {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  /* a hint rises in only as it replaces another (data-swapped, ContactIsland.tsx); the hint the page opened with
+     stays as it is when the phase changes under it, the third word included */
+  .drafter__hint-text[data-swapped] {
+    animation: contact-rise-4 150ms cubic-bezier(0.2, 0, 0, 1) 90ms backwards;
+  }
+  /* an entrance that arrives off screen or in a hidden tab waits, paused, until it is seen (holdUnseen in
+     ContactIsland.tsx); the receipt and the agenda's list take the same rule */
+  .receipt[data-paused],
+  .agenda__items[data-paused],
+  .drafter__hint-text[data-paused] {
+    animation-play-state: paused;
+  }
+  .drafter__hint-text--failed {
+    color: var(--d1-ink);
+  }
+
+  /* the unit: tone half (white) and action half (ink with the mark), one 1 px edge */
+  /* 36 px as drawn, taller when the action's label wraps (below) */
+  .drafter__unit {
+    display: flex;
+    flex: 1 1 0;
+    min-height: 36px;
+    border: var(--d1-frame) solid var(--d1-button);
+    opacity: 0;
+    transform: translateY(4px);
+    visibility: hidden;
+    transition:
+      opacity 150ms cubic-bezier(0.2, 0, 0, 1),
+      transform 150ms cubic-bezier(0.2, 0, 0, 1),
+      visibility 0s linear 150ms;
+  }
+  .drafter__unit[data-shown] {
+    opacity: 1;
+    transform: none;
+    visibility: visible;
+    transition:
+      opacity 200ms cubic-bezier(0.2, 0, 0, 1),
+      transform 200ms cubic-bezier(0.2, 0, 0, 1),
+      visibility 0s;
+  }
+  .drafter__tone,
+  .drafter__action {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: 34px;
+    border: 0;
+    cursor: pointer;
+  }
+  /* the tone eases into its hover; the action does not: Draft and Undo trade places in the same button, ink on white
+     for white on ink, and a fade between them would pass through text the colour of its ground (WCAG 1.4.3) */
+  .drafter__tone {
+    transition: background-color 150ms ease;
+  }
+  /* each half takes the pointer 5 px above and below its drawn 34 px, 44 px in all (scorecard: 44 px on the phone);
+     the bar's 8 px of padding holds the extra */
+  .drafter__tone::before,
+  .drafter__action::before {
+    content: '';
+    position: absolute;
+    inset: -5px 0;
+  }
+  .drafter__tone {
+    flex-shrink: 0;
+    gap: 6px;
+    padding-inline: 12px;
+    background: var(--d1-ground);
+    color: var(--d1-ink);
+    font: 400 14px/20px var(--d1-font-sans);
+    white-space: nowrap;
+  }
+  .drafter__tone[aria-disabled='true'] {
+    color: #71717b;
+    cursor: default;
+  }
+  .drafter__tone:focus-visible {
+    outline: 2px solid var(--d1-accent);
+    outline-offset: -3px;
+  }
+  /* its label wraps onto a second line, inside the bar, rather than being cut when it no longer fits beside a long
+     tone (a visitor's text spacing, WCAG 1.4.12); at the drawn spacing it sits on one line, as the boards draw it */
+  .drafter__action {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-inline: 14px;
+    border-left: var(--d1-frame) solid var(--d1-button);
+    background: var(--d1-ink);
+    color: var(--d1-terminal-ink);
+    font: 500 14px/20px var(--d1-font-sans);
+  }
+  .drafter__action-in,
+  .drafter__labels {
+    min-width: 0;
+  }
+  .drafter__action[aria-disabled='true'] {
+    cursor: progress;
+  }
+  .drafter__action:focus-visible {
+    outline: 2px solid var(--d1-terminal-accent);
+    outline-offset: -3px;
+  }
+  .drafter__action--undo {
+    background: var(--d1-ground);
+    color: var(--d1-ink);
+  }
+  .drafter__action--undo:focus-visible {
+    outline-color: var(--d1-accent);
+  }
+  .drafter__action-in {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: transform 75ms cubic-bezier(0.2, 0, 0, 1);
+  }
+  .drafter__action--undo .drafter__action-in {
+    gap: 6px;
+  }
+  .drafter__action:not([aria-disabled='true']):active .drafter__action-in {
+    transform: scale(0.96);
+  }
+  /* "Draft my message" and "Drafting…" share one cell, so the half holds its width */
+  .drafter__labels {
+    display: grid;
+    text-align: left;
+  }
+  .drafter__labels > span {
+    grid-area: 1 / 1;
+  }
+  .drafter__labels > .is-off {
+    visibility: hidden;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .drafter__tone:not([aria-disabled='true']):hover,
+    .drafter__action--undo:hover {
+      background: var(--d1-band);
+    }
+    .drafter__action:not(.drafter__action--undo):not([aria-disabled='true']):hover {
+      background: var(--d1-accent-hover);
+    }
+    .drafter__action:not([aria-disabled='true']):hover .stair-mark--dark .stair-mark__slot {
+      stroke: var(--d1-terminal-muted);
+    }
+  }
+
+  /* the tone menu, a popover under the tone half, or over it when the screen has no room below (ContactIsland.tsx) */
+  .drafter__menu {
+    position: fixed;
+    inset: auto;
+    flex-direction: column;
+    min-width: 200px;
+    margin: 0;
+    padding: 4px 0;
+    border: var(--d1-frame) solid var(--d1-ink);
+    background: var(--d1-ground);
+    color: var(--d1-ink);
+  }
+  .drafter__menu:popover-open {
+    display: flex;
+  }
+  .drafter__menu button {
+    display: flex;
+    align-items: center;
+    height: 44px;
+    padding-inline: 12px;
+    border: 0;
+    background: var(--d1-ground);
+    color: var(--d1-ink);
+    font: 400 14px/20px var(--d1-font-sans);
+    text-align: left;
+    cursor: pointer;
+  }
+  .drafter__menu button[aria-checked='true'] {
+    font-weight: 500;
+  }
+  .drafter__menu button[aria-checked='true']::after {
+    content: '';
+    width: 8px;
+    height: 8px;
+    margin-left: auto;
+    background: var(--d1-ink);
+  }
+  .drafter__menu button:hover,
+  .drafter__menu button:focus-visible {
+    background: var(--d1-band);
+  }
+  .drafter__menu button:focus-visible {
+    outline: 2px solid var(--d1-accent);
+    outline-offset: -2px;
+  }
+
+  /* a field 640 px or wider (the desktop's 756): the bar is always there with the hint on its left and the unit on
+     its right; the unit arrives at the third word. Narrower, the unit spans the bar and the hint sits under the box. */
+  @container drafter (min-width: 640px) {
+    .drafter__text {
+      min-height: 200px;
+    }
+    /* 53 px as drawn, and taller when its hint wraps (a visitor's text spacing, WCAG 1.4.12) */
+    .drafter__bar,
+    .drafter__box[data-control] .drafter__bar {
+      justify-content: space-between;
+      height: auto;
+      min-height: 53px;
+      padding: 0 8px 0 16px;
+      border-top-width: var(--d1-frame);
+    }
+    .drafter__hint--bar {
+      display: block;
+      min-width: 0;
+      margin-right: 16px;
+    }
+    .drafter__hint--under {
+      display: none;
+    }
+    .drafter__unit {
+      flex: none;
+    }
+    .drafter__action {
+      flex: none;
+    }
+  }
+  .drafter__hint--under {
+    margin-top: 0;
+  }
+
+  /* a field narrower than 352 px (phones under 390 px): the longest tone ("Friendly & Casual", 152 px) beside the
+     action (171 px) needs 344 px with the unit's edges and the bar's padding, so the halves stack, each a 44 px row,
+     and the bar grows to hold them (the boards draw 390 px, where they sit side by side) */
+  @container drafter (max-width: 351px) {
+    .drafter__box[data-control] .drafter__bar {
+      height: 108px;
+    }
+    .drafter__unit {
+      flex-direction: column;
+      height: auto;
+    }
+    .drafter__tone,
+    .drafter__action {
+      height: 44px;
+    }
+    .drafter__tone::before,
+    .drafter__action::before {
+      inset: 0;
+    }
+    .drafter__action {
+      flex: none;
+      border-left: 0;
+      border-top: var(--d1-frame) solid var(--d1-button);
+    }
+  }
+
+  /* ---------- Mark C inside a button: still, climbing while working, once on hover ---------- */
+  .stair-mark {
+    display: block;
+    flex-shrink: 0;
+  }
+  .stair-mark__slot {
+    fill: none;
+    stroke-width: 1;
+  }
+  .stair-mark__cell {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .stair-mark--dark .stair-mark__slot {
+    stroke: #71717b;
+  }
+  .stair-mark--dark .stair-mark__cell {
+    fill: var(--d1-terminal-ink);
+  }
+  .stair-mark--dark .stair-mark__cell--5 {
+    fill: var(--d1-terminal-accent);
+  }
+  .stair-mark--light .stair-mark__slot {
+    stroke: #9f9fa9;
+  }
+  .stair-mark--light .stair-mark__cell {
+    fill: var(--d1-button);
+  }
+  .stair-mark--light .stair-mark__cell--5 {
+    fill: var(--d1-accent);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .drafter__action:not([aria-disabled='true']):hover .stair-mark__cell--1 { animation: stair-1 900ms 1; }
+    .drafter__action:not([aria-disabled='true']):hover .stair-mark__cell--2 { animation: stair-2 900ms 1; }
+    .drafter__action:not([aria-disabled='true']):hover .stair-mark__cell--3 { animation: stair-3 900ms 1; }
+    .drafter__action:not([aria-disabled='true']):hover .stair-mark__cell--4 { animation: stair-4 900ms 1; }
+    .drafter__action:not([aria-disabled='true']):hover .stair-mark__cell--5 { animation: stair-5 900ms 1; }
+  }
+  .stair-mark.is-climbing .stair-mark__cell--1 { animation: stair-1 900ms infinite; }
+  .stair-mark.is-climbing .stair-mark__cell--2 { animation: stair-2 900ms infinite; }
+  .stair-mark.is-climbing .stair-mark__cell--3 { animation: stair-3 900ms infinite; }
+  .stair-mark.is-climbing .stair-mark__cell--4 { animation: stair-4 900ms infinite; }
+  .stair-mark.is-climbing .stair-mark__cell--5 { animation: stair-5 900ms infinite; }
+  /* Generate Agenda draws its mark always and shows it while it works. Pressed before the island hydrates, the page
+     script marks the button working (contact.astro), and the climb runs from the press; the island's is-climbing
+     carries the same animations on as it hydrates. */
+  .agenda__button:not([data-state='working']) .stair-mark {
+    display: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .agenda__button[data-state='working'] .stair-mark__cell--1 { animation: stair-1 900ms infinite; }
+    .agenda__button[data-state='working'] .stair-mark__cell--2 { animation: stair-2 900ms infinite; }
+    .agenda__button[data-state='working'] .stair-mark__cell--3 { animation: stair-3 900ms infinite; }
+    .agenda__button[data-state='working'] .stair-mark__cell--4 { animation: stair-4 900ms infinite; }
+    .agenda__button[data-state='working'] .stair-mark__cell--5 { animation: stair-5 900ms infinite; }
+  }
+  /* off screen or in a hidden tab a climbing mark holds where it is (pause-unseen.ts); after the climbs above and above
+     them in specificity, since their shorthand sets the play state back to running */
+  svg.stair-mark[data-paused] .stair-mark__cell {
+    animation-play-state: paused;
+  }
+
+  /* ---------- Build a Call Agenda ---------- */
+  .agenda__form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding-top: 24px;
+  }
+  .agenda__goal {
+    box-sizing: border-box;
+    width: 100%;
+    height: 96px;
+    padding: 12px 14px;
+    border: var(--d1-frame) solid var(--d1-field-edge);
+    border-radius: 0;
+    background: var(--d1-ground);
+    color: var(--d1-ink);
+    font: 400 16px/24px var(--d1-font-sans);
+    resize: none;
+  }
+  .agenda__result:not(:empty) {
+    padding-top: 28px;
+  }
+  .agenda__status {
+    color: var(--d1-muted);
+    font: 400 15px/24px var(--d1-font-sans);
+  }
+  .agenda__status.contact-marked {
+    color: var(--d1-ink);
+    font-size: 14px;
+    line-height: 20px;
+  }
+  /* the failure line contact.astro shows under the Agenda Builder when the island never arrived */
+  .agenda__early-failed {
+    margin-top: 16px;
+  }
+  .agenda__label {
+    padding-bottom: 12px;
+    color: var(--d1-ink);
+    font: 500 14px/20px var(--d1-font-sans);
+  }
+  .agenda__items {
+    border-top: var(--d1-frame) solid var(--d1-hair);
+    animation: contact-rise 200ms cubic-bezier(0.23, 1, 0.32, 1) backwards;
+  }
+  .agenda__item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 16px 0 18px;
+    border-bottom: var(--d1-frame) solid var(--d1-hair);
+  }
+  .agenda__time {
+    color: var(--d1-muted);
+    font: 400 14px/20px var(--d1-font-sans);
+    font-variant-numeric: tabular-nums;
+  }
+  .agenda__text {
+    color: var(--d1-ink);
+    font: 400 16px/24px var(--d1-font-sans);
+  }
+
+  /* ---------- What to Expect ---------- */
+  .expect__step {
+    display: flex;
+    align-items: baseline;
+    padding: 16px 0 18px;
+    border-bottom: var(--d1-frame) solid var(--d1-hair);
+  }
+  .expect__number {
+    flex-shrink: 0;
+    width: 32px;
+    color: var(--d1-muted);
+    font: 400 14px/24px var(--d1-font-sans);
+    font-variant-numeric: tabular-nums;
+  }
+  .expect__words {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+  .expect__title {
+    color: var(--d1-ink);
+    font: 500 16px/24px var(--d1-font-sans);
+  }
+  .expect__text {
+    color: var(--d1-muted);
+    font: 400 15px/22px var(--d1-font-sans);
+  }
+
+  /* ---------- the hero computer's still frame ---------- */
+  .contact-screen,
+  .contact-screen__desk,
+  .contact-screen__phone {
+    position: absolute;
+    inset: 0;
+  }
+  .contact-screen__desk {
+    display: none;
+  }
+  .contact-screen__phone {
+    container-type: inline-size;
+  }
+  .contact-screen__stage {
+    position: absolute;
+    top: 0;
+    left: 0;
+    color: var(--d1-ink);
+    font-family: var(--d1-font-sans);
+  }
+  .contact-screen__desk .contact-screen__stage {
+    width: 702px;
+    height: 446px;
+  }
+  /* the phone composition is drawn for a 356 px screen; wider screens centre it, narrower ones scale it down */
+  .contact-screen__phone .contact-screen__stage {
+    left: 50%;
+    width: 356px;
+    height: 358px;
+    transform-origin: 50% 0;
+    translate: -50% 0;
+    scale: 1;
+    scale: tan(atan2(min(100cqw, 356px), 356px));
+  }
+  .contact-screen__icons {
+    position: absolute;
+    display: flex;
+  }
+  .contact-screen__icons--left,
+  .contact-screen__icons--right {
+    top: 10px;
+    flex-direction: column;
+    gap: 8px;
+    width: 160px;
+  }
+  .contact-screen__icons--left {
+    left: 0;
+  }
+  .contact-screen__icons--right {
+    left: 542px;
+  }
+  .contact-screen__app {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .contact-screen__icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border: var(--d1-frame) solid var(--d1-ink);
+    background: #ffffff;
+  }
+  .contact-screen__app-label {
+    max-width: 136px;
+    padding: 1px 6px;
+    background: #ffffff;
+    font: 500 13px/18px var(--d1-font-sans);
+    white-space: pre;
+  }
+  .contact-screen__app[data-open] .contact-screen__app-label {
+    background: var(--d1-tag);
+    color: var(--d1-tag-ink);
+  }
+  .contact-screen__window {
+    position: absolute;
+    top: 12px;
+    left: 170px;
+    display: flex;
+    flex-direction: column;
+    width: 362px;
+    height: 380px;
+    overflow: clip;
+    border: var(--d1-frame) solid var(--d1-ink);
+    background: #ffffff;
+  }
+  .contact-screen__titlebar {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: space-between;
+    height: 40px;
+    padding-inline: 12px;
+    border-bottom: var(--d1-frame) solid var(--d1-ink);
+    font: 500 12px/16px var(--d1-font-sans);
+    white-space: pre;
+  }
+  .contact-screen__body {
+    display: flex;
+    flex-direction: column;
+    padding: 12px 14px;
+  }
+  .contact-screen__name {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-bottom: 10px;
+  }
+  .contact-screen__label {
+    font: 500 12px/16px var(--d1-font-sans);
+  }
+  .contact-screen__input {
+    display: flex;
+    align-items: center;
+    height: 28px;
+    padding-inline: 10px;
+    border: var(--d1-frame) solid var(--d1-hair-strong);
+    font: 400 12px/16px var(--d1-font-sans);
+  }
+  .contact-screen__message {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .contact-screen__message-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .contact-screen__tag {
+    display: flex;
+    align-items: center;
+    height: 16px;
+    padding-inline: 5px;
+    border: var(--d1-frame) solid var(--d1-hair-strong);
+    background: #ffffff;
+    color: var(--d1-muted);
+    font: 500 11px/14px var(--d1-font-sans);
+    white-space: pre;
+  }
+  .contact-screen__box {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    border: var(--d1-frame) solid var(--d1-hair-strong);
+    background: #ffffff;
+  }
+  .contact-screen__draft {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 10px;
+  }
+  .contact-screen__draft p {
+    font: 400 12px/17px var(--d1-font-sans);
+    white-space: pre-line;
+  }
+  .contact-screen__bar {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    height: 32px;
+    padding-inline: 4px;
+    border-top: var(--d1-frame) solid var(--d1-hair);
+  }
+  .contact-screen__unit {
+    display: flex;
+    flex-grow: 1;
+    height: 24px;
+    border: var(--d1-frame) solid var(--d1-button);
+    font: 400 12px/16px var(--d1-font-sans);
+    white-space: pre;
+  }
+  .contact-screen__tone,
+  .contact-screen__undo {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding-inline: 8px;
+    background: #ffffff;
+  }
+  .contact-screen__undo {
+    flex-grow: 1;
+    border-left: var(--d1-frame) solid var(--d1-button);
+    font-weight: 500;
+  }
+  .contact-screen__hint {
+    padding-top: 2px;
+    color: var(--d1-muted);
+    font: 400 11px/15px var(--d1-font-sans);
+  }
+  .contact-screen__send-row {
+    display: flex;
+    padding-top: 10px;
+  }
+  .contact-screen__send {
+    display: flex;
+    align-items: center;
+    height: 30px;
+    padding-inline: 12px;
+    background: var(--d1-button);
+    color: var(--d1-terminal-ink);
+    font: 500 12px/16px var(--d1-font-sans);
+    white-space: pre;
+  }
+  .contact-screen__dock {
+    position: absolute;
+    top: 372px;
+    left: 263px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 62px;
+    padding-inline: 9px;
+    border: var(--d1-frame) solid var(--d1-ink);
+    background: #ffffff;
+  }
+  .contact-screen__tile {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 9px;
+    background: var(--d1-band);
+  }
+  .contact-screen__tile--terminal {
+    background: var(--d1-ink);
+  }
+  .contact-screen__pointer {
+    position: absolute;
+    top: 334px;
+    left: 283px;
+    display: flex;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  .contact-screen__agent {
+    display: flex;
+    align-items: center;
+    height: 22px;
+    margin-top: 14px;
+    padding-inline: 7px;
+    border: var(--d1-frame) solid var(--d1-tag-ink);
+    background: var(--d1-tag);
+    color: var(--d1-tag-ink);
+    font: 500 13px/16px var(--d1-font-sans);
+    white-space: pre;
+  }
+  /* the phone composition (358 x 400 board): the four apps in a row, the window without Name and the Message label */
+  .contact-screen__phone .contact-screen__icons {
+    top: 10px;
+    left: 1px;
+    width: 354px;
+  }
+  .contact-screen__phone .contact-screen__app {
+    flex: 1 1 0;
+    gap: 6px;
+  }
+  .contact-screen__phone .contact-screen__window {
+    top: 90px;
+    left: 10px;
+    width: 336px;
+    height: auto;
+  }
+  .contact-screen__phone .contact-screen__titlebar {
+    height: 32px;
+    padding-inline: 10px;
+  }
+  .contact-screen__phone .contact-screen__body {
+    padding: 10px;
+  }
+  .contact-screen__phone .contact-screen__message {
+    gap: 0;
+  }
+  .contact-screen__phone .contact-screen__draft {
+    gap: 5px;
+  }
+  .contact-screen__phone .contact-screen__draft p {
+    line-height: 16px;
+  }
+  .contact-screen__phone .contact-screen__bar {
+    height: 30px;
+  }
+  .contact-screen__phone .contact-screen__unit {
+    height: 22px;
+  }
+  .contact-screen__tag--inside {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+  }
+  .contact-screen__phone .contact-screen__hint {
+    padding-top: 5px;
+    line-height: 14px;
+  }
+  .contact-screen__phone .contact-screen__send-row {
+    padding-top: 8px;
+  }
+  .contact-screen__phone .contact-screen__send {
+    height: 28px;
+    padding-inline: 10px;
+  }
+  .contact-screen__phone .contact-screen__pointer {
+    top: 315px;
+    left: 117px;
+  }
+
+  /* what the loop shows after the still (contact-hero.ts), laid out behind it and hidden: the receipt the window's
+     foot rises to, and the "Book a call" window. Values from the design workspace's contact-hero scene
+     (round2/hero-motion-contact-blog). The pointer's arrow presses about its tip. */
+  .contact-screen__pointer {
+    z-index: 4;
+  }
+  .contact-screen__pointer svg {
+    transform-origin: 1.5px 1.5px;
+  }
+  .contact-screen__sent {
+    position: absolute;
+    top: 40px;
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    width: 100%;
+    padding: 16px 14px 18px;
+    visibility: hidden;
+    opacity: 0;
+  }
+  .contact-screen__check {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    background: var(--d1-accent);
+  }
+  .contact-screen__sent-heading {
+    padding-top: 12px;
+    font: 500 14px/20px var(--d1-font-sans);
+  }
+  .contact-screen__sent-line {
+    padding-top: 2px;
+    color: var(--d1-muted);
+    font: 400 12px/17px var(--d1-font-sans);
+  }
+  .contact-screen__window--book {
+    height: auto;
+    visibility: hidden;
+  }
+  .contact-screen__steps {
+    padding: 4px 14px 0;
+  }
+  .contact-screen__step {
+    display: flex;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: var(--d1-frame) solid var(--d1-hair);
+  }
+  .contact-screen__step-number {
+    flex: none;
+    width: 14px;
+    color: var(--d1-muted);
+    font: 500 12px/18px var(--d1-font-sans);
+    font-variant-numeric: tabular-nums;
+  }
+  .contact-screen__step-main {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .contact-screen__step-title {
+    font: 500 13px/18px var(--d1-font-sans);
+  }
+  .contact-screen__step-text {
+    color: var(--d1-muted);
+    font: 400 12px/17px var(--d1-font-sans);
+  }
+  .contact-screen__book-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px;
+  }
+  .contact-screen__book-button {
+    display: flex;
+    align-items: center;
+    height: 30px;
+    padding-inline: 12px;
+    background: var(--d1-button);
+    color: var(--d1-terminal-ink);
+    font: 500 12px/16px var(--d1-font-sans);
+    white-space: pre;
+  }
+  .contact-screen__book-line {
+    color: var(--d1-muted);
+    font: 400 12px/17px var(--d1-font-sans);
+    white-space: pre;
+  }
+  .contact-screen__phone .contact-screen__sent {
+    top: 32px;
+    padding: 12px 10px 14px;
+  }
+  .contact-screen__phone .contact-screen__check {
+    width: 20px;
+    height: 20px;
+  }
+  .contact-screen__phone .contact-screen__sent-heading {
+    padding-top: 10px;
+    font-size: 13px;
+    line-height: 18px;
+  }
+  .contact-screen__phone .contact-screen__sent-line {
+    font-size: 11px;
+    line-height: 14px;
+  }
+  .contact-screen__phone .contact-screen__steps {
+    padding: 2px 10px 0;
+  }
+  .contact-screen__phone .contact-screen__step {
+    gap: 10px;
+    padding: 8px 0;
+  }
+  .contact-screen__phone .contact-screen__book-row {
+    gap: 10px;
+    padding: 10px;
+  }
+  .contact-screen__phone .contact-screen__book-button {
+    height: 28px;
+    padding-inline: 10px;
+  }
+  .contact-screen__phone .contact-screen__book-line {
+    font-size: 11px;
+    line-height: 14px;
+  }
+
+  /* ---------- from 1024 px ---------- */
+  @media (min-width: 64rem) {
+    .contact-hero {
+      display: flex;
+      align-items: flex-start;
+      padding: 112px 0 0;
+    }
+    .contact-hero__text {
+      flex-shrink: 0;
+      width: 464px;
+      margin-left: max(var(--d1-gutter-phone), calc((100% - var(--d1-container)) / 2));
+    }
+    .contact-hero__title {
+      font-size: var(--d1-text-hero);
+      line-height: var(--d1-text-hero-leading);
+    }
+    .contact-hero__lead {
+      padding-top: 24px;
+      font-size: 20px;
+      line-height: 30px;
+      letter-spacing: -0.01em;
+    }
+    .contact-hero__actions {
+      padding-top: 40px;
+    }
+    .contact-hero__actions .contact-button {
+      flex: none;
+      padding-inline: 22px;
+    }
+    /* the computer's left edge on the page's centre line */
+    .contact-hero__visual {
+      flex: 0 0 50%;
+      margin-left: auto;
+      padding-top: 10px;
+    }
+
+    .contact-columns {
+      display: flex;
+      align-items: flex-start;
+      gap: 48px;
+      max-width: var(--d1-column);
+      margin-inline: auto;
+      padding: 112px 0 0;
+    }
+    .ledger {
+      position: sticky;
+      top: calc(var(--d1-nav-height) + 32px);
+      flex-shrink: 0;
+      width: 220px;
+    }
+    .contact-rows {
+      flex: 1 1 0;
+      min-width: 0;
+      max-width: 756px;
+    }
+
+    .ledger__channels {
+      border-top: 0;
+    }
+    .ledger__entry {
+      align-items: flex-start;
+      gap: 8px;
+      padding: 8px 0 10px 16px;
+      border-bottom: 0;
+      border-left: var(--d1-frame) solid var(--d1-hair);
+    }
+    .ledger__entry[data-active] {
+      padding-left: 15px;
+      border-left: 2px solid var(--d1-ink);
+    }
+    .ledger__link {
+      align-items: flex-start;
+      align-self: stretch;
+      gap: 8px;
+    }
+    .ledger__mark {
+      padding-top: 3px;
+    }
+    .ledger__words {
+      gap: 2px;
+    }
+    .ledger__name {
+      font-size: 15px;
+      line-height: 22px;
+    }
+    .ledger__value {
+      font-size: 13px;
+      line-height: 20px;
+    }
+    .ledger__cell {
+      align-self: center;
+      width: 32px;
+      height: 32px;
+      border-color: transparent;
+      background: transparent;
+    }
+    .ledger__cell svg {
+      width: 16px;
+      height: 16px;
+    }
+    .ledger__copy {
+      border-color: var(--d1-hair-strong);
+    }
+    .ledger__group {
+      padding-top: 24px;
+    }
+    .ledger__fact-title {
+      font-size: 14px;
+      line-height: 20px;
+    }
+    .ledger__fact-text {
+      font-size: 13px;
+    }
+
+    .contact-row {
+      padding-top: 96px;
+    }
+    .contact-row--first {
+      padding-top: 0;
+    }
+    .contact-row__head h2 {
+      font-size: 20px;
+      line-height: 26px;
+    }
+    .contact-row__intro {
+      padding-top: 20px;
+    }
+
+    .contact-form {
+      gap: 28px;
+      padding-top: 28px;
+    }
+    .contact-form__pair {
+      flex-direction: row;
+      gap: 24px;
+    }
+    .contact-chip {
+      height: 36px;
+    }
+    .contact-send {
+      padding-top: 0;
+    }
+    .receipt {
+      padding-top: 28px;
+    }
+    .receipt__head {
+      gap: 14px;
+    }
+    .receipt__row {
+      padding-block: 14px;
+    }
+    .receipt__row dt {
+      width: 200px;
+      font-size: 14px;
+      line-height: 20px;
+    }
+    .receipt__row dd {
+      font-size: 16px;
+      line-height: 24px;
+    }
+
+    .agenda__form {
+      padding-top: 28px;
+    }
+    .agenda__item {
+      flex-direction: row;
+      align-items: baseline;
+      gap: 0;
+      padding: 18px 0 20px;
+    }
+    .agenda__time {
+      flex-shrink: 0;
+      width: 160px;
+      line-height: 24px;
+    }
+
+    .expect__step {
+      padding: 18px 0 20px;
+    }
+    .expect__number {
+      width: 40px;
+    }
+    .expect__words {
+      flex-direction: row;
+      align-items: baseline;
+      gap: 0;
+    }
+    .expect__title {
+      flex-shrink: 0;
+      width: 236px;
+    }
+    .expect__text {
+      flex: 1 1 0;
+      min-width: 0;
+      line-height: 24px;
+    }
+
+    .contact-screen__desk {
+      display: block;
+    }
+    .contact-screen__phone {
+      display: none;
+    }
+  }
+
+  /* ---------- motion ---------- */
+  @keyframes contact-rise {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+  @keyframes contact-rise-4 {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
+  @keyframes contact-word {
+    from {
+      opacity: 0.35;
+    }
+  }
+  /* the climb: each cell fades back to its slot in the first 90 ms, then the four ink cells rise up the stair at
+     90, 170, 245 and 315 ms (160 ms each) and the emerald lands at 380 ms (220 ms), from scale 0.55 on the house
+     curve; the cycle holds the full mark to 900 ms */
+  @keyframes stair-1 {
+    0% { opacity: 1; transform: scale(1); animation-timing-function: ease; }
+    10% { opacity: 0; transform: scale(0.55); animation-timing-function: cubic-bezier(0.25, 1, 0.5, 1); }
+    27.78%, 100% { opacity: 1; transform: scale(1); }
+  }
+  @keyframes stair-2 {
+    0% { opacity: 1; transform: scale(1); animation-timing-function: ease; }
+    10% { opacity: 0; transform: scale(0.55); }
+    18.89% { opacity: 0; transform: scale(0.55); animation-timing-function: cubic-bezier(0.25, 1, 0.5, 1); }
+    36.67%, 100% { opacity: 1; transform: scale(1); }
+  }
+  @keyframes stair-3 {
+    0% { opacity: 1; transform: scale(1); animation-timing-function: ease; }
+    10% { opacity: 0; transform: scale(0.55); }
+    27.22% { opacity: 0; transform: scale(0.55); animation-timing-function: cubic-bezier(0.25, 1, 0.5, 1); }
+    45%, 100% { opacity: 1; transform: scale(1); }
+  }
+  @keyframes stair-4 {
+    0% { opacity: 1; transform: scale(1); animation-timing-function: ease; }
+    10% { opacity: 0; transform: scale(0.55); }
+    35% { opacity: 0; transform: scale(0.55); animation-timing-function: cubic-bezier(0.25, 1, 0.5, 1); }
+    52.78%, 100% { opacity: 1; transform: scale(1); }
+  }
+  @keyframes stair-5 {
+    0% { opacity: 1; transform: scale(1); animation-timing-function: ease; }
+    10% { opacity: 0; transform: scale(0.55); }
+    42.22% { opacity: 0; transform: scale(0.55); animation-timing-function: cubic-bezier(0.25, 1, 0.5, 1); }
+    66.67%, 100% { opacity: 1; transform: scale(1); }
+  }
+
+  /* reduced motion: no slide, no stream, no climb; the draft appears whole and "Drafting…" carries the state */
+  @media (prefers-reduced-motion: reduce) {
+    .contact-button,
+    .contact-chip,
+    .drafter__bar,
+    .drafter__unit,
+    .drafter__unit[data-shown],
+    .drafter__action-in,
+    .drafter__text.is-drafting {
+      transition: none;
+    }
+    .contact-button:active,
+    .contact-chip:active,
+    .drafter__action:active .drafter__action-in {
+      transform: none !important;
+    }
+    .drafter__unit {
+      transform: none;
+    }
+    .receipt,
+    .agenda__items,
+    .drafter__word,
+    .stair-mark__cell {
+      animation: none !important;
+    }
+    .drafter__hint-text[data-swapped] {
+      animation-name: contact-fade;
+    }
+  }
+  @keyframes contact-fade {
+    from {
+      opacity: 0;
+    }
+  }
+}

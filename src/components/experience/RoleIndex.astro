@@ -1,0 +1,47 @@
+---
+/**
+ * The index: every entry's year over its title, linking /experience#<slug>, in the page's groups. It sits in the
+ * sticky column beside the rows on the desktop and in the bottom sheet on the phone; the row engine marks the entry
+ * being read (aria-current) and slides the one ink rule to it. Named by the page's H1, so it adds no words.
+ */
+export interface IndexGroup {
+  heading: string | null;
+  entries: readonly { slug: string; year: string; title: string }[];
+}
+
+interface Props {
+  groups: readonly IndexGroup[];
+  labelledBy: string;
+  class?: string;
+}
+
+const { groups, labelledBy, class: className } = Astro.props;
+---
+
+<nav class:list={['xp-index', className]} data-rows-index aria-labelledby={labelledBy}>
+  <span class="xp-index__rule" data-rows-rule aria-hidden="true"></span>
+  {
+    groups.map((group) => {
+      const list = (
+        <ul class="xp-index__list">
+          {group.entries.map((entry) => (
+            <li data-rows-entry>
+              <a class="xp-index__link" href={`#${entry.slug}`}>
+                <span class="xp-index__year">{entry.year}</span>{' '}
+                <span class="xp-index__title">{entry.title}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      );
+      return group.heading ? (
+        <div class="xp-index__group" data-rows-index-group>
+          <p class="xp-index__head">{group.heading}</p>
+          {list}
+        </div>
+      ) : (
+        list
+      );
+    })
+  }
+</nav>

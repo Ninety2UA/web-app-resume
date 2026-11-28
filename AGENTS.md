@@ -1,158 +1,245 @@
-# Interactive Resume & Portfolio - Dominik Benger
+# dbenger.com: Dominik Benger's site
 
-## Project Overview
-Interactive, animated web app replacing static PDF resumes with dynamic data visualizations, filterable career timelines, and portfolio showcase. Deployed at dbenger.com via Vercel.
+## Project overview
 
-## Startup Ritual
-**At the start of every new session, before taking any action, you MUST:**
+Dominik Benger's personal site at dbenger.com: what he works on, his career, the projects he built, how to hire him, a
+Blog and a contact form, with three AI features (Ask on Home; the message drafter and the Agenda Builder on Contact).
+Built with Astro 7, deployed on Vercel. The design is D1 Workstation, signed off on 2026-11-26.
 
-1. **Read project status files** (in parallel):
-   - `docs/STATUS.md` — current project state
-   - `docs/tasks.md` — task backlog and priorities
+AGENTS.md and CLAUDE.md carry the same text; change both together.
 
-2. **Check git state** (in parallel):
-   - `git status` — uncommitted changes, staged files, current branch
-   - `git log --oneline -10` — recent commit history
-   - `git diff --stat` — summary of working tree changes
+## Startup ritual
 
-3. **Summarize current status to the user**, including:
-   - Current branch and any uncommitted work
-   - What was done in the last few commits
-   - Any open tasks or next steps from `docs/tasks.md`
-   - Anything that looks like it needs attention (e.g., uncommitted changes, failing builds)
+When this repository is opened on its own, before changing anything:
 
-4. **Wait for the user's instructions** before making any changes.
+1. Read `docs/STATUS.md`.
+2. Check git state: `git status`, `git log --oneline -10`, `git diff --stat`.
+3. Summarize for the user: the branch and any uncommitted work, the last few commits, anything open in
+   `docs/STATUS.md`, and anything that needs attention (uncommitted changes, a failing build or test).
+4. Wait for the user's instructions before making changes.
 
-Do NOT skip this ritual. Do NOT start modifying files until you have read the above and presented the summary. This ensures continuity across sessions and prevents accidentally overwriting in-progress work.
+Inside the ninety2 repository (`products/web-app-resume/`), the product's own AGENTS.md, STATUS.md and TASKS.md lead
+instead, under that repository's rules.
 
-## Tech Stack
-- **Framework:** Next.js 15 (App Router, TypeScript) — used for API routes + static HTML serving
-- **Frontend:** Self-contained HTML (`public/site.html`) with CDN Tailwind CSS, vanilla JS, hash-based SPA routing
-- **AI Features:** 4 server-side API routes proxying to Gemini 3 Flash Preview (Google AI Studio)
-- **Sanitization:** DOMPurify (CDN) for AI HTML responses
-- **Contact Form:** Formspree (in HTML)
-- **Fonts:** Plus Jakarta Sans (Google Fonts CDN)
+## Stack
 
-## Project Structure
-```
-src/
-├── app/
-│   ├── route.ts           # GET / — serves public/site.html (force-static)
-│   └── api/ai/            # Server-side Gemini proxy routes
-│       ├── knowledge.ts               # Shared professional profile for all AI routes
-│       ├── solution-matcher/route.ts   # POST — 3-step action plan
-│       ├── experience-qa/route.ts      # POST — experience Q&A
-│       ├── outreach-drafter/route.ts   # POST — email/LinkedIn drafts
-│       └── agenda-builder/route.ts     # POST — call agenda generator
-public/
-├── site.html              # Full site (SPA, CDN Tailwind, hash routing)
-├── icon.svg               # Favicon
-├── og-image.png           # Open Graph image (1200×630)
-├── resume/                # PDF resume for download
-└── logos/                 # Company logo assets (6 PNGs)
-docs/
-├── index.html             # Source design (single source of truth)
-├── PRD.md                 # Product Requirements Document
-├── Spec.md                # Technical specification
-├── Plan.md                # Implementation plan (phases & tasks)
-├── STATUS.md              # High-level project status
-├── tasks.md               # Detailed task tracker
-├── Offering.md            # Service offerings content source
-├── Dominik_Benger_Resume_4Page.md  # Source resume content
-└── resume-file/           # Original PDF resume source
-```
+- **Framework:** Astro 7 (`astro` 7.4.13) with the Vercel adapter (`@astrojs/vercel`). Every page is prerendered to
+  static HTML; the five API routes set `prerender = false` and run as Vercel functions (at most 30 s each,
+  `maxDuration` in `astro.config.mjs`). `trailingSlash: 'never'`: `/projects/` answers a 308 to `/projects`.
+- **Islands:** React 19 (`@astrojs/react`) only where React state is needed: the Home Ask form
+  (`src/components/home/Ask.tsx`) and the Contact island (`src/components/contact/ContactIsland.tsx`: the form, the
+  drafter and the Agenda Builder). Both hydrate when they come into view (`client:visible`). Everything else is Astro
+  components with small bundled scripts.
+- **Styling:** Tailwind 4 through `@tailwindcss/vite`. The D1 tokens are in `src/styles/tokens.css` (light only,
+  radius 0, no shadows, 1 px frames, one emerald accent) and are mapped into Tailwind's theme in `src/styles/global.css`.
+- **Fonts:** Geist and Geist Mono as local variable fonts (`src/assets/fonts/`) through Astro's fonts API, with
+  metric-matched fallback faces so lines keep their breaks when the font arrives (`astro.config.mjs`, `global.css`).
+- **Other packages:** `@astrojs/sitemap`, `@astrojs/rss` (the feed), `@modelcontextprotocol/sdk` (the MCP route),
+  `resend` (the contact route). Gemini is called with plain `fetch`, no SDK.
+- **Types and tests:** TypeScript, strict (`astro check`). vitest 5 with jsdom; built tests read the prerendered output;
+  browser tests drive Playwright (Chromium, and WebKit on Experience, Projects and Collaboration).
+- **Runtime:** Node 22.23.4 or newer (`engines`), npm (`package-lock.json`), and `python3` for the build's site check.
 
 ## Commands
-- `npm run dev` — Start dev server (Turbopack)
-- `npm run build` — Production build
-- `npm run lint` — ESLint
 
-## Design System
-- **Aesthetic:** Modern teal-accented with dark sections
-- **Font:** Plus Jakarta Sans (Google Fonts CDN, weights 300–700)
-- **Brand palette:** Teal scale — brand-50 `#f0fdfa` through brand-950 `#042f2e`, primary brand-500 `#14b8a6`
-- **Backgrounds:** White, zinc-50, zinc-900/950 (dark hero/footer sections)
-- **Animations:** CSS scroll-triggered via IntersectionObserver + `data-animate` attributes (0.35s ease-out-quart, 0.04s delay step — max fade 0.59s end-to-end), hero canvas skill-word constellation (v2: Poisson-disk layout, Lissajous oscillation, hover proximity highlight, ambient connection lines)
-- **SPA routing:** Hash-based (#home, #experience, #projects, #collaboration, #contact, #ebook)
+Run from the project folder.
 
-## Architecture Decisions
-- **Static HTML + API routes**: Self-contained HTML (`public/site.html`) served via Next.js route handler. Next.js used only for API routes and Vercel deployment.
-- **SPA with hash routing**: 5 page views (#home, #experience, #collaboration, #contact, #ebook) in single HTML file, JS-based router
-- **Server-side AI proxy**: 4 API routes under `/api/ai/` proxy to Gemini 3 Flash Preview — keeps `GEMINI_API_KEY` server-side
-- **CDN dependencies**: Tailwind CSS, DOMPurify, Google Fonts all loaded via CDN in HTML
-- **No React on frontend**: All interactivity is vanilla JS (scroll animations, experience filters, AI feature forms, canvas particle animation)
-- **Design source of truth**: `docs/index.html` — any design changes should be made there first, then copied to `public/site.html`
+- `npm install`
+- `npm run dev`: `astro dev`, the site with hot reload. The API routes run too and need no key (see Environment).
+- `npm run build`: `astro build`, then `node scripts/agent-files.mjs` (the agent files, written into the static
+  output), then `python3 scripts/check_site.py .vercel/output/static --trailing-slash never` with `--allow` for the
+  published skill, so any other SKILL.md fails. Output: `.vercel/output/`, the static pages in
+  `.vercel/output/static/`. A failed check fails the build, on Vercel too.
+- `npm run check`: `astro check`, the type check over the `.astro` and `.ts` files.
+- `npm test`: `vitest run`, every test under `tests/`. One file: `npm test -- tests/rows.test.ts`.
 
-## Content
-- **Owner:** Dominik Benger
-- **Domain:** dbenger.com
-- **LinkedIn:** https://www.linkedin.com/in/dombenger/
-- **Email:** domi@dbenger.com
-- **Resume data:** `docs/Dominik_Benger_Resume_4Page.md`
-- **PDF download:** `docs/resume-file/Dominik Benger - Resume [V3].pdf`
+What each gate means:
 
-## Z-Index Stacking
-All stacking context is managed in `public/site.html` via inline Tailwind classes. The sticky nav bar is at the top, experience filter pills are sticky below it.
+- **The build's site check** (`scripts/check_site.py`): every internal link, `src` and `srcset` resolves to a built
+  file; every `#fragment` names an id on its page; every page has a title, a meta description and a canonical link
+  (404 exempt); no `SKILL.md` sits outside `.well-known/` (npm packages ship their own, and a copied one would be read
+  as a skill).
+- **Built tests** (`tests/**/*.built.test.ts`) read `.vercel/output/static/` and stop with "run the build first" when
+  it is missing. Run `npm run build` before `npm test`, and build again after changing sources: they test the last
+  build. The Blog's built test also runs two builds of its own in a temporary folder (about a minute).
+- **Browser tests** load Playwright from this package when it is installed, otherwise from the global npm root
+  (`npm root -g`), and launch its browsers. Playwright is not a dependency in `package.json`.
+- **Lighthouse** (100 in every category, phone and desktop, median of five runs per page; plan R11): serve the build
+  with `node scripts/serve-built.mjs` (HTTP/2 and brotli, as Vercel serves it), then run
+  `npx -y lighthouse@13.6.0 https://127.0.0.1:4430/<page> --chrome-flags="--headless=new --ignore-certificate-errors"`
+  (plus `--preset=desktop`). Not a plain HTTP/1.1 server: its six-connection queue moves a phone LCP by a 150 ms step
+  from run to run. For the 404 page use `/404.html`: Lighthouse stops on a 404 status.
+- **`astro check`** stands where a lint step would.
+
+Scripts run by hand:
+
+- `node scripts/extract-experience.mjs`: regenerates `src/content/experience.ts` (see Content).
+- `node scripts/agent-files.mjs --date-pages`, between two builds: dates every page whose words changed (see Agent
+  files).
+
+## Pages and where their words live
+
+| Address | Page | Words |
+|---|---|---|
+| `/` | Home | `src/content/home.ts` |
+| `/experience` | Experience | `src/content/experience.ts`, generated (below) |
+| `/projects` | Projects | `src/content/projects.ts` |
+| `/collaboration` | Collaboration | `src/content/collaboration.ts` |
+| `/contact` | Contact | `src/content/contact.ts` |
+| `/blog`, `/blog/<slug>` | Blog index and posts | `src/content/blog-topics.ts` (the page copy and the topics); posts are Markdown files in `src/content/blog/` |
+| `/feed.xml` | RSS feed | `src/pages/feed.xml.ts`, from the posts; `/blog/rss.xml` redirects to it (`vercel.json`) |
+| `/legal`, `/privacy`, `/cookies` | Legal notice, privacy policy, cookie policy | `src/content/legal.ts` (drafted, awaiting Dominik's check before launch) |
+| 404 | Page not found | `src/pages/404.astro` |
+
+- Pages are in `src/pages/`, their parts in `src/components/<page>/`, the layout in `src/layouts/Base.astro`.
+- The shared shell (header, phone menu, footer, the "Ask your AI about me" toolbar, the close at the end of each page,
+  the hero computer's title bar) takes its words from `src/content/shell.ts`; its components are in
+  `src/components/shell/`. Shared types: `src/content/types.ts`.
+- Titles, descriptions and canonical addresses: `src/lib/seo.ts`, the single source. JSON-LD on every page:
+  `src/lib/structured-data.ts`.
+- Blog posts: one Markdown file per post, the file name being its address. Frontmatter: `title`, `summary`,
+  `published`, optional `updated`, and `topic` (one of the slugs in `src/content/blog-topics.ts`); the schema is in
+  `src/content.config.ts`. The Blog launches with no posts; the index, the feed and the agent files read the same
+  folder, so the first post needs no other change.
+- Rows that open (Experience, Projects, the Collaboration phone sheet) share one engine, `src/scripts/rows.ts`: a
+  filter of radio inputs, panels closed with `hidden="until-found"`, deep links as `/experience#<slug>`.
+- Old addresses of the single-page site: `src/scripts/hash-landing.ts`, inline in the head of `/`, sends
+  `/#experience`, `/#projects`, `/#collaboration` and `/#contact` to their pages and clears `#home` and `#ebook`; every
+  other fragment is left alone. `/resume/Dominik_Benger_Resume.pdf` keeps its address.
+
+## Content rules
+
+- **Protected Experience text.** `src/content/experience.ts` is generated by `node scripts/extract-experience.mjs` from
+  `tests/fixtures/experience-source.html` (the Experience section of the old site, frozen word for word) through
+  `tests/fixtures/experience-allowed-changes.json`, the named list of allowed changes, each with its ruling. Never edit
+  the generated file: `tests/experience-text.test.ts` fails on any difference, and the built page marks the protected
+  nodes `data-protected`. To change the text, change the allowed list on Dominik's ruling, then rerun the script.
+- Every visible fact comes from FACTS.md or a signed-off board in the design workspace; a board wins over COPY-DECK.md.
+  Strings marked "drafted" in `src/content/` are new wording for the owner to approve.
+- No em dashes or en dashes in anything written (copy, code strings, comments, docs), except inside the protected
+  Experience text.
+- `src/lib/ai/knowledge.ts` follows the rules in its header (no dashes, the Google tenure 2017 to 2025, the redacted
+  figures as written). Update it whenever the resume changes.
+
+## AI features
+
+Three routes under `src/pages/api/ai/`, sharing `src/lib/ai/`:
+
+| Route | Used by | Answer |
+|---|---|---|
+| `/api/ai/experience-qa` | Ask on Home | streamed plain text |
+| `/api/ai/outreach-drafter` | the drafter in the Contact message field | streamed plain text |
+| `/api/ai/agenda-builder` | the Agenda Builder on Contact | JSON `{ items: [{ label, text }] }`, one to five items, validated whole |
+
+- `src/lib/ai/model.ts` is the one place the model and its limits are set: `gemini-4-hydrogen` at `thinkingLevel`
+  `medium`, `maxOutputTokens` 4096, a 20 s budget per request shared by both attempts, and neither a `temperature` nor
+  a token budget for thinking (Gemini 4 ignores or rejects both). The model is a short-term release; its retirement
+  date goes beside the pin once announced.
+- `src/lib/ai/gemini.ts`: the checks before a call (a key, the visitor's allowance, a valid body), one retry on an empty
+  answer (and, for the Agenda Builder, on one that fails validation), thought parts filtered out, the stream.
+- `src/lib/ai/errors.ts`: the failure kinds and the wire format, imported by the islands too. Failures before the
+  answer starts are HTTP errors with `{ "ok": false, "kind": ... }` (400 invalid, 429 busy, 502 failed, 503
+  unavailable, 504 timeout); a streamed answer ends with one end event after U+001E.
+- `src/lib/ai/limiter.ts`: one allowance per visitor shared by the three routes (ten calls at once, then one every
+  30 s), best effort per warm instance. The hard spend ceiling is the quota on the Gemini key's Google Cloud project.
+- The visitor's text goes in the user turn only; answers render as text nodes, so no HTML sanitizer ships. Links in
+  Ask answers become links only for Dominik's own hosts (`src/components/home/answer-links.ts`).
+
+## Contact form
+
+`src/pages/api/contact.ts` sends one email through Resend, from "dbenger.com contact form <form@dbenger.com>" to
+domi@dbenger.com, Reply-To the visitor. A filled honeypot field is answered as sent; length caps and a refusal of
+control characters guard the headers; three messages per visitor per hour (`src/lib/rate-limit.ts`), counted only for
+a valid request and given back when the send fails on this side; an idempotency key hashed from the fields, so a
+retried message arrives once; a 10 s send timeout. Nothing is stored and nothing the visitor typed is logged.
+
+## Environment
+
+| Variable | Read by | Without it |
+|---|---|---|
+| `GEMINI_API_KEY` | the three AI routes | 503 `{"ok":false,"kind":"unavailable"}`; nothing is sent to Gemini. The value `your-key-here` counts as unset |
+| `RESEND_API_KEY` | `/api/contact` | a valid message gets 503 unavailable; nothing is sent |
+| `BLOG_POSTS_DIR` | `src/content.config.ts` and `astro.config.mjs`, at build | posts come from `src/content/blog/`; only the Blog's built tests set it |
+
+Both keys are server-only and read at request time through `astro:env` (`getSecret`): `process.env` on Vercel,
+`.env.local` under `astro dev`. Never read them through `import.meta.env`, which would inline them into the build.
+Local development needs no key: every page works, and the AI forms and the contact form show their failure lines. A
+real `RESEND_API_KEY` in `.env.local` sends real mail.
+
+## Motion
+
+`src/motion/` holds it, with no motion library:
+
+- `clock.ts`: one `requestAnimationFrame` loop per page that every scene shares; it asks for no frames once no scene is
+  playing.
+- `scene.ts`: `mountScene` plays a scene over the markup, which is the designed still frame. With reduced motion
+  nothing is built and the still stays. Otherwise a scene starts once the fonts are in and the largest text is painted,
+  and plays only while 15% of it is on screen and the tab is shown.
+- `scenes/`: one file per scene (the Home hero, the Experience hero, the close, the logo intro); a hero's geometry sits
+  beside its component (for example `src/components/experience/hero-scene.ts`).
+- No pause or play control anywhere, by Dominik's ruling: every piece runs on its own; reduced motion gets the stills.
+
+## Agent files
+
+The site is built to be read by AI agents:
+
+- `public/robots.txt` (search and AI answers allowed, training crawlers refused, Content-Signal) and `public/llms.txt`
+  (hand-written).
+- `scripts/agent-files.mjs`, run inside `npm run build`, writes into the static output from the built pages: a
+  Markdown copy of every page and post (`index.md`, `experience.md`, ..., `blog/<slug>.md`), `llms.txt` with its Blog
+  section filled, `llms-full.txt`, `.well-known/agent-skills/`, `.well-known/mcp/server-card.json`,
+  `.well-known/ai-catalog.json`, `.well-known/ard.json`, `.well-known/api-catalog` and `.well-known/poppy.json`.
+  Anything marked `data-agent-skip` (the "Ask your AI" toolbars) stays out of the copies; the privacy notices
+  (`data-privacy-notice`) stay in them.
+- `vercel.json` answers a page address with its Markdown copy when the request's Accept list names `text/markdown`
+  (in any case, anywhere in the list, and not when it is marked `q=0`), sends `Vary: Accept` and a `Link` header
+  naming the alternates, and sets the content types and CORS headers of these files. Every Markdown copy also answers
+  with `x-markdown-tokens` (its code points over four): `scripts/agent-files.mjs` writes those header routes into
+  `.vercel/output/config.json` during the build, so they exist only in a built output, never in `vercel.json`.
+- `/api/mcp` (`src/pages/api/mcp.ts`): a read-only MCP server over Streamable HTTP, no session, answering from the page
+  copy (`src/lib/mcp-tools.ts`) and the posts; it calls no model. 60 requests a minute per caller, best effort.
+- WebMCP (`src/scripts/webmcp.ts`): `Base.astro` loads it only where the browser offers the API. Its tools read
+  published text or open a page; none sends anything.
+- Sitemap dates: `src/lib/sitemap-dates.json` holds the day each page's words last changed and a fingerprint of them;
+  the sitemap's `<lastmod>` and the JSON-LD read it, and `tests/agent-files.built.test.ts` fails when a built page no
+  longer matches its record. After changing a page's words: `npm run build`, then
+  `node scripts/agent-files.mjs --date-pages`, then `npm run build` again.
+
+## Security
+
+- Astro's `security.csp` hashes the scripts and styles it emits into a CSP meta tag on every page; an inline script it
+  does not process adds its own hash (`src/pages/index.astro`, `src/layouts/Base.astro`). `connect-src` stays
+  `'self'`. `vercel.json` sends `frame-ancestors 'none'` as a header, since a meta tag cannot carry it.
+- Keys stay server-side (Environment). The visitor's input reaches the model only in the user turn.
 
 ## Pitfalls
-- **PDF path must match** — download button points to `/resume/Dominik_Benger_Resume.pdf`; source file in `docs/resume-file/` has spaces but was copied with underscores to `public/resume/`.
-- **`.gitignore` has `*.png`** — Exceptions: `!public/logos/*.png`, `!public/og-image.png`.
-- **`GEMINI_API_KEY` env var** — Required for all 4 AI features. Set in `.env.local` (gitignored) for dev, in Vercel project settings for prod. If missing or placeholder, API routes return graceful error.
-- **Design source of truth** — `docs/index.html` is the master design. Changes should be made there first, then reflected in `public/site.html` (with image path fixes and API route updates).
-- **Image paths in site.html** — Must use absolute paths (`/logos/google.png` not `logos/google.png` or `../public/logos/google.png`). Fixed during copy from `docs/index.html`.
-- **AI responses use innerHTML** — Solution Matcher and Agenda Builder return HTML from Gemini. Sanitized via DOMPurify with allowlisted tags (`p`, `ul`, `li`, `strong`, `ol`, `em`).
-- **route.ts at app root** — `src/app/route.ts` serves static HTML. Cannot coexist with `page.tsx` in same directory. No `layout.tsx` needed (Route Handlers don't use layouts).
-- **Gemini API field names** — API routes use `system_instruction` (snake_case) for the Gemini REST API v1beta endpoint.
-- **Gemini thinking tokens** — Gemini 3 Flash Preview uses thinking tokens that count against `maxOutputTokens`. Must set `thinkingConfig: { thinkingBudget: 128 }` (not 0) and `maxOutputTokens: 1024`. At `thinkingBudget: 0` with temperature > 0.3, the model outputs garbage text.
-- **AI knowledge base** — All 4 AI routes import `src/app/api/ai/knowledge.ts` which contains Dominik's full professional profile. Update this file when resume content changes.
-- **AI plain text outputs** — Experience Q&A and Outreach Drafter must include "Output PLAIN TEXT only" in system prompts to prevent markdown artifacts (`**bold**`) rendering as literal text.
-- **Hero canvas DPR** — Canvas must scale `canvas.width/height = rect.width/height * dpr` and call `ctx.setTransform(dpr,0,0,dpr,0,0)` — otherwise text is fuzzy on retina. Cap DPR at 2 for perf.
-- **Hero canvas sync** — FEATURE 5 block (`public/site.html` ~3026–3360, `docs/index.html` ~3055–3389) must stay byte-identical between both files. Use `diff` to verify after edits.
-- **Hero canvas motion speed** — Lissajous frequency ~0.001–0.002 rad/ms (period 5–8s) reads as "alive"; `0.0004` (period ~15s) reads as static.
-- **Scroll-entrance timing** — `[data-animate]` uses `opacity/transform 0.35s cubic-bezier(0.22,1,0.36,1)` (ease-out-quart) with delay step `0.04s` per `data-delay` level. End-to-end fade (delay + duration) caps at ~0.59s. Longer values (0.6s + 0.1s step = 1.2s total with ease-out-quint) read as "slow motion" trailing the scroll.
-- **CSS transition shorthand cascade** — `[data-animate]` sets its transition via the `transition` shorthand, but Tailwind CDN utility classes like `transition-colors` (loaded later in the cascade) override it on elements that have both. Those elements snap instead of fade. Pre-existing; not worth fixing since it affects only small above-the-fold elements (nav pills, etc.).
-- **content-visibility on below-fold sections** — `.page-view > section:nth-of-type(n+2) { content-visibility: auto; contain-intrinsic-size: auto 1200px; }` defers paint/layout of non-hero sections. Works correctly with the `data-animate` IntersectionObserver (`rootMargin: '0px 0px -40px 0px'`) because the browser materializes `cv:auto` content before viewport intersection.
-- **Compositing-cost traps** — `mix-blend-multiply` on blurred elements blocks GPU layer promotion → forces CPU paint each frame; `backdrop-filter: blur()` on a fixed strip forces per-scroll-frame recomposition; `animate-pulse` on large blurred layers = continuous repaint. All three are invisible on M-series GPUs but bite mid-range devices.
 
-## Accessibility & Responsive
-- All accessibility and responsive behavior is handled in `public/site.html` via Tailwind responsive classes and HTML attributes
-- Scroll animations use IntersectionObserver with `data-animate` attributes
-- Experience filter uses `data-tags` on cards for tag-based filtering
-- Mobile-first responsive design via Tailwind breakpoints (sm, md, lg, xl)
+- `.gitignore` ignores `*.png`, with exceptions for `public/logos/*.png`, `public/og-image.png`,
+  `public/favicon-*.png` and `public/apple-touch-icon.png`. A new PNG needs its own exception.
+- `src/content/experience.ts` is generated: edit the allowed-changes list, never the file.
+- A change to a page's words without `--date-pages` fails `tests/agent-files.built.test.ts`.
+- Built tests read the last build, not the sources.
+- Links inside the site carry no trailing slash.
+- The model id, the thinking level and the output cap are set only in `src/lib/ai/model.ts`.
 
-## Performance Profile
-- Build: 0 warnings, `/` is static (force-static), 4 API routes are dynamic
-- `/` = 101 kB first load JS (gzipped) — static HTML response
-- `site.html` = ~250 kB (self-contained with inline CSS/JS + CDN Tailwind)
-- `next.config.ts`: `reactStrictMode: true`, `poweredByHeader: false`
+## Records
 
-## Repository
+- `docs/STATUS.md`: this site's state and history.
+- The redesign's plan, Dominik's rulings, the round records and the model test: `plans/2026-11-23-redesign/` beside
+  the product's records in the ninety2 repository (`products/web-app-resume/`).
+- The design workspace: `/Users/dbenger/projects/dbenger-site-design/` (the signed-off boards, COPY-DECK.md,
+  FACTS.md, the motion studies); the live design source is the Paper file 01M857JC3PT708H454BRSTWT3W.
+- `docs/brainstorms/` and `docs/plans/` are records of sibling sites planned from this repository and of the old
+  site's Projects page; they do not describe the current code. The old site's PRD, Spec, Plan, task list and ebook
+  were removed with the rebuild and are in git history. `docs/Offering.md` and `docs/Dominik_Benger_Resume_4Page.md`
+  are content sources.
+- Session notes from the old site and its sibling application sites were in this file's Session Continuity section
+  until the rebuild; they are in git history.
+
+## Contact
+
+- **Owner:** Dominik Benger
+- **Domain:** dbenger.com
+- **Email:** domi@dbenger.com
+- **LinkedIn:** https://www.linkedin.com/in/dombenger
 - **GitHub:** https://github.com/Ninety2UA/web-app-resume
-- **Commits:** `fb6a036` (Phases 0–7), `34e5062` (Phase 8 + launch prep), `53bdd97` (post-launch UI fixes), `47ba309` (Skills & Tech Stack merge), `18a2ea5` (Collaboration page), `b5e26ea` (UI rework: chart, timeline, nav), `2d65169` (logos, full resume content, nav fix, RIT logo, README), `6863c84` (comprehensive README + AGENTS.md sync), `e8f9cae` (doc sync), `78bb8f6` (deployment complete), `ec931fc` (RIT logo update), `1f47fd8` (mobile layout fixes), `648994d` (Google intern date fix), `d083605` (resume PDF V3 update), `fb4ece0` (mobile nav + chart spacing), `9ce59d3` (contact anchor scroll fix), `e2d7434` (experience anchor scroll fix), `4095704` (ebook page), `6cfa572` (AI chatbot + ebook Gemini/plugin update), `a52b4a8` (README update), `27e65c1` (chatbot mobile auto-open fix), `0366d57` (ebook summary + hero button visibility), `8d7629c` (full redesign: static HTML SPA + AI knowledge base + Gemini thinking fix), `d9bb422` (OG image + meta description update), `5befda8` (mobile nav, status badge, hero particles fix), `1571bc9` (Collaboration in mobile nav + ebook hero pill), `6884d22` (mobile nav overflow fix), `cf3137f` (README update), `0018dcc` (ebook pill to nav bar desktop), `fc5a793` (remove Ebook nav link), `0f6743d` (Android mobile nav overflow fix), `45f49de` (README update), `7fd89f5` (resume PDF update + Career Break → Professional Development), `24300d6` (Projects page with 6 portfolio entries), `db6a3d8` (Resume V4 content update), `fda3203` (restore original V4 PDF + iterative copy refinements), `9fdc90e` (OG image + README for Projects page + Resume V4), `396c47a` (hero canvas rework: interactive skill constellation), `93a9c5c` (Phase 28 doc sync), `2d553ad` (Phase 29 scroll perf polish), `43ec3df` (Phase 29 doc sync), `25fc0f3` (cycling outreach planning docs), `33e66f9` (AGENTS.md + gitignore agent tooling)
-- **Branch:** `main`
-
-## Project Documentation
-- Read `docs/STATUS.md` for current progress and state
-- Read `docs/tasks.md` for the task backlog and priorities
-- Read `docs/plan.md` for the overall project plan
-- Read `docs/spec.md` for project specifications and requirements
-
-Always read these files before starting any work.
-
-## Session Continuity
-- **Sibling project (2026-07-27, cycling site — FINAL briefing run, Tour archive closed, DEPLOYED)** — Ran the cycling briefing ritual one last time in `~/projects/cycling-application`. The 2026 Tour finished 2026-07-26 and two mornings had been missed, so this was a close-out rather than a morning publish. Graded stage 19 (Gap to Alpe d'Huez): Pogačar attacked out of the yellow-jersey group ~12 km out, caught the break's remnants inside 2 km and went clear again at ~900 m, climbing the Alpe in 35:26 to become the second rider after Geraint Thomas in 2018 to win there in yellow → `scenarioOccurred: "GC attack"`, the packet's top call (47%), CORRECT, `topFavoriteWon: true`. Backfilled stages 20 and 21 as RECONSTRUCTED graded packets: stage 20 (queen stage, Le Bourg d'Oisans to Alpe d'Huez over Croix de Fer, Télégraphe, Galibier, Sarenne) went to Richard Carapaz from the break after Sepp Kuss crashed twice on the wet Sarenne descent, sealing the mountains classification → "Breakaway", top call (60%), CORRECT; stage 21 was **not the announced stage** — wildfires in the Gironde and Landes (36,000+ ha) pulled the finale's police cover, so ASO rebuilt it at ~24h notice, dropping the Thoiry start and running 88.7 km start-and-finish on the Champs-Élysées, where Mathieu van der Poel beat teammate Philipsen and Pedersen → "Full sprint" against a top call of "Reduced sprint", an honest miss. Default bumped to `2026-21` (the live→reconstructed bump variant: full default-render rewrite to reconstructed badge + permanent label + archive strip). **Archive closes at 21 of 21 briefed, 6 live + 15 reconstructed; calibration reads 6 of 6 on the top scenario and 4 of 6 on a top-5 favourite.** Also swept the now-false "the Tour being raced right now" copy from five places (briefing hook bookend, home flagship card, /briefing OG card, concierge knowledge base, Bahrain pitch) plus two README lines, and closed out `docs/briefing-ritual.md` with a status banner and a new section 11. Commits `914286b` + `65c4d1d`, pushed, `npx vercel --prod`, live-verified on prod. **745 Vitest, lint 0, build clean, green on the first run.** One OPEN item for Dominik: the skeleton still carries stage 21's announced Thoiry route (133 km), so the hero reads 133.0 km while the packet describes the 88.7 km actually raced, and the packet's elevation marks and decisive sector are 88.7 km positions plotted on a 133 km axis. The reason on the day was that the committed route geometry is emitted from the announced-route GPX, so relabelling the start without a matching polyline would put a wrong map under a right label; no search for a replacement polyline was run before deciding. A later check found the published stage 21 GPX (cyclingstage, intervals.icu) is the ORIGINAL Thoiry route and surfaced no GPX of the rebuilt circuit, which is a failed search rather than proof none exists. The first write-up of this asserted the stronger claim without checking and put it in `docs/briefing-ritual.md`; corrected there in `dad68b8`. **No web-app-resume source changes** (this note only). Lessons — including that PCS is scrapeable only via `firecrawl scrape --format html` and its rider/team table columns drift, so every GC gap must be reconciled by arithmetic against the prior committed packet — in auto-memory (`cycling-application-site.md`).
-- **Sibling project (2026-07-24, Langdock site — Creative Health client case study on /systems, PLANNED + BUILT + DEPLOYED)** — `/ce-plan` then build: a new `/systems` deep-dive (after the Ninety2 deep-dive) telling the story of the **creative-health-demo ("Pip's Peaks")** client project, a Google-ADK creative "trading desk" (one verdict per ad creative: Scale/Sustain/Fix/Retire) forked into a public demo on synthetic data. Direction A chosen from a 3-direction mockup Artifact; two REAL live-tool screenshots (decision map + diagnosis/action-plan/chatbot) in `public/images/`; facts in new `src/data/creative-health.ts`; new `CreativeHealthDeepDive.tsx`. **Public-safe** — real client + infra masked as "Pip's Peaks", enforced by `creative-health.test.ts` (char-code banned tokens + infra regexes, mirrors the source scrub-gate). Gates green (lint 0, 401 Vitest, build clean); Chrome + WebKit verified; MERGED to main (`349bce8`), pushed, deployed (`langdock-application-kvnb26dus`), live-verified. Plan at `docs/plans/2026-07-24-001-feat-creative-health-systems-section-plan.md`. No web-app-resume source changes. **Lesson: chrome-devtools CLI drives a SEPARATE Chrome (not the user's logged-in browser); `&nearr;` renders literally in SWC JSX (use lucide `ExternalLink`).** Detail in auto-memory (`langdock-application-site.md`).
-- **Sibling project (2026-07-24, Langdock site — Safari/iPhone fix + mobile nav menu, DEPLOYED)** — Fixed what broke on Dominik's iPhone. Two causes: (1) production was serving an UNMERGED Codex branch (`codex/premium-imagery`, 3 hero/section images `vercel --prod`'d but never merged to main; found because the live images were in no committed state of main); (2) those `next/image fill` images sized ONLY by CSS `aspect-ratio` **collapse to 0px height in WebKit/Safari** (fine in Chrome), so they were invisible on iPhone. Fixed with an in-flow padding-ratio spacer via a `ratio` prop (`8ac9555`); merged the branch to main. Then added a **mobile hamburger menu** (new `MobileNav.tsx`, `5207106`) so the full DB × Langdock logo + all links (incl. "Why Langdock + Dominik") reach mobile without re-triggering the old 390px nav overflow. HEAD `5207106`, pushed, deployed + live-verified in real Safari (388 Vitest, lint 0, build clean). **Lesson: chrome-devtools is Blink and CANNOT reproduce Safari/iOS bugs — reproduce "broken on iPhone" with `playwright-cli --browser=webkit`.** No web-app-resume source changes. Detail in auto-memory (`langdock-application-site.md`).
-- **Sibling project (2026-07-22/23, Langdock application site — BUILT, REVIEWED, POLISHED, DEPLOYED)** — Executed `docs/plans/2026-07-22-001-feat-langdock-application-site-plan.md` to Definition of Done in one `/goal` → `/ce-work` session, building the fifth and most important application site in its own private repo `Ninety2UA/langdock-application` (live at **https://langdock.dbenger.com**, permanent noindex). All 15 units (Langdock design system, Cursor-grammar console with 10 authored prototypes, Kimi K3 concierge, Agentic Systems page with Excalidraw figures, hosted ninety2 walkthrough copy, OG/QA docs), then a full `/ce-code-review` (7 reviewers + codex cross-model; 19 fixes applied, `4759fb6`) and a chrome-devtools/playwright 5/5 pass (`0960ef1`: two-column hero with console glimpse, real 390px mobile-nav overflow fixed). 28 commits, 283 Vitest green, lint 0, build clean, deployed + live-verified. Only the send + copy approval remain Dominik's. **No web-app-resume source changes** (only this repo's plan doc). Detail in auto-memory (`langdock-application-site.md`).
-- **Sibling project (2026-07-03)** — Built the Amazon AIP interactive job application at `~/projects/amazon-application` (own repo, committed at `7de0eb5`; deploy to `amazon.dbenger.com` pending user go-ahead). No web-app-resume changes that session. That project's own AGENTS.md/docs are the source of truth; cross-project pitfalls recorded in auto-memory (`amazon-aip-application-site.md`).
-- **Latest work (2026-07-10)** — Repo housekeeping: committed Phase 29 doc sync (`43ec3df`), cycling WorldTour outreach planning docs (`25fc0f3`), and AGENTS.md + `.gitignore` entries for agent scratch (`.agents/`, `.playwright-cli/`, `chatbot/`, `skills-lock.json`) (`33e66f9`). Deleted merged branches `feat/projects-page` + `feat/resume-v4-update` (local) and `origin/feat/projects-page` (remote). Tree clean, only `main` remains, no worktrees. All three commits doc-only — live site unchanged. `AGENTS.md` mirrors `CLAUDE.md` for Codex-style agents (two wording tweaks); keep in sync when CLAUDE.md changes materially.
-- **Prior work** — Scroll performance polish (commit `2d553ad`). Diagnosed "slow-motion / sluggish" scroll feel via Chrome DevTools traces: no frame jank (120 fps flat, 0 long frames at 120 Hz), perception driven by 0.6s ease-out-quint transitions + 0.6s max delay (1.2s end-to-end fade) across 118 `[data-animate]` elements. Applied seven coordinated fixes mirrored in `public/site.html` + `docs/index.html`: (1) `[data-animate]` duration 0.6s→0.35s (+ 0.5s variant→0.3s); (2) delay step 0.1s→0.04s (max stagger 0.6s→0.24s); (3) easing `cubic-bezier(0.16,1,0.3,1)`→`cubic-bezier(0.22,1,0.36,1)` (ease-out-quart); (4) removed `mix-blend-multiply` from 4 decorative `blur-3xl` circles (GPU can composite instead of CPU paint); (5) removed `animate-pulse` from 2 of those circles (no more continuous repaint); (6) nav `bg-white/80 backdrop-blur-md`→`bg-white/95` (no per-scroll-frame backdrop-filter); (7) `.page-view > section:nth-of-type(n+2) { content-visibility: auto; contain-intrinsic-size: auto 1200px }` for below-fold render deferral. End-to-end fade per element: 1.2s → 0.59s.
-- **Earlier work** — Phase 28 hero canvas rework (`396c47a`): all 27 skill words render via Poisson-disk layout (desktop) / 2-col stagger (mobile), Lissajous oscillation, proximity highlight, ambient constellation lines, DPR-scaled, IO-paused. FEATURE 5 block must stay byte-identical between `public/site.html` and `docs/index.html`.
-- **Deployed** — `2d553ad` live at https://dbenger.com (Vercel dpl_948pZ85Yz6GRPVkMHhZhks34gYDA, 37s build+deploy). Manual deploy via `npx vercel --prod` when Git auto-deploy doesn't trigger.
-- **Perf diagnostic playbook** — To distinguish jank from perception: (a) run scripted rAF scroll via Chrome DevTools MCP `evaluate_script` and measure frame deltas; (b) inject CSS overrides (kill `backdrop-filter`, `filter: blur()`, `animate-pulse`, `[data-animate]` transitions) and re-measure; (c) if frame timing identical, the fix is perceptual (shorten/snappier animations), not compositing.
-- **Mobile nav** — [logo] Experience Projects Collab Contact [PDF Resume]. "Home" hidden on mobile (`hidden sm:inline`). "Collaboration" abbreviated to "Collab" on mobile to fit 5 links. Ebook accessible via hero pill. Text `11px` and padding `px-3` at base for small Android screens.
-- **Desktop nav** — [logo + "How I Built This Web App" pill] Home Experience Projects Collaboration Contact [PDF Resume]. No "Ebook" text link — pill replaces it.
-- **Projects page** — 6 cards with type badges (Claude Code Plugin/violet, SaaS Product/emerald, Full-Stack App/sky, Automation Pipeline/amber). "Explore More Projects" CTA links to projects.dbenger.com. Requirements doc at `docs/brainstorms/projects-page-requirements.md`.
-- **Resume PDF** — V4 at `~/Documents/Resume & Jobs/Dominik Benger - Resume [V4].pdf`. User edits source doc and re-exports; copy to `public/resume/Dominik_Benger_Resume.pdf` when updated. PyMuPDF PDF text editing produces font mismatches (Helvetica vs Carlito) — don't attempt.
-- **Hero ebook pill** — Mobile-only (`sm:hidden`) teal pill above status badge, links to `#ebook`.
-- **Agent scratch dirs** — `chatbot/`, `.agents/`, `.playwright-cli/`, `skills-lock.json` are gitignored (since `33e66f9`); never commit them.

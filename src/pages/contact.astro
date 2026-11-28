@@ -1,0 +1,66 @@
+---
+/**
+ * Contact, the Ledger (design C3b with the drafter D3): the hero with its computer, then the ledger of channels beside
+ * the rows (Send a Message with the drafter in its Message field, Build a Call Agenda, What to Expect), then the
+ * close with its icon cells. The form, the drafter and the Agenda Builder are one React island, hydrated when it
+ * comes into view; what a visitor types before that is kept (ContactIsland.tsx).
+ */
+import { createHash } from 'node:crypto';
+import Base from '../layouts/Base.astro';
+import Close from '../components/shell/Close.astro';
+import Computer from '../components/shell/Computer.astro';
+import ContactIsland from '../components/contact/ContactIsland';
+import ContactScreen from '../components/contact/ContactScreen.astro';
+import Ledger from '../components/contact/Ledger.astro';
+import WhatToExpect from '../components/contact/WhatToExpect.astro';
+import { contact } from '../content/contact';
+import '../components/contact/contact.css';
+import { EARLY_CONTACT_SCRIPT } from '../scripts/early-presses';
+
+const { hero } = contact;
+// Topic taps and Generate Agenda before the island hydrates must work from the first paint, before the page's module
+// scripts arrive on a slow phone, so that script is inline; Astro does not hash inline scripts, so its hash joins this
+// page's policy here, taken from the exact text the page carries (early-presses.ts).
+Astro.csp?.insertScriptHash(`sha256-${createHash('sha256').update(EARLY_CONTACT_SCRIPT).digest('base64')}`);
+---
+
+<Base route="/contact" wallpaper>
+  <script is:inline slot="early" set:html={EARLY_CONTACT_SCRIPT} />
+  <main class="contact-page">
+    <section class="contact-hero" aria-labelledby="contact-title">
+      <div class="contact-hero__text">
+        <h1 id="contact-title" class="contact-hero__title">{hero.title}</h1>
+        <p class="contact-hero__lead">{hero.lead}</p>
+        <div class="contact-hero__actions">
+          {
+            hero.actions.map((action, i) => (
+              <a class:list={['contact-button', i === 0 ? 'contact-button--filled' : 'contact-button--ghost']} href={action.href}>
+                {action.label}
+              </a>
+            ))
+          }
+        </div>
+      </div>
+      <div class="contact-hero__visual">
+        <Computer route="/contact">
+          <ContactScreen />
+        </Computer>
+      </div>
+    </section>
+
+    <div class="contact-columns">
+      <Ledger />
+      <div class="contact-rows">
+        <ContactIsland client:visible />
+        <p class="sr-only" role="status" aria-live="polite" data-agenda-early data-working={contact.states.agenda.working}></p>
+        <p class="contact-marked agenda__status agenda__early-failed" data-agenda-early-failed hidden>
+          <span class="contact-marked__square" aria-hidden="true"></span><span>{contact.states.agenda.failed}</span>
+        </p>
+        <WhatToExpect />
+      </div>
+    </div>
+
+    <Close route="/contact" />
+  </main>
+</Base>
+

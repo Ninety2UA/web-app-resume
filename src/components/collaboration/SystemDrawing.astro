@@ -1,0 +1,438 @@
+---
+/**
+ * The system drawing S1e2 (ruling 11): how one job moves through agents, workflows, your tools, one database and the
+ * AI layer. Drawn here as its complete still frame, the reduced-motion picture: every line drawn, every port, today's
+ * refresh square filled, nothing travelling.
+ *
+ * - From 1024 px: the desktop drawing (d1/diagram/s1o2g-nocursor.html, the orgo build with no drawn pointer), 1024 x
+ *   780 on the band's grey, with the 32 px the board leaves under it.
+ * - Below 1024 px: the phone drawing (Paper PP8-0), one column read top to bottom in the order a request travels,
+ *   13 px type at the least, the return line in its own lane on the right. The column takes the content width; the
+ *   second lane moves left on narrow screens so its labels never meet.
+ *
+ * It is a figure named by its title, with its description as the text alternative; both drawings are pictures of
+ * that text and hidden from assistive technology. The motion (src/motion/scenes/system-drawing.ts): the lines draw in
+ * once when the drawing is in view, then rest; on the desktop a pointer that stays plays one emerald pulse round
+ * through the parts below, which the still keeps hidden. Hooks:
+ * [data-s1="desk" | "phone"] each drawing; [data-s1-node="<id>"] each box; [data-s1-group="agents"]; every connector
+ * part [data-s1-line="c1".."c8"] (c1 requests to agents, c2 agents to workflows, c3 workflows to your tools, c4
+ * workflows to the database, c5 your tools to the database, c6 the database feeds the AI layer, c7 the AI layer answers
+ * the agents, c8 the agents hand over to your team) with [data-s1-path], [data-s1-head] and [data-s1-port] inside;
+ * [data-s1-label="<line>"] the line labels; [data-s1-today] today's refresh square. The desktop's pulse parts:
+ * [data-s1-beam] the run's twelve pieces, [data-s1-dot] its head, [data-s1-edge="<box>"] each box's emerald edge
+ * (and "calendar", the Calendar tag's), [data-s1-mark="<box>"] the row marks, [data-s1-chip="1".."4"] the chips.
+ */
+import { collaboration } from '../../content/collaboration';
+
+const d = collaboration.ai.drawing;
+const line = (sub: readonly string[]) => sub.join(' ');
+/** The desktop's source chips: x, y and width of each, in the database's Sources cell. */
+const CHIPS = [
+  [496.5, 600.5, 47],
+  [552.5, 600.5, 71],
+  [632.5, 600.5, 71],
+  [496.5, 632.5, 39],
+  [544.5, 632.5, 71],
+  [624.5, 632.5, 63],
+] as const;
+const DAYS = [800, 820, 840, 860, 880, 900, 920];
+/** The pulse's emerald edges, as s1o2g-nocursor.html draws them: box, x, y, width, height, and its tone. */
+const EDGES = [
+  ['agents', 208.5, 48.5, 495, 159, 'dash'],
+  ['requests', 0.5, 96.5, 159, 95, ''],
+  ['voice', 224.5, 96.5, 143, 95, ''],
+  ['chatbot', 384.5, 96.5, 143, 95, ''],
+  ['workers', 544.5, 96.5, 143, 95, ''],
+  ['team', 784.5, 96.5, 239, 95, ''],
+  ['workflows', 208.5, 272.5, 223, 223, ''],
+  ['tools', 480.5, 272.5, 223, 223, ''],
+  ['ai-layer', 784.5, 272.5, 239, 223, 'dark'],
+  ['database', 212.5, 564.5, 807, 163, ''],
+  ['calendar', 552.5, 600.5, 71, 23, ''],
+] as const;
+/** The row marks: the row the job touches in Workflows, Your tools and the AI layer. */
+const MARKS = [
+  ['workflows', 209, 377, ''],
+  ['tools', 481, 417, ''],
+  ['ai-layer', 785, 417, 'dark'],
+] as const;
+/** Where the pulse's four example chips sit (s1o2g-nocursor.html): box x, y and width; their words are the content's. */
+const PULSE_CHIPS = [
+  [0.5, 204.5, 167],
+  [480.5, 232.5, 115],
+  [784.5, 508.5, 159],
+  [784.5, 56.5, 187],
+] as const;
+---
+
+<figure class="s1" aria-labelledby="s1-title">
+  <p class="sr-only" id="s1-title">{d.title}</p>
+  <p class="sr-only">{d.description}</p>
+
+  <svg class="s1-desk" data-s1="desk" viewBox="0 0 1024 780" width="1024" height="780" aria-hidden="true" focusable="false">
+    <rect class="s1-group" x="208.5" y="48.5" width="495" height="159" data-s1-group="agents"></rect>
+    <g class="s1-lines">
+      <g data-s1-line="c1">
+        <path class="s1-cn" data-s1-path d="M160 144.5 L205 144.5"></path>
+        <path class="s1-cn" data-s1-head d="M199 148 L205 144.5 L199 141"></path>
+      </g>
+      <g data-s1-line="c2">
+        <path class="s1-cn" data-s1-path d="M320.5 208 L320.5 269"></path>
+        <path class="s1-cn" data-s1-head d="M317 263 L320.5 269 L324 263"></path>
+      </g>
+      <g data-s1-line="c3">
+        <path class="s1-cn" data-s1-path d="M432 304.5 L477 304.5"></path>
+        <path class="s1-cn" data-s1-head d="M471 308 L477 304.5 L471 301"></path>
+      </g>
+      <g data-s1-line="c4">
+        <path class="s1-cn" data-s1-path d="M320.5 496 L320.5 557"></path>
+        <path class="s1-cn" data-s1-head d="M317 551 L320.5 557 L324 551"></path>
+      </g>
+      <g data-s1-line="c5">
+        <path class="s1-cn" data-s1-path d="M592.5 496 L592.5 557"></path>
+        <path class="s1-cn" data-s1-head d="M589 551 L592.5 557 L596 551"></path>
+      </g>
+      <g data-s1-line="c6">
+        <path class="s1-cn" data-s1-path d="M960.5 560 L960.5 499"></path>
+        <path class="s1-cn" data-s1-head d="M964 505 L960.5 499 L957 505"></path>
+        <g data-s1-label="c6">
+          <rect class="s1-mask" x="968" y="520" width="39" height="16"></rect>
+          <text class="s1-t-label" x="972" y="532">{d.lines.feeds}</text>
+        </g>
+      </g>
+      <g data-s1-line="c7">
+        <path
+          class="s1-cn s1-cn--accent"
+          data-s1-path
+          d="M784 304.5 L752.5 304.5 Q744.5 304.5 744.5 296.5 L744.5 192.5 Q744.5 184.5 736.5 184.5 L707 184.5"></path>
+        <path class="s1-cn s1-cn--accent" data-s1-head d="M713 181 L707 184.5 L713 188"></path>
+        <g data-s1-label="c7">
+          <rect class="s1-mask" x="752" y="224" width="82" height="16"></rect>
+          <text class="s1-t-label s1-t-label--accent" x="756" y="236">{d.lines.answersFrom}</text>
+        </g>
+      </g>
+      <g data-s1-line="c8">
+        <path class="s1-cn" data-s1-path d="M704 144.5 L781 144.5"></path>
+        <path class="s1-cn" data-s1-head d="M775 148 L781 144.5 L775 141"></path>
+        <g data-s1-label="c8">
+          <rect class="s1-mask" x="710" y="122" width="68" height="16"></rect>
+          <text class="s1-t-label" x="744" y="134" text-anchor="middle">{d.lines.handsOver}</text>
+        </g>
+      </g>
+    </g>
+    <g class="s1-beam" data-s1-beam>{Array.from({ length: 12 }, () => <path class="s1-tr" d="M0 0" opacity="0" />)}</g>
+    <circle class="s1-dot" data-s1-dot r="2.5" cx="0" cy="0" opacity="0"></circle>
+
+    <g data-s1-node="requests">
+      <rect class="s1-card" x="0.5" y="96.5" width="159" height="95"></rect>
+      <text class="s1-t-name" x="16" y="124">{d.requests.name}</text>
+      {d.requests.sub.map((s, i) => <text class="s1-t-sub" x="16" y={156 + i * 18}>{s}</text>)}
+    </g>
+    {
+      (
+        [
+          ['voice', d.voice, 224.5],
+          ['chatbot', d.chatbot, 384.5],
+          ['workers', d.workers, 544.5],
+        ] as const
+      ).map(([id, box, x]) => (
+        <g data-s1-node={id}>
+          <rect class="s1-card" x={x} y="96.5" width="143" height="95" />
+          <text class="s1-t-name" x={x + 15.5} y="124">{box.name}</text>
+          {box.sub.map((s, i) => <text class="s1-t-sub" x={x + 15.5} y={156 + i * 18}>{s}</text>)}
+        </g>
+      ))
+    }
+    <g data-s1-node="team">
+      <rect class="s1-card" x="784.5" y="96.5" width="239" height="95"></rect>
+      <text class="s1-t-name" x="800" y="124">{d.team.name}</text>
+      {d.team.sub.map((s, i) => <text class="s1-t-sub" x="800" y={156 + i * 18}>{s}</text>)}
+    </g>
+    {
+      (
+        [
+          ['workflows', d.workflows, 208.5, 's1-card', ''],
+          ['tools', d.tools, 480.5, 's1-card', ''],
+          ['ai-layer', d.aiLayer, 784.5, 's1-dark', '--dark'],
+        ] as const
+      ).map(([id, box, x, card, tone]) => {
+        const right = id === 'ai-layer' ? 1008 : x + 207.5;
+        return (
+          <g data-s1-node={id}>
+            <rect class={card} x={x} y="272.5" width={id === 'ai-layer' ? 239 : 223} height="223" />
+            <text class={`s1-t-name${tone}`} x={x + 15.5} y="300">{box.name}</text>
+            {box.sub.map((s, i) => <text class={`s1-t-sub${tone}`} x={x + 15.5} y={324 + i * 18}>{s}</text>)}
+            {box.rows.map((row, i) => (
+              <>
+                <path class={`s1-rule${tone}`} d={`M${x + 15.5} ${376.5 + i * 40} H${right}`} />
+                <text class={`s1-t-row${tone}`} x={x + 15.5} y={401 + i * 40}>{row}</text>
+              </>
+            ))}
+          </g>
+        );
+      })
+    }
+    <g data-s1-node="database">
+      <rect class="s1-focal" x="208.5" y="560.5" width="815" height="171"></rect>
+      <path class="s1-db-rule" d="M209 672.5 H1023"></path>
+      <path class="s1-db-rule" d="M480.5 561 V731"></path>
+      <path class="s1-db-rule" d="M784.5 561 V731"></path>
+      {
+        d.database.parts.map((p, i) => (
+          <>
+            <text class="s1-t-part" x={[224, 496, 800][i]} y="697">{p.title}</text>
+            <text class="s1-t-db" x={[224, 496, 800][i]} y="715">{p.text}</text>
+          </>
+        ))
+      }
+      <text class="s1-t-dbname" x="224" y="588">{d.database.name}</text>
+      {d.database.sub.map((s, i) => <text class="s1-t-db" x="224" y={612 + i * 18}>{s}</text>)}
+      <text class="s1-t-dblabel" x="496" y="588">{d.database.sourcesLabel}</text>
+      {
+        d.database.sources.map((source, i) => {
+          const [x, y, w] = CHIPS[i];
+          return (
+            <>
+              <rect class="s1-db-tag" x={x} y={y} width={w} height="23" />
+              <text class="s1-t-tag" x={x + w / 2} y={y + 16.5} text-anchor="middle">{source}</text>
+            </>
+          );
+        })
+      }
+      <rect class="s1-status" x="800" y="581" width="6" height="6"></rect>
+      <text class="s1-t-status" x="812" y="588">{d.database.status}</text>
+      <text class="s1-t-dblabel" x="800" y="624">{d.database.refresh}</text>
+      {DAYS.map((x) => <rect class="s1-day" x={x} y="636" width="16" height="16" />)}
+      <rect class="s1-day s1-day--today" data-s1-today x="920" y="636" width="16" height="16"></rect>
+    </g>
+    <text class="s1-t-group" x="224" y="76" data-s1-label="agents">{d.group}</text>
+    <g class="s1-ports">
+      <rect class="s1-port" data-s1-line="c1" data-s1-port x="157" y="142" width="5" height="5"></rect>
+      <rect class="s1-port" data-s1-line="c2" data-s1-port x="318" y="205" width="5" height="5"></rect>
+      <rect class="s1-port" data-s1-line="c3" data-s1-port x="429" y="302" width="5" height="5"></rect>
+      <rect class="s1-port" data-s1-line="c4" data-s1-port x="318" y="493" width="5" height="5"></rect>
+      <rect class="s1-port" data-s1-line="c5" data-s1-port x="590" y="493" width="5" height="5"></rect>
+      <rect class="s1-port" data-s1-line="c6" data-s1-port x="958" y="558" width="5" height="5"></rect>
+      <rect class="s1-port s1-port--accent" data-s1-line="c7" data-s1-port x="782" y="302" width="5" height="5"></rect>
+      <rect class="s1-port" data-s1-line="c8" data-s1-port x="701" y="142" width="5" height="5"></rect>
+    </g>
+    <g class="s1-pulse">
+      {
+        EDGES.map(([box, x, y, w, h, tone]) => (
+          <rect class:list={['s1-edge', tone && `s1-edge--${tone}`]} data-s1-edge={box} x={x} y={y} width={w} height={h} opacity="0" />
+        ))
+      }
+      {
+        MARKS.map(([box, x, y, tone]) => (
+          <rect class:list={['s1-mark', tone && `s1-mark--${tone}`]} data-s1-mark={box} x={x} y={y} width="2" height="39" opacity="0" />
+        ))
+      }
+      {
+        PULSE_CHIPS.map(([x, y, w], i) => (
+          <g data-s1-chip={String(i + 1)} opacity="0">
+            <rect class="s1-chip" x={x} y={y} width={w} height="27" />
+            <text class="s1-t-chip" x={x + 11.5} y={y + 18.5}>
+              {d.pulseChips[i].note && <tspan class="s1-t-chip--note">{`${d.pulseChips[i].note} `}</tspan>}
+              <tspan>{d.pulseChips[i].text}</tspan>
+            </text>
+          </g>
+        ))
+      }
+    </g>
+  </svg>
+
+  <div class="s1p" data-s1="phone" aria-hidden="true">
+    {/* the phone's pulse (ruling 11: "the pulse plays one round when ... they tap it"): its run and its head */}
+    <span class="s1p__trail" data-s1-beam></span>
+    <span class="s1p__dot" data-s1-dot></span>
+    <div class="s1p__row">
+      <div class="s1p__box" data-s1-node="requests">
+        <p class="s1p__name">{d.requests.name}</p>
+        <p class="s1p__sub">{line(d.requests.sub)}</p>
+      </div>
+      <div class="s1p__lane"></div>
+    </div>
+    <div class="s1p__row">
+      <div class="s1p__gap" style="--h: 40px">
+        <div class="s1p__part s1p__part--c1" data-s1-line="c1">
+          <span class="s1p__port" data-s1-port></span><span class="s1p__line" data-s1-path></span><svg class="s1p__head" data-s1-head width="9" height="6" viewBox="0 0 9 6"><path d="M0.5 0.5 L4.5 5.5 L8.5 0.5" fill="none" stroke="currentColor"></path></svg>
+        </div>
+      </div>
+      <div class="s1p__lane"></div>
+    </div>
+
+    <div class="s1p__row">
+      <div class="s1p__group" data-s1-group="agents">
+        <p class="s1p__group-label" data-s1-label="agents">{d.group}</p>
+        {
+          (
+            [
+              ['voice', d.voice],
+              ['chatbot', d.chatbot],
+              ['workers', d.workers],
+            ] as const
+          ).map(([id, box]) => (
+            <div class:list={['s1p__box', 's1p__box--small', id === 'voice' && 's1p__box--focal']} data-s1-node={id}>
+              <p class="s1p__name">{box.name}</p>
+              <p class="s1p__sub">{line(box.sub)}</p>
+            </div>
+          ))
+        }
+      </div>
+      <div class="s1p__lane s1p__lane--return-in" data-s1-line="c7">
+        <span class="s1p__spacer"></span>
+        <svg width="32" height="9" viewBox="0 0 32 9" data-s1-head>
+          <path d="M15.5 4.5 H1" fill="none" stroke="currentColor"></path>
+          <path d="M6 0.5 L1 4.5 L6 8.5" fill="none" stroke="currentColor"></path>
+          <path d="M15.5 4.5 V9" fill="none" stroke="currentColor"></path>
+        </svg>
+        <span class="s1p__return" data-s1-path></span>
+      </div>
+    </div>
+
+    <div class="s1p__row">
+      <div class="s1p__gap" style="--h: 40px">
+        <div class="s1p__part s1p__part--one" data-s1-line="c2">
+          <span class="s1p__port" data-s1-port></span><span class="s1p__line" data-s1-path></span>
+        </div>
+        <div class="s1p__part s1p__part--two" data-s1-line="c8">
+          <span class="s1p__port" data-s1-port></span><span class="s1p__line" data-s1-path></span><svg class="s1p__head" data-s1-head width="9" height="6" viewBox="0 0 9 6"><path d="M0.5 0.5 L4.5 5.5 L8.5 0.5" fill="none" stroke="currentColor"></path></svg>
+        </div>
+        <span class="s1p__label s1p__label--two" data-s1-label="c8">{d.lines.handsOver}</span>
+      </div>
+      <div class="s1p__lane s1p__lane--return" data-s1-line="c7"><span class="s1p__return" data-s1-path></span></div>
+    </div>
+
+    <div class="s1p__row">
+      <div class="s1p__indent">
+        <div class="s1p__pass" data-s1-line="c2"><span class="s1p__line" data-s1-path></span></div>
+        <div class="s1p__box" data-s1-node="team">
+          <p class="s1p__name">{d.team.name}</p>
+          <p class="s1p__sub">{line(d.team.sub)}</p>
+        </div>
+      </div>
+      <div class="s1p__lane s1p__lane--return" data-s1-line="c7"><span class="s1p__return" data-s1-path></span></div>
+    </div>
+
+    <div class="s1p__row">
+      <div class="s1p__gap" style="--h: 28px">
+        <div class="s1p__part s1p__part--one" data-s1-line="c2">
+          <span class="s1p__line" data-s1-path></span><svg class="s1p__head" data-s1-head width="9" height="6" viewBox="0 0 9 6"><path d="M0.5 0.5 L4.5 5.5 L8.5 0.5" fill="none" stroke="currentColor"></path></svg>
+        </div>
+      </div>
+      <div class="s1p__lane s1p__lane--return" data-s1-line="c7"><span class="s1p__return" data-s1-path></span></div>
+    </div>
+
+    <div class="s1p__row">
+      <div class="s1p__box s1p__box--list" data-s1-node="workflows">
+        <p class="s1p__name">{d.workflows.name}</p>
+        <p class="s1p__sub s1p__sub--head">{line(d.workflows.sub)}</p>
+        {d.workflows.rows.map((row) => <p class="s1p__item">{row}</p>)}
+      </div>
+      <div class="s1p__lane s1p__lane--return" data-s1-line="c7"><span class="s1p__return" data-s1-path></span></div>
+    </div>
+
+    <div class="s1p__row">
+      <div class="s1p__gap" style="--h: 36px">
+        <div class="s1p__part s1p__part--one" data-s1-line="c4">
+          <span class="s1p__port" data-s1-port></span><span class="s1p__line" data-s1-path></span>
+        </div>
+        <div class="s1p__part s1p__part--two" data-s1-line="c3">
+          <span class="s1p__port" data-s1-port></span><span class="s1p__line" data-s1-path></span><svg class="s1p__head" data-s1-head width="9" height="6" viewBox="0 0 9 6"><path d="M0.5 0.5 L4.5 5.5 L8.5 0.5" fill="none" stroke="currentColor"></path></svg>
+        </div>
+      </div>
+      <div class="s1p__lane s1p__lane--return" data-s1-line="c7"><span class="s1p__return" data-s1-path></span></div>
+    </div>
+
+    <div class="s1p__row">
+      <div class="s1p__indent">
+        <div class="s1p__pass" data-s1-line="c4"><span class="s1p__line" data-s1-path></span></div>
+        <div class="s1p__box s1p__box--list" data-s1-node="tools">
+          <p class="s1p__name">{d.tools.name}</p>
+          <p class="s1p__sub s1p__sub--head">{line(d.tools.sub)}</p>
+          {d.tools.rows.map((row) => <p class="s1p__item">{row}</p>)}
+        </div>
+      </div>
+      <div class="s1p__lane s1p__lane--return" data-s1-line="c7"><span class="s1p__return" data-s1-path></span></div>
+    </div>
+
+    <div class="s1p__row">
+      <div class="s1p__gap" style="--h: 32px">
+        <div class="s1p__part s1p__part--one" data-s1-line="c4">
+          <span class="s1p__line" data-s1-path></span><svg class="s1p__head" data-s1-head width="9" height="6" viewBox="0 0 9 6"><path d="M0.5 0.5 L4.5 5.5 L8.5 0.5" fill="none" stroke="currentColor"></path></svg>
+        </div>
+        <div class="s1p__part s1p__part--two" data-s1-line="c5">
+          <span class="s1p__port" data-s1-port></span><span class="s1p__line" data-s1-path></span><svg class="s1p__head" data-s1-head width="9" height="6" viewBox="0 0 9 6"><path d="M0.5 0.5 L4.5 5.5 L8.5 0.5" fill="none" stroke="currentColor"></path></svg>
+        </div>
+      </div>
+      <div class="s1p__lane s1p__lane--return" data-s1-line="c7"><span class="s1p__return" data-s1-path></span></div>
+    </div>
+
+    <div class="s1p__row">
+      <div class="s1p__db" data-s1-node="database">
+        <div class="s1p__db-cell s1p__db-cell--head">
+          <p class="s1p__db-name">{d.database.name}</p>
+          <p class="s1p__db-sub">{line(d.database.sub)}</p>
+        </div>
+        <div class="s1p__db-cell s1p__db-cell--sources">
+          <p class="s1p__db-sub">{d.database.sourcesLabel}</p>
+          <ul class="s1p__tags">{d.database.sources.map((s) => <li class="s1p__tag">{s}</li>)}</ul>
+        </div>
+        <div class="s1p__db-cell s1p__db-cell--status">
+          <p class="s1p__status"><span class="s1p__signal"></span>{d.database.status}</p>
+          <div class="s1p__refresh">
+            <p class="s1p__db-sub">{d.database.refresh}</p>
+            <div class="s1p__days">
+              {DAYS.slice(0, -1).map(() => <span class="s1p__day"></span>)}
+              <span class="s1p__day s1p__day--today" data-s1-today></span>
+            </div>
+          </div>
+        </div>
+        {
+          d.database.parts.map((p) => (
+            <div class="s1p__db-cell s1p__db-cell--part">
+              <p class="s1p__db-part">{p.title}</p>
+              <p class="s1p__db-sub">{p.text}</p>
+            </div>
+          ))
+        }
+      </div>
+      <div class="s1p__lane s1p__lane--return" data-s1-line="c7"><span class="s1p__return" data-s1-path></span></div>
+    </div>
+
+    <div class="s1p__row">
+      <div class="s1p__gap" style="--h: 44px">
+        <div class="s1p__part s1p__part--two" data-s1-line="c6">
+          <span class="s1p__port" data-s1-port></span><span class="s1p__line" data-s1-path></span><svg class="s1p__head" data-s1-head width="9" height="6" viewBox="0 0 9 6"><path d="M0.5 0.5 L4.5 5.5 L8.5 0.5" fill="none" stroke="currentColor"></path></svg>
+        </div>
+        <span class="s1p__label s1p__label--two s1p__label--feeds" data-s1-label="c6">{d.lines.feeds}</span>
+        <span class="s1p__label s1p__label--answers" data-s1-label="c7">{d.lines.answersFrom}</span>
+      </div>
+      <div class="s1p__lane s1p__lane--return" data-s1-line="c7"><span class="s1p__return" data-s1-path></span></div>
+    </div>
+
+    <div class="s1p__row">
+      <div class="s1p__box s1p__box--list s1p__box--dark" data-s1-node="ai-layer">
+        <p class="s1p__name">{d.aiLayer.name}</p>
+        <p class="s1p__sub s1p__sub--head">{line(d.aiLayer.sub)}</p>
+        {d.aiLayer.rows.map((row) => <p class="s1p__item">{row}</p>)}
+      </div>
+      <div class="s1p__lane s1p__lane--return-out" data-s1-line="c7">
+        <span class="s1p__return" data-s1-path></span>
+        <svg width="32" height="5" viewBox="0 0 32 5">
+          <path d="M15.5 0 V2.5 H1" fill="none" stroke="currentColor"></path>
+          <rect x="0" y="0.5" width="4" height="4" fill="currentColor" data-s1-port></rect>
+        </svg>
+        <span class="s1p__spacer"></span>
+      </div>
+    </div>
+  </div>
+</figure>
+
+<script>
+  import { mountSystemDrawing } from '../../motion/scenes/system-drawing';
+  for (const drawing of document.querySelectorAll('[data-s1="desk"]')) {
+    const figure = drawing.closest('figure');
+    if (figure) mountSystemDrawing(figure);
+  }
+</script>

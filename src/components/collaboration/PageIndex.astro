@@ -1,0 +1,31 @@
+---
+/**
+ * The page tabs (board 519-0; phone PJI-0): the eight sections as anchor links, an index for the row engine
+ * (src/scripts/rows.ts), which marks the link of the section being read with aria-current. From 1024 px a row of
+ * tabs, the current one in ink with a 2 px ink underline; below it a 2 x 4 grid of 44 px cells, the current one filled
+ * ink. The phone sheet carries the same grid (variant "sheet"). Named by the page's H1, so it adds no words.
+ */
+import type { CollaborationSectionId } from '../../content/collaboration';
+
+interface Props {
+  tabs: readonly { id: CollaborationSectionId; label: string }[];
+  labelledBy: string;
+  variant: 'page' | 'sheet';
+}
+
+const { tabs, labelledBy, variant } = Astro.props;
+---
+
+<nav class:list={['co-index', `co-index--${variant}`]} data-rows-index aria-labelledby={labelledBy}>
+  <ul class="co-index__list">
+    {
+      tabs.map((tab) => (
+        <li class="co-index__item" data-rows-entry>
+          <a class="co-index__link" href={`#${tab.id}`} data-label={tab.label}>
+            <span data-tab-label>{tab.label}</span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</nav>

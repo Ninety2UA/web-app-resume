@@ -1,254 +1,186 @@
-# Dominik Benger — Interactive Resume
+# Dominik Benger: dbenger.com
 
-An interactive web app replacing a static PDF resume with dynamic career timelines, 4 AI-powered features (Gemini 3 Flash Preview), and a full services page. Live at [dbenger.com](https://dbenger.com).
+Dominik Benger's personal site: what he works on now, his career, the projects he built, how to hire him, a Blog and a
+contact form, with three AI features. Live at [dbenger.com](https://dbenger.com).
 
-![Next.js](https://img.shields.io/badge/Next.js-15-black?logo=next.js)
-![TypeScript](https://img.shields.io/badge/TypeScript-5.7-blue?logo=typescript)
-![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-CDN-06B6D4?logo=tailwindcss)
+Built with Astro 7 on Vercel, React islands where state is needed, Tailwind 4, and tests in vitest and Playwright.
 
 ---
 
-## Table of Contents
+## Contents
 
-- [Demo](#demo)
-- [Features](#features)
-- [Tech Stack](#tech-stack)
-- [Architecture](#architecture)
-- [Repository Structure](#repository-structure)
-- [Prerequisites](#prerequisites)
-- [Setup](#setup)
-- [Run Locally](#run-locally)
-- [Build & Production](#build--production)
-- [Environment Variables](#environment-variables)
+- [Pages](#pages)
+- [AI features](#ai-features)
+- [Contact form](#contact-form)
+- [For AI agents](#for-ai-agents)
+- [Motion](#motion)
+- [Stack](#stack)
+- [Repository structure](#repository-structure)
+- [Run locally](#run-locally)
+- [Build and tests](#build-and-tests)
+- [Environment variables](#environment-variables)
 - [Deployment](#deployment)
-- [Design System](#design-system)
-- [Troubleshooting](#troubleshooting)
 - [License](#license)
 
 ---
 
-## Demo
+## Pages
 
-**Live:** [https://dbenger.com](https://dbenger.com)
+| Address | Page | Its words |
+|---|---|---|
+| `/` | Home: the hero workstation, what he does now, Ask, his work, his career, and Audit, Build and Operate | `src/content/home.ts` |
+| `/experience` | Experience: every role, filterable, each opening in place | `src/content/experience.ts` (generated, protected) |
+| `/projects` | Projects: the systems he built and runs | `src/content/projects.ts` |
+| `/collaboration` | Collaboration: Audit, Build and Operate, and every area of work | `src/content/collaboration.ts` |
+| `/blog`, `/blog/<slug>` | Blog: the index and the posts (no posts at launch) | `src/content/blog-topics.ts`; posts in `src/content/blog/` |
+| `/contact` | Contact: the ways to reach him, the message form with the drafter, the Agenda Builder, what to expect | `src/content/contact.ts` |
+| `/feed.xml` | the Blog's RSS feed (`/blog/rss.xml` redirects here) | built from the posts |
+| `/legal`, `/privacy`, `/cookies` | the legal notice, the privacy policy and the cookie policy (drafted, not yet checked by Dominik or a lawyer) | `src/content/legal.ts` |
 
----
+The header, phone menu, footer, the close at the end of each page and the "Ask your AI about me" toolbar take their
+words from `src/content/shell.ts`. The resume PDF stays at `/resume/Dominik_Benger_Resume.pdf`, and the old
+single-page links (`/#experience`, `/#projects`, `/#collaboration`, `/#contact`) land on their pages.
 
-## Features
-
-- **Single-page app** — Hash-based SPA with 6 views (#home, #experience, #projects, #collaboration, #contact, #ebook)
-- **Interactive career timeline** — Animated career path with company logos, hover effects, and staggered scroll animations
-- **Filterable experience cards** — Toggle by industry/role type with pill chips and `data-tags` filtering
-- **4 AI-powered features** — All proxied server-side through Gemini 3 Flash Preview:
-  - **Solution Matcher** — Generates a custom 3-step action plan for business challenges
-  - **Experience Q&A** — Conversational AI assistant answering questions about Dominik's background
-  - **Outreach Drafter** — Drafts tailored email/LinkedIn messages with proper structure
-  - **Agenda Builder** — Creates focused 30-minute discovery call agendas
-- **Projects page** — 6 portfolio entries with color-coded type badges (Claude Code Plugin, SaaS Product, Full-Stack App, Automation Pipeline) and CTA to projects.dbenger.com
-- **Collaboration page** — Service offerings, packages, and working style principles
-- **Ebook / case study** — Full article documenting how the site was built
-- **Contact section** — Formspree-powered form, Google Calendar booking, LinkedIn link
-- **Canvas particle animation** — Interactive hero background with skill word labels and mouse interaction
-- **Scroll animations** — CSS-based via IntersectionObserver + `data-animate` attributes
-- **Fully responsive** — Mobile-first design via Tailwind breakpoints; desktop nav has "How I Built This Web App" pill next to logo; mobile nav fits small Android screens with compact text/padding, shows Experience, Projects, Collab, Contact + PDF Resume with ebook pill in hero
-- **Static PDF download** — Latest resume (V4) available via nav button
-- **SEO optimized** — Open Graph image, meta tags, semantic HTML
+The Experience text is protected: `scripts/extract-experience.mjs` generates `src/content/experience.ts` from the
+frozen Experience section in `tests/fixtures/experience-source.html` and a named list of allowed changes
+(`tests/fixtures/experience-allowed-changes.json`), and a test fails on any other difference.
 
 ---
 
-## Tech Stack
+## AI features
+
+| Route | Feature | Answer |
+|---|---|---|
+| `POST /api/ai/experience-qa` | Ask, on Home: a question about his background | streamed text |
+| `POST /api/ai/outreach-drafter` | the drafter, in the Contact message field: notes in, a message out | streamed text |
+| `POST /api/ai/agenda-builder` | the Agenda Builder, on Contact: a goal in, a call agenda out | JSON items |
+
+All three run on Gemini 4 Hydrogen at medium thinking, set in one place (`src/lib/ai/model.ts`), with a 20 s budget
+per request, one retry, a per-visitor allowance shared across the three, and the profile in `src/lib/ai/knowledge.ts`
+in every prompt. Answers render as text, never as HTML.
+
+---
+
+## Contact form
+
+`POST /api/contact` sends one email to domi@dbenger.com through [Resend](https://resend.com/), with Reply-To set to
+the visitor. It refuses malformed or oversized fields, answers a filled honeypot as sent, allows three messages per
+visitor per hour, sends a retried message once (an idempotency key) and gives up after 10 s. Nothing is stored on the
+site's side.
+
+---
+
+## For AI agents
+
+- Every page has a Markdown copy (`/index.md`, `/experience.md`, ...), also served for `Accept: text/markdown`.
+- `/llms.txt` and `/llms-full.txt`, `robots.txt` with Content-Signal, the sitemap, and JSON-LD on every page.
+- `.well-known/`: an agent skill (`agent-skills/`), the MCP server card, `ai-catalog.json`, `ard.json`,
+  `api-catalog` and `poppy.json`.
+- `/api/mcp`: a read-only MCP server over Streamable HTTP that answers from the page copy and calls no model.
+- WebMCP tools in browsers that offer the API.
+
+`npm run build` writes these files from the built pages (`scripts/agent-files.mjs`), so they say what the pages say.
+
+---
+
+## Motion
+
+The hero films and the close are scenes ported from the design files: each draws a frame as a function of its own
+time, and one shared `requestAnimationFrame` clock drives them (`src/motion/`). A scene plays only while it is on
+screen and the tab is shown; with reduced motion the page shows the designed still frames. No motion library.
+
+---
+
+## Stack
 
 | Layer | Technology |
-|-------|-----------|
-| Framework | [Next.js 15](https://nextjs.org/) (App Router, Turbopack) |
-| Language | [TypeScript 5.7](https://www.typescriptlang.org/) |
-| Frontend | Self-contained HTML SPA (`public/site.html`) with vanilla JS |
-| Styling | [Tailwind CSS](https://tailwindcss.com/) via CDN |
-| Animations | CSS transitions + IntersectionObserver (no JS animation library) |
-| AI Features | [Gemini 3 Flash Preview](https://ai.google.dev/) via Google AI Studio REST API |
-| Sanitization | [DOMPurify](https://github.com/cure53/DOMPurify) via CDN |
-| Contact Form | [Formspree](https://formspree.io/) |
-| Booking | [Google Calendar](https://calendar.app.google/) |
-| Font | [Plus Jakarta Sans](https://fonts.google.com/specimen/Plus+Jakarta+Sans) via Google Fonts CDN |
-| Deployment | [Vercel](https://vercel.com/) |
+|---|---|
+| Framework | [Astro 7](https://astro.build/), every page prerendered |
+| Hosting | [Vercel](https://vercel.com/), through `@astrojs/vercel` (API routes as functions) |
+| Islands | React 19 (`@astrojs/react`): the Home Ask form and the Contact island |
+| Styling | Tailwind 4 (`@tailwindcss/vite`) over the D1 tokens in `src/styles/tokens.css` |
+| Fonts | Geist and Geist Mono, local variable files with metric-matched fallbacks |
+| AI | Gemini 4 Hydrogen through the Gemini REST API (plain `fetch`) |
+| Email | Resend (`resend`) |
+| Agents | `@modelcontextprotocol/sdk`, `@astrojs/sitemap`, `@astrojs/rss` |
+| Language | TypeScript, strict, checked with `astro check` |
+| Tests | vitest 5 with jsdom, built-output tests, Playwright (Chromium and WebKit) |
 
 ---
 
-## Architecture
-
-### How It Works
+## Repository structure
 
 ```
-Browser ──▶ GET / ──▶ Next.js route.ts ──▶ serves public/site.html (static)
-
-site.html (SPA):
-  ├── #home          — Hero + career timeline + AI Experience Q&A + AI Solution Matcher
-  ├── #experience    — Filterable experience cards with detailed sections
-  ├── #projects      — 6 portfolio entries with type badges + CTA to projects.dbenger.com
-  ├── #collaboration — Services, AI Outreach Drafter + AI Agenda Builder
-  ├── #contact       — Contact form, booking link, LinkedIn
-  └── #ebook         — Case study article
-```
-
-### Data Flow
-
-```
-public/site.html (all content inline) ──▶ Browser renders SPA
-                                              │
-                                         vanilla JS handles:
-                                         ├── hash routing
-                                         ├── scroll animations (IntersectionObserver)
-                                         ├── experience filtering (data-tags)
-                                         └── canvas particle animation
-
-User input ──▶ fetch('/api/ai/*') ──▶ Next.js API route ──▶ Gemini 3 Flash Preview ──▶ JSON response
-```
-
-### AI Feature Routes
-
-| Route | Input | Output | Temp | Thinking |
-|-------|-------|--------|------|----------|
-| `/api/ai/solution-matcher` | `{challenge}` | HTML (sanitized via DOMPurify) | 0.7 | 128 tokens |
-| `/api/ai/experience-qa` | `{question}` | Plain text | 0.6 | 128 tokens |
-| `/api/ai/outreach-drafter` | `{intent, type, tone}` | Plain text | 0.6 | 128 tokens |
-| `/api/ai/agenda-builder` | `{topic}` | HTML (sanitized via DOMPurify) | 0.6 | 128 tokens |
-
-All routes import a shared knowledge base (`src/app/api/ai/knowledge.ts`) containing Dominik's full professional profile, ensuring rich and specific AI responses.
-
----
-
-## Repository Structure
-
-```
+astro.config.mjs       Astro, the Vercel adapter, the CSP, the fonts, the sitemap
+vercel.json            framework, Markdown answers, headers, the feed redirect
+vitest.config.ts       tests through Astro's own Vite config
+public/                robots.txt, llms.txt, favicons, og-image.png, logos/, resume/, wallpapers/
+scripts/
+  agent-files.mjs      the agent files and the sitemap dates (run by the build)
+  check_site.py        the built-site check (run by the build)
+  extract-experience.mjs  the protected Experience text into src/content/experience.ts
 src/
-├── app/
-│   ├── route.ts                       # GET / — serves public/site.html (force-static)
-│   └── api/ai/                        # Server-side Gemini proxy routes
-│       ├── knowledge.ts               # Shared professional profile for all AI routes
-│       ├── solution-matcher/route.ts  # POST — 3-step action plan
-│       ├── experience-qa/route.ts     # POST — experience Q&A
-│       ├── outreach-drafter/route.ts  # POST — email/LinkedIn drafts
-│       └── agenda-builder/route.ts    # POST — call agenda generator
-
-public/
-├── site.html                          # Full site (SPA, CDN Tailwind, hash routing)
-├── icon.svg                           # Favicon (teal D logo with bar chart)
-├── og-image.png                       # Open Graph image (1200x630)
-├── resume/                            # PDF resume for download
-│   └── Dominik_Benger_Resume.pdf
-└── logos/                             # Company logo assets (PNGs)
-    ├── google.png, henkel.png, loreal.png, q-agency.png, ai.png, rit.png
-
-docs/
-├── index.html                         # Source design (single source of truth)
-├── Dominik_Benger_Resume_4Page.md     # Source resume content
-├── PRD.md                             # Product Requirements Document
-├── Spec.md                            # Technical specification
-├── Plan.md                            # Implementation plan
-├── STATUS.md                          # Project status tracker
-└── tasks.md                           # Task backlog
+  content/             each page's words (*.ts) and the Blog posts (blog/*.md)
+  content.config.ts    the Blog collection and its frontmatter schema
+  pages/               the pages, feed.xml.ts and api/ (ai/, contact.ts, mcp.ts)
+  layouts/Base.astro   the page shell: head, SEO, JSON-LD, header and footer
+  components/          shell/, home/, experience/, projects/, collaboration/, contact/, blog/
+  motion/              the shared clock, the scene runner and scenes/
+  scripts/             rows, hash landing, the "Ask your AI" toolbar, WebMCP
+  lib/                 ai/, seo.ts, structured-data.ts, mcp-tools.ts, rate-limit.ts
+  styles/              tokens.css, global.css
+tests/                 unit tests, island logic, built tests (*.built.test.ts) and fixtures/
+docs/                  STATUS.md, and the records of the old single-file site
 ```
 
 ---
 
-## Prerequisites
+## Run locally
 
-- **Node.js** >= 18
-- **npm** >= 9
-
----
-
-## Setup
+Requires Node 22.23.4 or newer, npm and python3.
 
 ```bash
 git clone https://github.com/Ninety2UA/web-app-resume.git
 cd web-app-resume
 npm install
-```
-
----
-
-## Run Locally
-
-```bash
 npm run dev
 ```
 
-Opens at [http://localhost:3000](http://localhost:3000) with Turbopack hot reload.
+No key is needed: without one, the AI and contact routes answer 503 ("unavailable") and the forms show their failure
+lines; every page works.
 
 ---
 
-## Build & Production
+## Build and tests
 
 ```bash
-npm run build    # Type-check + static generation
-npm run start    # Serve the production build locally
+npm run build    # astro build, then the agent files, then the built-site check
+npm run check    # astro check: types in .astro and .ts files
+npm test         # vitest run: unit tests and the built tests
 ```
 
-Build output:
-
-```
-Route (app)                    Size     First Load JS
-┌ ○ /                         ~101 kB  (static HTML response)
-├ ƒ /api/ai/agenda-builder     0 B     (dynamic)
-├ ƒ /api/ai/experience-qa      0 B     (dynamic)
-├ ƒ /api/ai/outreach-drafter   0 B     (dynamic)
-└ ƒ /api/ai/solution-matcher   0 B     (dynamic)
-```
+The build writes `.vercel/output/`; its static pages are in `.vercel/output/static/`. The built-site check fails the
+build on a broken internal link or fragment, a page without a title, description or canonical, or a stray `SKILL.md`.
+The built tests read the last build, so run `npm run build` before `npm test`. Browser tests load Playwright from this
+package or from the global npm root.
 
 ---
 
-## Environment Variables
+## Environment variables
 
-| Variable | Location | Description |
-|----------|----------|-------------|
-| `GEMINI_API_KEY` | `.env.local` (dev) / Vercel settings (prod) | Google AI Studio API key for Gemini 3 Flash Preview. Required for all 4 AI features. If missing, API routes return a graceful error. |
+| Variable | Used by | Where |
+|---|---|---|
+| `GEMINI_API_KEY` | the three AI routes | Vercel project environment; `.env.local` for local runs |
+| `RESEND_API_KEY` | `/api/contact` | Vercel project environment (Production and Preview); `.env.local` for local runs |
 
-Other configuration is inline in `public/site.html`:
-- **Formspree endpoint** — Form ID `mojnqgnq`
-- **Google Calendar booking** — `https://calendar.app.google/NFqGMfy3RVgLcJHPA`
-- **LinkedIn** — `https://www.linkedin.com/in/dombenger/`
+Both are server-only, read at request time. `.env.local` is gitignored. A real `RESEND_API_KEY` sends real mail.
 
 ---
 
 ## Deployment
 
-The project is configured for [Vercel](https://vercel.com/):
-
-1. Connect the GitHub repo to a Vercel project
-2. Vercel auto-detects Next.js — no custom build settings needed
-3. Add `GEMINI_API_KEY` in Vercel project settings → Environment Variables
-4. Add custom domain (e.g., `dbenger.com`) in Vercel → Domains
-5. Vercel handles SSL, CDN, and automatic deployments on push to `main`
-
-Manual deploy: `npx vercel --prod`
-
----
-
-## Design System
-
-| Token | Value |
-|-------|-------|
-| Font | Plus Jakarta Sans (weights 300–700, Google Fonts CDN) |
-| Background | White, zinc-50 (light sections), zinc-900/950 (dark hero/footer) |
-| Brand color | Teal — `#14b8a6` (brand-500) with full scale brand-50 to brand-950 |
-| Text | zinc-900 (primary), zinc-500 (secondary), white (on dark) |
-| Animations | CSS scroll-triggered via IntersectionObserver + `data-animate` |
-| Breakpoints | base → `sm` (640px) → `md` (768px) → `lg` (1024px) → `xl` (1280px) |
-| Border radius | Cards: `rounded-3xl`, Pills/buttons: `rounded-full` |
-
----
-
-## Troubleshooting
-
-| Issue | Cause | Fix |
-|-------|-------|-----|
-| `npm run build` fails alongside dev server | `.next/` cache corruption | Stop dev server, `rm -rf .next`, rebuild |
-| New PNG files not tracked by git | `.gitignore` has `*.png` | Add exception: `!path/to/file.png` |
-| AI features return empty/truncated text | Gemini thinking tokens consuming output budget | Ensure `thinkingConfig: { thinkingBudget: 128 }` and `maxOutputTokens: 1024` in route |
-| AI responses show `**bold**` as literal text | Gemini outputting markdown in plain text context | Add "Output PLAIN TEXT only" to system instruction |
-| Image paths broken in site.html | Relative paths used instead of absolute | Use `/logos/google.png` not `logos/google.png` |
-| Design changes not reflected | Edited `public/site.html` instead of `docs/index.html` | `docs/index.html` is the design source of truth — edit there first |
-| `force-static` route stale after HTML edit | `route.ts` reads file at build time | Rebuild with `npm run build` |
+Vercel builds the `main` branch of this repository (`vercel.json` sets the framework to Astro). The functions keep the
+keys above in the project's environment.
 
 ---
 

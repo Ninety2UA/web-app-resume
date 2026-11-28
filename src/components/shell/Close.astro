@@ -1,0 +1,134 @@
+---
+/**
+ * The close at the end of every page, "C2 on g2" (design inventory 1.4): "Tell me what you're" small, the page's
+ * words large, its buttons with the Agent pointer, and the icon strip, over the g2 staircase field. Contact's close
+ * has no buttons and no pointer: its icon cells move up into the buttons' place. The close never names a city.
+ *
+ * This is the resting still the motion starts from: the words typed, no caret, the pointer at rest left of the
+ * buttons, every button in its own colour, the field at rest. src/motion/scenes/close.ts plays the loop over it while
+ * the band is on screen (the caret is drawn for it, hidden in the still). Place it last in the page's main; it brings
+ * the space above it (184 px at 1440, 96 on the phone), in place of the page's own end space.
+ *
+ * Desktop (1024 px and up) is the 1440 x 672 picture (the 1408 x 640 band and its 16 px gutter), scaled as one to the
+ * width up to 1440 and centred beyond it. Below 1024 px it is the phone band, 358 x 486, inside a 16 px gutter.
+ */
+import { CLOSE, CONTACT_CELLS } from '../../content/shell';
+import type { LegalRoute, RoutePath } from '../../lib/seo';
+import { desktopField, phoneField, type Field } from './close-field';
+import ContactMark from './ContactMark.astro';
+
+interface Props {
+  /** Every page but the legal pages, which end without a close. */
+  route: Exclude<RoutePath, LegalRoute>;
+}
+
+const { route } = Astro.props;
+const { words, buttons } = CLOSE.pages[route];
+const fields: [string, Field][] = [
+  ['close__field close__field--desktop', desktopField()],
+  ['close__field close__field--phone', phoneField()],
+];
+---
+
+<section class:list={['close', buttons.length === 0 && 'close--icons-only']} data-close aria-labelledby="close-title">
+  <div class="close__fit">
+    <div class="close__stage">
+      <div class="close__band">
+        {
+          fields.map(([className, field]) => (
+            <svg
+              class={className}
+              viewBox={`0 0 ${field.width} ${field.height}`}
+              width={field.width}
+              height={field.height}
+              aria-hidden="true"
+              focusable="false"
+            >
+              <g class="close__outlines">
+                {field.outlines.map((c) => (
+                  <rect
+                    x={c.x + 0.5}
+                    y={c.y + 0.5}
+                    width={field.cell - 1}
+                    height={field.cell - 1}
+                    stroke-opacity={c.opacity}
+                  />
+                ))}
+              </g>
+              <g class="close__ink" data-close-ink>
+                {field.ink.map((c) => (
+                  <rect x={c.x} y={c.y} width={field.cell} height={field.cell} />
+                ))}
+                <rect class="close__emerald" x={field.emerald.x} y={field.emerald.y} width={field.cell} height={field.cell} />
+              </g>
+            </svg>
+          ))
+        }
+        <div class="close__content">
+          <h2 class="close__ask" id="close-title">
+            <span class="close__lead">{CLOSE.lead}</span>{' '}<span class="close__word" data-close-word
+              >{words}<span class="close__caret" data-close-caret aria-hidden="true"></span></span
+            >
+          </h2>
+          {
+            buttons.length > 0 && (
+              <div class="close__actions" data-close-actions>
+                {buttons.map((button, i) => (
+                  <a class:list={['close__button', i > 0 && 'close__button--ghost']} href={button.href}>
+                    {button.label}
+                  </a>
+                ))}
+                <span class="close__pointer" data-close-pointer aria-hidden="true">
+                  <svg viewBox="0 0 32 32" width="32" height="32" focusable="false">
+                    <path
+                      d="M5.17 5.18Q5 5 5 5.25L5 15.9Q5 16.4 5.5 16.46L8.6 16.86Q8.9 16.9 9.01 17.18L9.64 18.76Q9.95 19.55 10.76 19.29L10.84 19.26Q11.65 19 11.38 18.19L10.05 14.23Q9.95 13.95 10.25 13.91L12.8 13.57Q13.3 13.5 12.95 13.14Z"
+                      fill="#09090B"
+                      stroke="#FFFFFF"
+                      stroke-width="1.6"
+                      stroke-linejoin="round"
+                      paint-order="stroke"
+                    />
+                  </svg>
+                  <span class="close__tag">{CLOSE.agent}</span>
+                </span>
+              </div>
+            )
+          }
+          <div class="close__strip" role="group" aria-label={CLOSE.stripLabel}>
+            {
+              CONTACT_CELLS.map((cell) => (
+                <a class="close__cell" href={cell.href} aria-label={cell.label} data-tip={cell.tip}>
+                  <ContactMark mark={cell.mark} size={cell.mark === 'gmail' || cell.mark === 'github' ? 17 : 16} />
+                </a>
+              ))
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { mountClose } from '../../motion/scenes/close';
+  import { bindTipDismissal } from './tips';
+  bindTipDismissal();
+  for (const close of document.querySelectorAll<HTMLElement>('[data-close]')) {
+    mountClose(close);
+    /* A visitor's text spacing (WCAG 1.4.12) can make the typed word wider than the band, which clips it: then the word,
+       its caret with it, is drawn smaller to fit, centred. At the drawn spacing every word fits and nothing changes. The
+       word is watched, so spacing applied after the page loaded is caught too. */
+    const word = close.querySelector<HTMLElement>('[data-close-word]');
+    const band = close.querySelector<HTMLElement>('.close__band');
+    if (word && band) {
+      const fit = () => {
+        const room = band.clientWidth - 16;
+        const wide = word.offsetWidth;
+        word.style.scale = wide > room && room > 0 ? (room / wide).toFixed(4) : '';
+      };
+      fit();
+      new ResizeObserver(fit).observe(word);
+      new ResizeObserver(fit).observe(band);
+    }
+  }
+</script>

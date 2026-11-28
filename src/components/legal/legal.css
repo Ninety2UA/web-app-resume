@@ -1,0 +1,13 @@
+/* The legal pages: the Blog article's styles (blog.css) as they are, plus the two things a legal text has that a post
+   does not. In the components layer, as blog.css is. */
+@layer components {
+  /* the text opens on its first heading ("The short version"), so that heading takes no space above it */
+  .legal-body > h2:first-child {
+    margin-top: 0;
+  }
+  /* a fact's label ("Company:") in ink at the article's heading weight, not the browser's bold */
+  .legal-body strong {
+    color: var(--d1-ink);
+    font-weight: 500;
+  }
+}

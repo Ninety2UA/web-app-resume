@@ -1,0 +1,90 @@
+---
+/**
+ * Projects, the selection (P4, rows with drawings; rulings 60 to 83): the hero text beside the Projects computer; the
+ * filter; then the index, sticky beside the rows on the desktop and a bar with a bottom sheet on the phone; ten rows
+ * in four groups, each with its line drawing, which open on their text beside the full-size drawing and the live
+ * page; the shared close. Every visible string comes from src/content/projects.ts. The rows, the filter, the index and
+ * the sheet run on the shared row engine (src/scripts/rows.ts); /projects#<slug> opens a row and lands it under the
+ * top, resetting a filter that hides it.
+ */
+import { createHash } from 'node:crypto';
+import Base from '../layouts/Base.astro';
+import Close from '../components/shell/Close.astro';
+import Computer from '../components/shell/Computer.astro';
+import RowsSheet from '../components/shell/RowsSheet.astro';
+import Filters from '../components/projects/Filters.astro';
+import HeroScreen from '../components/projects/HeroScreen.astro';
+import ProjectIndex, { type IndexGroup } from '../components/projects/ProjectIndex.astro';
+import ProjectRow from '../components/projects/ProjectRow.astro';
+import { projects } from '../content/projects';
+import { ROWS_NOSCRIPT_CSS } from '../scripts/rows';
+import '../components/projects/projects.css';
+
+const { hero, groups, rows, allLabel, a11y } = projects;
+const grouped = groups.map((group) => ({ ...group, rows: rows.filter((row) => row.group === group.id) }));
+const indexGroups: IndexGroup[] = grouped.map((g) => ({ label: g.label, entries: g.rows.map((r) => ({ slug: r.slug, name: r.name })) }));
+// Agent Blueprint is drawn open on the board
+const OPEN = 'agent-blueprint';
+
+// the page's one inline style: shown only when script is off, so its hash joins the page policy
+Astro.csp?.insertStyleHash(`sha256-${createHash('sha256').update(ROWS_NOSCRIPT_CSS).digest('base64')}`);
+---
+
+<Base route="/projects" wallpaper>
+  <main class="pj">
+    <section class="pj-hero" aria-labelledby="projects-title">
+      <div class="pj-hero__text">
+        <h1 class="pj-hero__title" id="projects-title">{hero.title}</h1>
+        <div class="pj-hero__copy">
+          <p class="pj-hero__lead">{hero.lead}</p>
+          <p class="pj-hero__para">{hero.paragraph}</p>
+        </div>
+      </div>
+      <div class="pj-hero__computer">
+        <Computer route="/projects"><HeroScreen /></Computer>
+      </div>
+    </section>
+
+    <div class="pj-rows" data-rows>
+      <div class="pj-filters">
+        <Filters
+          legend={a11y.filterLegend}
+          allLabel={allLabel}
+          groups={groups}
+          rows={rows.map((r) => r.group)}
+          cellName={a11y.filterCell}
+          allCellName={a11y.filterAllCell}
+        />
+        <p class="sr-only" role="status" data-rows-status={a11y.filterResult}></p>
+      </div>
+      <div class="pj-columns">
+        <div class="pj-columns__index">
+          <ProjectIndex groups={indexGroups} labelledBy="projects-title" />
+        </div>
+        <div class="pj-list" data-rows-list>
+          {
+            grouped.map((group) => (
+              <div class="pj-group" data-rows-group>
+                <h2 class="pj-group__head">{group.label}</h2>
+                {group.rows.map((row) => (
+                  <ProjectRow row={row} open={row.slug === OPEN} newTab={a11y.linkCell} />
+                ))}
+              </div>
+            ))
+          }
+        </div>
+      </div>
+      <RowsSheet sheetId="projects-sheet" barLabelId="projects-bar-label" labelledBy="projects-title" closeLabel={a11y.indexSheetClose}>
+        <ProjectIndex groups={indexGroups} labelledBy="projects-title" class="pj-index--sheet" />
+      </RowsSheet>
+    </div>
+
+    <noscript><style is:inline set:html={ROWS_NOSCRIPT_CSS}></style></noscript>
+    <Close route="/projects" />
+  </main>
+</Base>
+
+<script>
+  import { initAllRows } from '../scripts/rows';
+  initAllRows();
+</script>

@@ -1,0 +1,133 @@
+/* Tailwind reads class names from src/ only; the old single-page site in public/ and docs/ is not a source. */
+@import "tailwindcss" source("..");
+@import "./tokens.css";
+
+/* Metric-matched fallback faces. Geist loads with font-display: optional (astro.config.mjs): a page whose Geist has
+   not arrived in its first moments is laid out, and stays, in these Arial faces, and Geist serves every later page.
+   Each carries Geist's width for its weight band (letters and punctuation), its
+   digits and its space, and Geist's ascent and descent (1005 and 295 at 1000 units per em, no line gap) divided by
+   its size-adjust, so nothing moves when Geist replaces them. Widths were measured in Chrome with kerning, word by
+   word over the site's copy deck, at weights 400, 450, 500, 600 and 700 against Arial (Arial Bold from 550 up); set
+   in these faces the same text comes out within 0.1% of Geist's width. Geist Mono advances 0.6 em everywhere and
+   Menlo 0.602 em; Courier New (0.600 em) is 0.3% narrower behind it. */
+@font-face{font-family:"Geist Fallback";src:local("Arial"),local("ArialMT"),local("Liberation Sans"),local("Helvetica");font-weight:400 424;unicode-range:U+0-1F,U+21-2F,U+3A-10FFFF;size-adjust:103.7%;ascent-override:96.91%;descent-override:28.45%;line-gap-override:0%}
+@font-face{font-family:"Geist Fallback";src:local("Arial"),local("ArialMT"),local("Liberation Sans"),local("Helvetica");font-weight:400 424;unicode-range:U+30-39;size-adjust:103.72%;ascent-override:96.9%;descent-override:28.44%;line-gap-override:0%}
+@font-face{font-family:"Geist Fallback";src:local("Arial"),local("ArialMT"),local("Liberation Sans"),local("Helvetica");font-weight:400 424;unicode-range:U+20;size-adjust:89.98%;ascent-override:111.69%;descent-override:32.79%;line-gap-override:0%}
+@font-face{font-family:"Geist Fallback";src:local("Arial"),local("ArialMT"),local("Liberation Sans"),local("Helvetica");font-weight:425 474;unicode-range:U+0-1F,U+21-2F,U+3A-10FFFF;size-adjust:105.1%;ascent-override:95.62%;descent-override:28.07%;line-gap-override:0%}
+@font-face{font-family:"Geist Fallback";src:local("Arial"),local("ArialMT"),local("Liberation Sans"),local("Helvetica");font-weight:425 474;unicode-range:U+30-39;size-adjust:104.94%;ascent-override:95.77%;descent-override:28.11%;line-gap-override:0%}
+@font-face{font-family:"Geist Fallback";src:local("Arial"),local("ArialMT"),local("Liberation Sans"),local("Helvetica");font-weight:425 474;unicode-range:U+20;size-adjust:88.69%;ascent-override:113.32%;descent-override:33.26%;line-gap-override:0%}
+@font-face{font-family:"Geist Fallback";src:local("Arial"),local("ArialMT"),local("Liberation Sans"),local("Helvetica");font-weight:475 549;unicode-range:U+0-1F,U+21-2F,U+3A-10FFFF;size-adjust:106.5%;ascent-override:94.37%;descent-override:27.7%;line-gap-override:0%}
+@font-face{font-family:"Geist Fallback";src:local("Arial"),local("ArialMT"),local("Liberation Sans"),local("Helvetica");font-weight:475 549;unicode-range:U+30-39;size-adjust:106.15%;ascent-override:94.68%;descent-override:27.79%;line-gap-override:0%}
+@font-face{font-family:"Geist Fallback";src:local("Arial"),local("ArialMT"),local("Liberation Sans"),local("Helvetica");font-weight:475 549;unicode-range:U+20;size-adjust:87.39%;ascent-override:115%;descent-override:33.76%;line-gap-override:0%}
+@font-face{font-family:"Geist Fallback";src:local("Arial Bold"),local("Arial-BoldMT"),local("Liberation Sans Bold"),local("Helvetica Bold");font-weight:550 649;unicode-range:U+0-1F,U+21-2F,U+3A-10FFFF;size-adjust:101.11%;ascent-override:99.4%;descent-override:29.18%;line-gap-override:0%}
+@font-face{font-family:"Geist Fallback";src:local("Arial Bold"),local("Arial-BoldMT"),local("Liberation Sans Bold"),local("Helvetica Bold");font-weight:550 649;unicode-range:U+30-39;size-adjust:108.46%;ascent-override:92.66%;descent-override:27.2%;line-gap-override:0%}
+@font-face{font-family:"Geist Fallback";src:local("Arial Bold"),local("Arial-BoldMT"),local("Liberation Sans Bold"),local("Helvetica Bold");font-weight:550 649;unicode-range:U+20;size-adjust:84.8%;ascent-override:118.51%;descent-override:34.79%;line-gap-override:0%}
+@font-face{font-family:"Geist Fallback";src:local("Arial Bold"),local("Arial-BoldMT"),local("Liberation Sans Bold"),local("Helvetica Bold");font-weight:650 700;unicode-range:U+0-1F,U+21-2F,U+3A-10FFFF;size-adjust:103.7%;ascent-override:96.91%;descent-override:28.45%;line-gap-override:0%}
+@font-face{font-family:"Geist Fallback";src:local("Arial Bold"),local("Arial-BoldMT"),local("Liberation Sans Bold"),local("Helvetica Bold");font-weight:650 700;unicode-range:U+30-39;size-adjust:110.89%;ascent-override:90.63%;descent-override:26.6%;line-gap-override:0%}
+@font-face{font-family:"Geist Fallback";src:local("Arial Bold"),local("Arial-BoldMT"),local("Liberation Sans Bold"),local("Helvetica Bold");font-weight:650 700;unicode-range:U+20;size-adjust:82.21%;ascent-override:122.25%;descent-override:35.88%;line-gap-override:0%}
+@font-face{font-family:"Geist Mono Fallback";src:local("Menlo Regular"),local("Menlo-Regular"),local("Courier New"),local("DejaVu Sans Mono"),local("Liberation Mono");font-weight:100 900;size-adjust:99.66%;ascent-override:100.84%;descent-override:29.6%;line-gap-override:0%}
+
+/* Tailwind's theme holds the D1 system and nothing else: no default palette, radius or shadow, so a utility outside
+   the design does not exist. One breakpoint, lg at 1024 px; plain CSS uses @media (min-width: 64rem). */
+@theme inline {
+  --color-*: initial;
+  --color-ground: var(--d1-ground);
+  --color-ink: var(--d1-ink);
+  --color-button: var(--d1-button);
+  --color-muted: var(--d1-muted);
+  --color-hair: var(--d1-hair);
+  --color-hair-strong: var(--d1-hair-strong);
+  --color-band: var(--d1-band);
+  --color-band-grey: var(--d1-band-grey);
+  --color-accent: var(--d1-accent);
+  --color-accent-hover: var(--d1-accent-hover);
+  --color-accent-tint: var(--d1-accent-tint);
+  --color-accent-ink: var(--d1-accent-ink);
+  --color-signal: var(--d1-signal);
+  --color-tag: var(--d1-tag);
+  --color-tag-ink: var(--d1-tag-ink);
+  --color-terminal: var(--d1-terminal);
+  --color-terminal-ink: var(--d1-terminal-ink);
+  --color-terminal-muted: var(--d1-terminal-muted);
+  --color-terminal-accent: var(--d1-terminal-accent);
+  --color-terminal-hair: var(--d1-terminal-hair);
+
+  --font-*: initial;
+  --font-sans: var(--d1-font-sans);
+  --font-mono: var(--d1-font-mono);
+
+  --text-*: initial;
+  --text-label: var(--d1-text-label);
+  --text-body: var(--d1-text-body);
+  --text-body--line-height: var(--d1-text-body-leading);
+  --text-h3: var(--d1-text-h3);
+  --text-h2: var(--d1-text-h2);
+  --text-h2--line-height: var(--d1-text-h2-leading);
+  --text-h2--letter-spacing: var(--d1-text-h2-tracking);
+  --text-hero: var(--d1-text-hero);
+  --text-hero--line-height: var(--d1-text-hero-leading);
+  --text-hero--letter-spacing: var(--d1-text-hero-tracking);
+  --text-hero-phone: var(--d1-text-hero-phone);
+  --text-hero-phone--line-height: var(--d1-text-hero-phone-leading);
+  --text-close: var(--d1-text-close);
+  --text-nav: var(--d1-text-nav);
+  --text-nav--line-height: var(--d1-text-nav-leading);
+
+  --font-weight-*: initial;
+  --font-weight-normal: 400;
+  --font-weight-nav: var(--d1-weight-nav);
+  --font-weight-medium: 500;
+
+  --radius-*: initial;
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+
+  --breakpoint-*: initial;
+  --breakpoint-lg: 64rem;
+
+  --container-page: var(--d1-container);
+  --spacing-nav: var(--d1-nav-height);
+  --spacing-gutter: var(--d1-gutter-phone);
+}
+
+@layer base {
+  html {
+    background: var(--d1-ground);
+    color: var(--d1-ink);
+    font-family: var(--d1-font-sans);
+    font-size: 100%;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    /* the boards render type with grayscale smoothing; without it white-on-ink labels read heavier than drawn */
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    /* an anchor or an opened row lands under the sticky header, not behind it */
+    scroll-padding-top: var(--d1-nav-height-phone);
+  }
+  @media (min-width: 64rem) {
+    html {
+      scroll-padding-top: var(--d1-nav-height);
+    }
+  }
+  body {
+    font-size: var(--d1-text-body);
+    line-height: var(--d1-text-body-leading);
+  }
+  code,
+  kbd,
+  samp,
+  pre {
+    font-family: var(--d1-font-mono);
+  }
+  a {
+    color: var(--d1-accent);
+  }
+  a:hover {
+    color: var(--d1-accent-hover);
+  }
+  :focus-visible {
+    outline: 2px solid var(--d1-accent);
+    outline-offset: 2px;
+  }
+}

@@ -1,0 +1,94 @@
+---
+/**
+ * "What I do now" (design inventory 2.1, section 4): the heading and the paragraph, then six cells, each a line
+ * drawing, a title and a line. A 3 x 2 grid from 1024 px; on the phone six rows with the drawing in a 72 px slot.
+ */
+import { home } from '../../content/home';
+
+const { now } = home;
+const LINE = '#3F3F46';
+const WHITE = '#FFFFFF';
+---
+
+<section class="home-section home-now" aria-labelledby="now-title">
+  <div class="home-now__head">
+    <h2 class="home-h2" id="now-title">{now.heading}</h2>
+    <p class="home-now__paragraph">{now.paragraph}</p>
+  </div>
+  <ul class="home-now__cells">
+    {
+      now.cells.map((cell, i) => (
+        <li class="home-now__cell">
+          <svg class="home-now__drawing" viewBox="0 0 64 40" width="96" height="60" aria-hidden="true">
+            {i === 0 && (
+              <Fragment>
+                <path d="M2 30H62" fill="none" stroke={LINE} stroke-width="1.2" />
+                <rect x="6" y="27" width="6" height="6" fill={LINE} stroke={LINE} stroke-width="1.2" />
+                <rect x="24" y="27" width="6" height="6" fill={WHITE} stroke={LINE} stroke-width="1.2" />
+                <rect x="42" y="27" width="6" height="6" fill={WHITE} stroke={LINE} stroke-width="1.2" />
+                <path d="M9 27V12H27V27M27 12H45V27" fill="none" stroke={LINE} stroke-width="1.2" stroke-dasharray="2 2" />
+                <path d="M58 26L62 30L58 34" fill="none" stroke={LINE} stroke-width="1.2" />
+              </Fragment>
+            )}
+            {i === 1 && (
+              <Fragment>
+                {/* Ruling 112c: no landmark and no pin. A globe whose latitude lines run on, dashed, to two teams;
+                    the one filled cell is a team, as the first node is filled in "8 years at Google". */}
+                <circle cx="32" cy="20" r="17" fill={WHITE} stroke={LINE} stroke-width="1.2" />
+                <ellipse cx="32" cy="20" rx="7" ry="17" fill="none" stroke={LINE} stroke-width="1.2" />
+                <path d="M15 20H49M17.6 11H46.4M17.6 29H46.4" fill="none" stroke={LINE} stroke-width="1.2" />
+                <path d="M8 11H17.6M46.4 29H56" fill="none" stroke={LINE} stroke-width="1.2" stroke-dasharray="2 2" />
+                <rect x="2" y="8" width="6" height="6" fill={LINE} stroke={LINE} stroke-width="1.2" />
+                <rect x="56" y="26" width="6" height="6" fill={WHITE} stroke={LINE} stroke-width="1.2" />
+              </Fragment>
+            )}
+            {i === 2 && (
+              <Fragment>
+                <rect x="2" y="12" width="26" height="20" fill={WHITE} stroke={LINE} stroke-width="1.2" />
+                <rect x="10" y="7" width="26" height="20" fill={WHITE} stroke={LINE} stroke-width="1.2" />
+                <rect x="18" y="2" width="26" height="20" fill={WHITE} stroke={LINE} stroke-width="1.2" />
+                <path d="M18 7H44" fill="none" stroke={LINE} stroke-width="1.2" />
+                <path d="M50 30L54 34L62 24" fill="none" stroke={LINE} stroke-width="1.2" />
+              </Fragment>
+            )}
+            {i === 3 && (
+              <Fragment>
+                <rect x="2" y="14" width="14" height="12" fill={LINE} stroke={LINE} stroke-width="1.2" />
+                <path d="M16 20H26M26 6V34M26 6H34M26 20H34M26 34H34" fill="none" stroke={LINE} stroke-width="1.2" />
+                <rect x="34" y="1" width="12" height="10" fill={WHITE} stroke={LINE} stroke-width="1.2" />
+                <rect x="34" y="15" width="12" height="10" fill={WHITE} stroke={LINE} stroke-width="1.2" />
+                <rect x="34" y="29" width="12" height="10" fill={WHITE} stroke={LINE} stroke-width="1.2" />
+                <path d="M46 20H54" fill="none" stroke={LINE} stroke-width="1.2" stroke-dasharray="2 2" />
+                <path d="M56 16L62 20L56 24" fill="none" stroke={LINE} stroke-width="1.2" />
+              </Fragment>
+            )}
+            {i === 4 && (
+              <Fragment>
+                <ellipse cx="14" cy="6" rx="12" ry="4" fill={WHITE} stroke={LINE} stroke-width="1.2" />
+                <path d="M2 6V32C2 34.2 7.4 36 14 36S26 34.2 26 32V6" fill="none" stroke={LINE} stroke-width="1.2" />
+                <path d="M2 15C2 17.2 7.4 19 14 19S26 17.2 26 15M2 24C2 26.2 7.4 28 14 28S26 26.2 26 24" fill="none" stroke={LINE} stroke-width="1.2" />
+                <path d="M26 20H36" fill="none" stroke={LINE} stroke-width="1.2" stroke-dasharray="2 2" />
+                <rect x="36" y="6" width="26" height="28" fill={WHITE} stroke={LINE} stroke-width="1.2" />
+                <path d="M41 28V22M47 28V16M53 28V19M58 28V12" fill="none" stroke={LINE} stroke-width="1.2" />
+              </Fragment>
+            )}
+            {i === 5 && (
+              <Fragment>
+                <rect x="2" y="14" width="12" height="12" fill={WHITE} stroke={LINE} stroke-width="1.2" />
+                <rect x="26" y="14" width="12" height="12" fill={LINE} stroke={LINE} stroke-width="1.2" />
+                <rect x="50" y="14" width="12" height="12" fill={WHITE} stroke={LINE} stroke-width="1.2" />
+                <path d="M14 20H26M38 20H50" fill="none" stroke={LINE} stroke-width="1.2" />
+                <path d="M56 14V6H8V14" fill="none" stroke={LINE} stroke-width="1.2" stroke-dasharray="2 2" />
+                <path d="M5 11L8 14L11 11" fill="none" stroke={LINE} stroke-width="1.2" />
+              </Fragment>
+            )}
+          </svg>
+          <div class="home-now__words">
+            <h3 class="home-now__title">{cell.title}</h3>
+            <p class="home-now__text">{cell.text}</p>
+          </div>
+        </li>
+      ))
+    }
+  </ul>
+</section>

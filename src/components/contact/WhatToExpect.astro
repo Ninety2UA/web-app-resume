@@ -1,0 +1,32 @@
+---
+/**
+ * The last row on Contact, "What to Expect": the three steps after a first message, on the board's lanes (number,
+ * title, description; on the phone the description goes under the title). Static.
+ */
+import ContactMark from '../shell/ContactMark.astro';
+import { contact } from '../../content/contact';
+
+const { expect: steps } = contact;
+---
+
+<section id="what-to-expect" class="contact-row" aria-labelledby="what-to-expect-title" data-contact-row="call">
+  <div class="contact-row__head">
+    <h2 id="what-to-expect-title">{steps.heading}</h2>
+    <span class="contact-row__mark"><ContactMark mark="calendar" size={16} /></span>
+  </div>
+  <ol class="expect">
+    {
+      steps.steps.map((step) => (
+        <li class="expect__step">
+          <span class="expect__number" aria-hidden="true">
+            {step.number}
+          </span>
+          <span class="expect__words">
+            <span class="expect__title">{step.title}</span>
+            <span class="expect__text">{step.text}</span>
+          </span>
+        </li>
+      ))
+    }
+  </ol>
+</section>

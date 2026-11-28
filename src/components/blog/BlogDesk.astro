@@ -1,0 +1,237 @@
+---
+/**
+ * The Blog hero computer's desktop, its designed still frame (Blog boards 1 and 4): "RSS feed" and the seven topics
+ * as numbered files, file 01 selected and open as a draft in a window, the Agent pointer on "RSS feed", and the dock
+ * on the desktop board. Drawn inside <Computer route="/blog">, which hides the screen from assistive technology: the
+ * page's own contents are the readable version of this picture.
+ *
+ * Two compositions share the markup's names: from 1024 px the 702 x 446 screen (icons in two columns of 160 beside
+ * the window, the dock under it); below, the phone's full-width screen (icons in a four-column grid over the window,
+ * no dock). The blog-hero scene plays it (src/motion/scenes/blog-hero.ts, a 12.5 s loop that passes through this
+ * still at 5.40 s): the Agent opens 01 and waits on "RSS feed" while the caret writes on, then closes the draft. It
+ * drives the stable hooks: data-desk-icon on each icon ("rss", "01" to "07"), data-desk-selected on the selected one,
+ * data-desk-window, data-desk-lines, data-desk-caret, data-desk-pointer and data-desk-dock, and data-desk-line
+ * ("<paragraph>-<line>") on each line the caret writes. The lines it writes after the drawn ones are laid out from
+ * the start, empty: on the desktop the third paragraph's third line and a fourth paragraph; on the phone the second
+ * paragraph's third line, which also keeps its room closed until it is written (blog.css).
+ */
+import { blog } from '../../content/blog-topics';
+import PointerArrow from '../shell/PointerArrow.astro';
+
+const { computer, topics } = blog;
+const open = topics.find((topic) => topic.slug === computer.openFile)!;
+const left = topics.slice(0, 3);
+const right = topics.slice(3);
+// The draft's grey text lines as the boards draw them, in % of the column: each paragraph's lines, then the line the
+// caret ends
+const DESKTOP_LINES = [[100, 94, 97, 58], [96, 100, 72], [91]];
+const PHONE_LINES = [[100, 64], [92]];
+const CARET_LINE = { desktop: 44, phone: 40 };
+/** The hook of a line the caret writes: the last paragraph's lines (the earlier ones are only ever drawn whole). */
+const hook = (lines: number[][], p: number, l: number) => (p === lines.length - 1 ? `${p}-${l}` : undefined);
+---
+
+<div class="blog-desk" data-blog-desk>
+  {/* desktop: the 702 x 446 screen */}
+  <div class="blog-desk__desktop">
+    <div class="blog-desk__column blog-desk__column--left">
+      <div class="blog-desk__icon" data-desk-icon="rss">
+        <span class="blog-desk__tile">
+          <svg viewBox="0 0 24 24" width="24" height="24" focusable="false">
+            <path d="M4 11.5A8.5 8.5 0 0 1 12.5 20M4 4.5A15.5 15.5 0 0 1 19.5 20" fill="none" stroke="currentColor" stroke-width="1.5"></path>
+            <rect x="3.5" y="16.5" width="3.5" height="3.5" fill="currentColor"></rect>
+          </svg>
+        </span>
+        <span class="blog-desk__label blog-desk__label--wide">{computer.feed}</span>
+      </div>
+      {
+        left.map((topic) => (
+          <div
+            class="blog-desk__icon"
+            data-desk-icon={topic.number}
+            data-desk-selected={topic.slug === open.slug ? '' : undefined}
+          >
+            <span class="blog-desk__tile blog-desk__tile--file">
+              <svg viewBox="0 0 24 28" width="24" height="28" focusable="false">
+                <path d="M4.5 1.5H15L19.5 6V26.5H4.5Z" fill="#fff" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"></path>
+                <path d="M15 1.5V6H19.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"></path>
+              </svg>
+              <span class="blog-desk__number">{topic.number}</span>
+            </span>
+            <span class="blog-desk__label">{topic.name}</span>
+          </div>
+        ))
+      }
+    </div>
+    <div class="blog-desk__column blog-desk__column--right">
+      {
+        right.map((topic, i) => (
+          <div class="blog-desk__icon" data-desk-icon={topic.number}>
+            <span class="blog-desk__tile blog-desk__tile--file">
+              <svg viewBox="0 0 24 28" width="24" height="28" focusable="false">
+                <path d="M4.5 1.5H15L19.5 6V26.5H4.5Z" fill="#fff" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"></path>
+                <path d="M15 1.5V6H19.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"></path>
+              </svg>
+              <span class="blog-desk__number">{topic.number}</span>
+            </span>
+            <span class:list={['blog-desk__label', i % 2 === 0 && 'blog-desk__label--wide']}>{topic.name}</span>
+          </div>
+        ))
+      }
+    </div>
+    <div class="blog-desk__window" data-desk-window>
+      <div class="blog-desk__window-bar">
+        <span>{open.name}</span>
+        <svg viewBox="0 0 60 12" width="60" height="12" focusable="false">
+          <path d="M2 6H11" fill="none" stroke="currentColor" stroke-width="1.2"></path>
+          <rect x="25.5" y="1.5" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1.2"></rect>
+          <path d="M49 1.5L58 10.5M58 1.5L49 10.5" fill="none" stroke="currentColor" stroke-width="1.2"></path>
+        </svg>
+      </div>
+      <div class="blog-desk__draft">
+        <span class="blog-desk__draft-number">{open.number}</span>
+        <span class="blog-desk__draft-title">{open.name}</span>
+        <span class="blog-desk__lines" data-desk-lines>
+          {
+            DESKTOP_LINES.map((paragraph, p) => (
+              <span class="blog-desk__paragraph">
+                {paragraph.map((width, l) => (
+                  <span class="blog-desk__line" style={`inline-size: ${width}%`} data-desk-line={hook(DESKTOP_LINES, p, l)} />
+                ))}
+                {p === DESKTOP_LINES.length - 1 && (
+                  <>
+                    <span class="blog-desk__last">
+                      <span class="blog-desk__line" style={`inline-size: ${CARET_LINE.desktop}%`} data-desk-line={`${p}-${paragraph.length}`} />
+                      <span class="blog-desk__caret" style={`inset-inline-start: calc(${CARET_LINE.desktop}% + 3px)`} data-desk-caret />
+                    </span>
+                    <span class="blog-desk__line" style="inline-size: 0%" data-desk-line={`${p}-${paragraph.length + 1}`} />
+                  </>
+                )}
+              </span>
+            ))
+          }
+          <span class="blog-desk__paragraph">
+            <span class="blog-desk__line" style="inline-size: 0%" data-desk-line={`${DESKTOP_LINES.length}-0`} />
+          </span>
+        </span>
+      </div>
+    </div>
+    <div class="blog-desk__dock" data-desk-dock>
+      <span class="blog-desk__app blog-desk__app--terminal">
+        <svg viewBox="0 0 22 16" width="22" height="16" focusable="false">
+          <path d="M2 2L8 8L2 14" fill="none" stroke="#fff" stroke-width="1.8"></path>
+          <path d="M11 14H20" fill="none" stroke="#fff" stroke-width="1.8"></path>
+        </svg>
+      </span>
+      <span class="blog-desk__app">
+        <svg viewBox="0 0 28 22" width="28" height="22" focusable="false">
+          <path d="M2 4.5V19.5H26V7H13L10.5 3H2Z" fill="#E4E4E7" stroke="#52525C" stroke-width="1.4" stroke-linejoin="round"></path>
+          <path d="M2 9H26" fill="none" stroke="#52525C" stroke-width="1.4" stroke-linejoin="round"></path>
+        </svg>
+      </span>
+      <span class="blog-desk__app">
+        <svg viewBox="0 0 22 26" width="22" height="26" focusable="false">
+          <path d="M3 1.5H14L19.5 7V24.5H3Z" fill="#fff" stroke="#52525C" stroke-width="1.4" stroke-linejoin="round"></path>
+          <path d="M14 1.5V7H19.5" fill="none" stroke="#52525C" stroke-width="1.4" stroke-linejoin="round"></path>
+          <path d="M6.5 12H16M6.5 16H16M6.5 20H12" fill="none" stroke="#52525C" stroke-width="1.4" stroke-linejoin="round"></path>
+        </svg>
+      </span>
+    </div>
+    <span class="blog-desk__pointer" data-desk-pointer>
+      <PointerArrow focusable="false" />
+      <span class="blog-desk__tag">{computer.pointer}</span>
+    </span>
+  </div>
+
+  {/* phone: the full-width screen */}
+  <div class="blog-desk__phone">
+    <div class="blog-desk__grid">
+      <div class="blog-desk__row">
+        <div class="blog-desk__cell" data-desk-icon="rss">
+          <span class="blog-desk__tile">
+            <svg viewBox="0 0 24 24" width="24" height="24" focusable="false">
+              <path d="M4 11.5A8.5 8.5 0 0 1 12.5 20M4 4.5A15.5 15.5 0 0 1 19.5 20" fill="none" stroke="currentColor" stroke-width="1.5"></path>
+              <rect x="3.5" y="16.5" width="3.5" height="3.5" fill="currentColor"></rect>
+            </svg>
+          </span>
+          <span class="blog-desk__label blog-desk__label--phone">{computer.feed}</span>
+        </div>
+        {
+          topics.slice(0, 3).map((topic) => (
+            <div class="blog-desk__cell" data-desk-icon={topic.number} data-desk-selected={topic.slug === open.slug ? '' : undefined}>
+              <span class="blog-desk__tile blog-desk__tile--file">
+                <svg viewBox="0 0 24 28" width="24" height="28" focusable="false">
+                  <path d="M4.5 1.5H15L19.5 6V26.5H4.5Z" fill="#fff" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"></path>
+                  <path d="M15 1.5V6H19.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"></path>
+                </svg>
+                <span class="blog-desk__number">{topic.number}</span>
+              </span>
+            </div>
+          ))
+        }
+      </div>
+      <div class="blog-desk__row">
+        {
+          topics.slice(3).map((topic) => (
+            <div class="blog-desk__cell" data-desk-icon={topic.number}>
+              <span class="blog-desk__tile blog-desk__tile--file">
+                <svg viewBox="0 0 24 28" width="24" height="28" focusable="false">
+                  <path d="M4.5 1.5H15L19.5 6V26.5H4.5Z" fill="#fff" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"></path>
+                  <path d="M15 1.5V6H19.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"></path>
+                </svg>
+                <span class="blog-desk__number">{topic.number}</span>
+              </span>
+            </div>
+          ))
+        }
+      </div>
+      <span class="blog-desk__pointer" data-desk-pointer>
+        <PointerArrow focusable="false" />
+        <span class="blog-desk__tag">{computer.pointer}</span>
+      </span>
+    </div>
+    <div class="blog-desk__window" data-desk-window>
+      <div class="blog-desk__window-bar">
+        <span>{open.name}</span>
+        <svg viewBox="0 0 60 12" width="60" height="12" focusable="false">
+          <path d="M2 6H11" fill="none" stroke="currentColor" stroke-width="1.2"></path>
+          <rect x="25.5" y="1.5" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1.2"></rect>
+          <path d="M49 1.5L58 10.5M58 1.5L49 10.5" fill="none" stroke="currentColor" stroke-width="1.2"></path>
+        </svg>
+      </div>
+      <div class="blog-desk__draft">
+        <span class="blog-desk__draft-number">{open.number}</span>
+        <span class="blog-desk__draft-title">{open.name}</span>
+        <span class="blog-desk__lines" data-desk-lines>
+          {
+            PHONE_LINES.map((paragraph, p) => (
+              <span class="blog-desk__paragraph">
+                {paragraph.map((width, l) => (
+                  <span class="blog-desk__line" style={`inline-size: ${width}%`} data-desk-line={hook(PHONE_LINES, p, l)} />
+                ))}
+                {p === PHONE_LINES.length - 1 && (
+                  <>
+                    <span class="blog-desk__last">
+                      <span class="blog-desk__line" style={`inline-size: ${CARET_LINE.phone}%`} data-desk-line={`${p}-${paragraph.length}`} />
+                      <span class="blog-desk__caret" style={`inset-inline-start: calc(${CARET_LINE.phone}% + 3px)`} data-desk-caret />
+                    </span>
+                    <span
+                      class="blog-desk__line blog-desk__line--next"
+                      style="inline-size: 0%"
+                      data-desk-line={`${p}-${paragraph.length + 1}`}
+                    />
+                  </>
+                )}
+              </span>
+            ))
+          }
+        </span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { mountBlogHero } from '../../motion/scenes/blog-hero';
+  for (const root of document.querySelectorAll<HTMLElement>('[data-blog-desk]')) mountBlogHero(root);
+</script>

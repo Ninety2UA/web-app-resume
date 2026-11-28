@@ -1,0 +1,92 @@
+---
+/**
+ * "Ask your AI about me" (design inventory 1.5): a label, then ChatGPT, Claude, Gemini, Perplexity and a copy cell.
+ * ChatGPT, Claude and Perplexity open in a new tab with the page's prompt in their address; Gemini reads none, so its
+ * cell copies the prompt as it opens Gemini; the copy cell copies it for any other assistant. The copy cell waits
+ * for the script (disabled in the HTML); the links work without it.
+ *
+ * A Blog post passes `post` (ruling 35, Blog article board): its own label and prompt, link names about the post,
+ * and no copy cell; Gemini's cell still copies the prompt as it opens Gemini.
+ *
+ * Sizes: `hero` is Home's (40 px cells), `footer` every footer's (36 px). Below 1024 px both become one bordered
+ * unit, the label row over five cells 44 px tall. The toolbar is left out of the page's Markdown copy
+ * (data-agent-skip) and takes no class named "ask".
+ */
+import { ASK_AI } from '../../content/shell';
+import { ASSISTANTS, askUrl, promptFor } from '../../lib/ask-your-ai';
+import type { RoutePath } from '../../lib/seo';
+import AssistantMark from './AssistantMark.astro';
+
+interface Props {
+  route: RoutePath | '404';
+  size: 'hero' | 'footer';
+  /** a Blog post's toolbar: its label, its prompt and the cells' accessible names */
+  post?: { label: string; prompt: string; linkLabel: (assistant: string) => string };
+}
+
+const { route, size, post } = Astro.props;
+const prompt = post?.prompt ?? promptFor(route);
+const label = post?.label ?? ASK_AI.label;
+const linkLabel = post?.linkLabel ?? ASK_AI.link;
+const labelId = post ? 'ai-toolbar-post-label' : `ai-toolbar-${size}-label`;
+---
+
+<div
+  class:list={['ai-toolbar', `ai-toolbar--${size}`, post && 'ai-toolbar--post']}
+  data-ask-ai
+  data-prompt={prompt}
+  data-agent-skip
+  data-state="idle"
+  data-done-message={ASK_AI.copied}
+  data-blocked-message={ASK_AI.blocked}
+>
+  <div class="ai-toolbar__bar" role="group" aria-labelledby={labelId}>
+    <span class="ai-toolbar__label">
+      <span class="ai-toolbar__idle" id={labelId}>{label}</span>
+      <span class="ai-toolbar__done" aria-hidden="true">{ASK_AI.copied}</span>
+    </span>
+    <span class="ai-toolbar__cells">
+      {
+        ASSISTANTS.map((assistant) => (
+          <a
+            class="ai-toolbar__cell"
+            data-assistant={assistant.id}
+            href={askUrl(assistant, prompt)}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={assistant.id === 'gemini' ? ASK_AI.gemini : linkLabel(assistant.name)}
+            data-tip={ASK_AI.tip(assistant.name)}
+          >
+            <AssistantMark id={assistant.id} />
+          </a>
+        ))
+      }
+      {!post && (
+      <button
+        type="button"
+        class="ai-toolbar__cell ai-toolbar__copy"
+        data-ask-copy
+        data-copy={prompt}
+        aria-label={ASK_AI.copy}
+        data-tip={ASK_AI.copy}
+        disabled
+      >
+        <svg class="ai-toolbar__copy-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+          <rect x="5.5" y="5.5" width="8" height="8" fill="none" stroke="currentColor" stroke-width="1.3"></rect>
+          <path d="M10.5 3.5V2.5H2.5V10.5H3.5" fill="none" stroke="currentColor" stroke-width="1.3"></path>
+        </svg>
+        <svg class="ai-toolbar__check-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+          <path d="M3 8.5l3 3 7-7.5" fill="none" stroke="currentColor" stroke-width="1.5"></path>
+        </svg>
+      </button>
+      )}
+    </span>
+  </div>
+  <p class="ai-toolbar__note" role="status" aria-live="polite" data-ask-status></p>
+  <textarea class="ai-toolbar__field" name="ai-prompt" data-ask-field readonly rows="7" aria-label={ASK_AI.field} hidden>{prompt}</textarea>
+</div>
+
+<script>
+  import { bindAllAskYourAi } from '../../scripts/ask-your-ai';
+  bindAllAskYourAi();
+</script>

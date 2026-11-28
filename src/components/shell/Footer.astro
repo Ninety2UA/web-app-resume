@@ -1,0 +1,97 @@
+---
+/**
+ * The footer (design inventory 1.3), the same on every page: the name, "Product, analytics and AI.",
+ * the "Ask your AI about me" toolbar over the feed link; then Pages, Contact (each with its mark) and Elsewhere;
+ * then the bottom row: the copyright, then the legal notice, the privacy policy and the cookie policy (legal proposal,
+ * section 2), the current one marked. On the phone the blocks stack, the toolbar takes 44 px cells, and the legal
+ * links take their own line under the copyright with 44 px of height to press.
+ */
+import { FOOTER, FOOTER_CONTACT, FOOTER_ELSEWHERE, FOOTER_LEGAL, NAME, PAGES, LINKS } from '../../content/shell';
+import type { RoutePath } from '../../lib/seo';
+import AskYourAi from './AskYourAi.astro';
+import ContactMark from './ContactMark.astro';
+
+interface Props {
+  route: RoutePath | '404';
+}
+
+const { route } = Astro.props;
+// The feed is the Blog's route (src/pages/feed.xml.ts). Until it exists the link is left out, so no page links an
+// address the build does not have; it appears with the feed.
+const hasFeed = Object.keys(import.meta.glob('../../pages/feed.xml.*')).length > 0;
+const MARK_SIZE = { gmail: 15, calendar: 14, linkedin: 14, github: 15, resume: 15 } as const;
+---
+
+<footer class="site-footer">
+  <div class="site-footer__top">
+    <div class="site-footer__brand">
+      <p class="site-footer__name">{NAME}</p>
+      <p class="site-footer__line">{FOOTER.line}</p>
+      <div class="site-footer__agent">
+        <AskYourAi route={route} size="footer" />
+        {
+          hasFeed && (
+            <a class="site-footer__feed" href={LINKS.feed}>
+              <svg viewBox="0 0 14 14" width="13" height="13" aria-hidden="true" focusable="false">
+                <path
+                  d="M2 6.5a5.5 5.5 0 0 1 5.5 5.5M2 2.5a9.5 9.5 0 0 1 9.5 9.5"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.3"
+                />
+                <rect x="1.5" y="10.5" width="2" height="2" fill="currentColor" />
+              </svg>
+              {FOOTER.feed}
+            </a>
+          )
+        }
+      </div>
+    </div>
+    <nav class="site-footer__columns" aria-label={FOOTER.navLabel}>
+      <div class="site-footer__column" data-footer-column="pages">
+        <h2>{FOOTER.pages}</h2>
+        <ul>{PAGES.map((page) => <li><a href={page.href}>{page.label}</a></li>)}</ul>
+      </div>
+      <div class="site-footer__column" data-footer-column="contact">
+        <h2>{FOOTER.contact}</h2>
+        <ul>
+          {
+            FOOTER_CONTACT.map((item) => (
+              <li>
+                <a href={item.href}>
+                  <span class="site-footer__mark">
+                    <ContactMark mark={item.mark} size={MARK_SIZE[item.mark]} />
+                  </span>
+                  {item.label}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+      <div class="site-footer__column" data-footer-column="elsewhere">
+        <h2>{FOOTER.elsewhere}</h2>
+        <ul>{FOOTER_ELSEWHERE.map((link) => <li><a href={link.href}>{link.label}</a></li>)}</ul>
+      </div>
+    </nav>
+  </div>
+  <div class="site-footer__bottom">
+    <p>{FOOTER.copyright}</p>
+    <nav class="site-footer__legal" aria-label={FOOTER.legalLabel}>
+      <ul>
+        {
+          FOOTER_LEGAL.map((link) => (
+            <li>
+              <span class="site-footer__dot" aria-hidden="true">
+                ·
+              </span>
+              <a href={link.href} aria-current={route === link.href ? 'page' : undefined}>
+                {link.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+  </div>
+</footer>

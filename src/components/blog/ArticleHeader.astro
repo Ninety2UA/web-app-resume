@@ -1,0 +1,52 @@
+---
+/**
+ * The article's head (Blog article board): the crumbs "Blog / <topic>", the title, the dek (the post's summary), and
+ * the meta bar: the mark, the author, the month and the reading time, then "Copy as Markdown" and the toolbar "Ask
+ * your AI about this post". "Copy as Markdown" is drawn here; what it copies, and its "Copied" state and words, come
+ * with the first post.
+ */
+import Logo from '../shell/Logo.astro';
+import { blog } from '../../content/blog-topics';
+import { blogPostUrl } from '../../lib/seo';
+import ArticleToolbar from './ArticleToolbar.astro';
+import { isoDay, monthOf, readingMinutes, topicOf, withMinutes, type Post } from './posts';
+
+interface Props {
+  post: Post;
+}
+
+const { post } = Astro.props;
+const { article } = blog;
+const topic = topicOf(post);
+const markdownUrl = `${blogPostUrl(post.id)}.md`;
+---
+
+<header class="article-head">
+  <nav class="article-crumbs" aria-label={article.crumbsLabel} data-article-crumbs>
+    <a href="/blog">{article.crumbRoot}</a>{' '}
+    <span class="article-crumbs__slash" aria-hidden="true">/</span>{' '}
+    <a href={`/blog?topic=${topic.slug}`}>{topic.name}</a>
+  </nav>
+  <h1 class="article-head__title">{post.data.title}</h1>
+  <p class="article-head__dek" data-article-dek>{post.data.summary}</p>
+  <div class="article-head__bar">
+    <p class="article-meta" data-article-meta>
+      <Logo size={16} class="article-meta__mark" />
+      <span class="article-meta__author" data-article-author>{article.author.name}</span>{' '}
+      <span class="article-meta__dot" aria-hidden="true">·</span>{' '}
+      <time datetime={isoDay(post.data.published)}>{monthOf(post.data.published)}</time>{' '}
+      <span class="article-meta__dot" aria-hidden="true">·</span>{' '}
+      <span data-article-reading>{withMinutes(article.readingTime, readingMinutes(post))}</span>
+    </p>
+    <div class="article-actions" data-article-actions>
+      <button type="button" class="article-copy" data-copy-markdown={markdownUrl}>
+        <svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true" focusable="false">
+          <rect x="4.5" y="4.5" width="8" height="8" fill="none" stroke="currentColor" stroke-width="1.2"></rect>
+          <path d="M2.5 9.5h-1v-8h8v1" fill="none" stroke="currentColor" stroke-width="1.2"></path>
+        </svg>
+        {article.copyMarkdown}
+      </button>
+      <ArticleToolbar title={post.data.title} markdownUrl={markdownUrl} />
+    </div>
+  </div>
+</header>

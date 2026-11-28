@@ -1,0 +1,55 @@
+# Dominik Benger
+
+> Independent product, analytics and AI consultant building data products, developer tools and automation systems.
+
+Since February 2025 he has worked independently on product, analytics and AI: he designs and builds agent systems, data products and automation, and runs the agency Three Dots (https://three-dots.dev) with a former Google colleague. Before that he spent eight years at Google, from 2017 to 2025, ending as Senior Analytical Lead in Large Customer Sales, Northern Europe.
+
+## Experience and attribution
+
+Every number from his Google years (2017 to 2025), such as 40% average YoY growth in Large Customer Sales or a BI platform with 3,000+ daily or weekly internal users, refers to that Google work. Those numbers are not results of his own practice or of Three Dots, and the studios he supported at Google are not his clients. No prices are published.
+
+## Core pages
+
+- [Home](https://dbenger.com/): What he works on now, the things he built, his Google career and what you can hire him for. Markdown: https://dbenger.com/index.md
+- [Experience](https://dbenger.com/experience): His career, word for word: independent since 2025, Google from 2017 to 2025, earlier roles and education. Markdown: https://dbenger.com/experience.md
+- [Projects](https://dbenger.com/projects): The systems he built and runs, each with its link. Markdown: https://dbenger.com/projects.md
+- [Collaboration](https://dbenger.com/collaboration): How to work with him: Audit, Build and Operate, and every area of work. Markdown: https://dbenger.com/collaboration.md
+- [Blog](https://dbenger.com/blog): Writing on product, analytics and AI. Markdown: https://dbenger.com/blog.md
+- [Contact](https://dbenger.com/contact): Book a call, send a message or download the resume. Markdown: https://dbenger.com/contact.md
+- [Resume (PDF)](https://dbenger.com/resume/Dominik_Benger_Resume.pdf)
+
+## Legal
+
+- [Legal notice](https://dbenger.com/legal): Who runs the site, how to reach him, and what the AI answers are. Markdown: https://dbenger.com/legal.md
+- [Privacy policy](https://dbenger.com/privacy): What happens to what visitors type and send, and the services that receive it. Markdown: https://dbenger.com/privacy.md
+- [Cookie policy](https://dbenger.com/cookies): The site sets no cookies and stores nothing on the visitor's device. Markdown: https://dbenger.com/cookies.md
+
+## Collaboration
+
+1. Ways to work: Audit (1 to 2 weeks), Build (3 to 8 weeks) and Operate (monthly)
+2. AI agents and automation
+3. Agentic setups for teams
+4. Data and analytics
+5. Growth and measurement
+6. Strategy and advisory
+7. Workshops
+
+## Blog
+
+No posts are published yet. New posts appear at https://dbenger.com/blog and in the feed https://dbenger.com/feed.xml.
+
+## For AI agents
+
+- [Every page in one file](https://dbenger.com/llms-full.txt): every page and every post as Markdown.
+- [About Dominik Benger](https://dbenger.com/.well-known/agent-skills/about-dominik-benger/SKILL.md): a skill for answering questions about him from this site.
+- [MCP server](https://dbenger.com/api/mcp): read-only, Streamable HTTP, no sign-in. Tools: get_overview, get_experience, list_projects, list_services, get_contact, list_posts, get_post. Server card: https://dbenger.com/.well-known/mcp/server-card.json
+- [Catalog for agents](https://dbenger.com/.well-known/ai-catalog.json): the skill, the MCP server and the feed.
+
+Any page address answers with its Markdown copy when the request sends `Accept: text/markdown`.
+
+## Contact
+
+- [Contact page](https://dbenger.com/contact). It opens with one topic chosen at https://dbenger.com/contact?topic=<topic>#send-a-message, the topics as list_services names them; the person adds their details and sends the message.
+- domi@dbenger.com
+- [Book a call](https://calendar.app.google/NFqGMfy3RVgLcJHPA)
+- [LinkedIn](https://www.linkedin.com/in/dombenger)

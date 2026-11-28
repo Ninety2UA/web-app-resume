@@ -1,0 +1,301 @@
+---
+/**
+ * The Home workstation (design inventory 2.1, section 3): a D1 window, 1040 x 560 across the container from 1024 px
+ * (scaled down with the width below 1072 px), 400 px tall at the content width below 1024 px. Top bar: mark C, the
+ * window's name and the live clock (the time only). On the W8 wallpaper: the desktop icons (two columns and the PDF beside the
+ * first on the desktop, a 3 x 3 grid on the phone), the Ask window over them with its example answered, the Agent
+ * Triforge window closed, the dock and the Agent pointer.
+ *
+ * The markup carries two frames of the hero film (round2/home-hero-motion), and home.css picks one by the visitor's
+ * motion setting, so nothing jumps when the script arrives. With reduced motion it is the film's designed still (its
+ * reduced-motion poster, L 7.4): Ask open with the answer streamed, the Ask icon's label selected, the pointer resting
+ * where it pressed Ask (on the phone, at its rest by the dock). Otherwise it is the film's first frame (L 0, "Rest, as
+ * drawn"): no window open, no label selected, the pointer at its rest, and the film's loop
+ * (src/motion/scenes/home-hero.ts) plays on from it, through its data attributes: data-station (the root),
+ * data-station-desk (the stage), data-app on each icon (its frame data-station-frame, its selected label
+ * data-station-selected, data-station-still on the one the still selects), data-station-window on each window,
+ * data-station-typed and data-station-caret (the question), data-station-meta, data-station-answer and
+ * data-station-source, data-station-go (Ask's button) and data-station-pointer (with data-station-arrow). A click
+ * hands control to the visitor: the loop ends and the pointer fades (data-station-handed).
+ *
+ * The artwork is a picture under one link named for the Ask section. The picture is inert and hidden from assistive
+ * technology, so nothing in it takes focus, and the link is an empty sibling stretched over it: its name is the only
+ * thing read out, and no visible word inside it can disagree with that name (WCAG 2.5.3). Pressing the link scrolls
+ * to Ask and puts the caret in its field.
+ */
+import { home } from '../../content/home';
+import Logo from '../shell/Logo.astro';
+import PointerArrow from '../shell/PointerArrow.astro';
+
+const ws = home.workstation;
+const example = home.ask.window.example;
+const triforge = home.work.groups[0].items[1];
+
+type IconId = 'blueprint' | 'triforge' | 'pmos' | 'ask' | 'mysystem' | 'creative' | 'campaign' | 'geo' | 'resume';
+/** Where each icon stands: [left, top, width] on the 1038 x 518 desktop, [left, top] in the phone's 118 px grid. */
+const ICONS: { id: IconId; label: string; desk: [number, number, number]; phone: [number, number] }[] = [
+  { id: 'blueprint', label: ws.leftIcons[0], desk: [0, 24, 160], phone: [1, 10] },
+  { id: 'triforge', label: ws.leftIcons[1], desk: [0, 120, 160], phone: [119, 10] },
+  { id: 'pmos', label: ws.leftIcons[2], desk: [0, 216, 160], phone: [237, 10] },
+  { id: 'ask', label: ws.leftIcons[3], desk: [0, 312, 160], phone: [119, 196] },
+  { id: 'resume', label: ws.file, desk: [136, 24, 96], phone: [237, 196] },
+  { id: 'mysystem', label: ws.rightIcons[0], desk: [894, 24, 132], phone: [1, 112] },
+  { id: 'creative', label: ws.rightIcons[1], desk: [894, 120, 132], phone: [119, 112] },
+  { id: 'campaign', label: ws.rightIcons[2], desk: [894, 216, 132], phone: [237, 112] },
+  { id: 'geo', label: ws.rightIcons[3], desk: [894, 312, 132], phone: [1, 196] },
+];
+/** The icons whose label takes the emerald fill while their window leads; in the still, Ask's does (home.css). */
+const SELECTABLE: IconId[] = ['ask', 'triforge'];
+const SELECTED: IconId = 'ask';
+
+/** The example answer, broken where the desktop board breaks its lines (the phone hides the breaks and wraps). */
+const BREAKS_AFTER = ['internal users,', 'published at', 'from my'];
+type Piece = { kind: 'text' | 'link'; text: string } | { kind: 'br' };
+const answer: Piece[] = example.answer.flatMap((segment): Piece[] => {
+  if (segment.type === 'link') return [{ kind: 'link', text: segment.text }];
+  const pieces: Piece[] = [];
+  let rest = segment.text;
+  for (;;) {
+    const at = BREAKS_AFTER.map((p) => (rest.includes(p) ? rest.indexOf(p) + p.length : -1))
+      .filter((i) => i >= 0)
+      .sort((a, b) => a - b)[0];
+    if (at === undefined) break;
+    pieces.push({ kind: 'text', text: rest.slice(0, at) }, { kind: 'br' });
+    rest = rest.slice(at);
+  }
+  return [...pieces, { kind: 'text', text: rest }];
+});
+const INK = '#09090B';
+const WHITE = '#FFFFFF';
+const MUTED = '#52525C';
+---
+
+<div class="home-station-wrap">
+  <div class="home-station" data-station data-home-entrance>
+    <div class="home-station__stage" inert aria-hidden="true">
+      <div class="home-station__bar">
+        <span class="home-station__title"><Logo size={16} /><span>{ws.title}</span></span>
+        <span class="home-station__status">
+          <span class="home-station__clock"
+            ><span data-clock-time style="inline-size: 2.8em"></span></span
+          >
+          <svg class="home-station__fullscreen" viewBox="0 0 14 14" width="14" height="14">
+            <path
+              d="M8.5 1.5H12.5V5.5M12.5 1.5L8 6M5.5 12.5H1.5V8.5M1.5 12.5L6 8"
+              fill="none"
+              stroke={INK}
+              stroke-width="1.3"
+              stroke-linecap="square"></path>
+          </svg>
+        </span>
+      </div>
+      <div class="home-station__screen">
+        <div class="home-station__desk" data-station-desk>
+          {
+            ICONS.map((icon) => (
+              <div
+                class="home-station__icon"
+                data-app={icon.id}
+                style={`--x:${icon.desk[0]}px;--y:${icon.desk[1]}px;--w:${icon.desk[2]}px;--px:${icon.phone[0]}px;--py:${icon.phone[1]}px`}
+              >
+                <div class="home-station__frame" data-station-frame>
+                  {icon.id === 'blueprint' && (
+                    <svg viewBox="0 0 28 28" width="28" height="28">
+                      <path d="M9 4V24" fill="none" stroke={INK} stroke-width="1.3" />
+                      <rect x="6.5" y="2.5" width="5" height="5" fill={WHITE} stroke={INK} stroke-width="1.3" />
+                      <rect x="6.5" y="11.5" width="5" height="5" fill={WHITE} stroke={INK} stroke-width="1.3" />
+                      <rect x="6.5" y="20.5" width="5" height="5" fill={INK} stroke={INK} stroke-width="1.3" />
+                      <path d="M12 5H20M12 14H24M12 23H18" fill="none" stroke={INK} stroke-width="1.3" stroke-dasharray="2 2" />
+                    </svg>
+                  )}
+                  {icon.id === 'triforge' && (
+                    <svg viewBox="0 0 28 28" width="28" height="28">
+                      <path d="M14 7L6 21H22Z" fill="none" stroke={INK} stroke-width="1.3" stroke-dasharray="2 2" />
+                      <circle cx="14" cy="6" r="3.2" fill={INK} stroke={INK} stroke-width="1.3" />
+                      <circle cx="5.5" cy="21.5" r="3.2" fill={WHITE} stroke={INK} stroke-width="1.3" />
+                      <circle cx="22.5" cy="21.5" r="3.2" fill={WHITE} stroke={INK} stroke-width="1.3" />
+                    </svg>
+                  )}
+                  {icon.id === 'pmos' && (
+                    <svg viewBox="0 0 28 28" width="28" height="28">
+                      <path d="M14 4L25 9.5L14 15L3 9.5Z" fill={WHITE} stroke={INK} stroke-width="1.3" stroke-linejoin="round" />
+                      <path d="M3 14L14 19.5L25 14" fill="none" stroke={INK} stroke-width="1.3" stroke-linejoin="round" />
+                      <path d="M3 18.5L14 24L25 18.5" fill="none" stroke={INK} stroke-width="1.3" stroke-linejoin="round" />
+                    </svg>
+                  )}
+                  {icon.id === 'ask' && (
+                    <span class="home-station__tile">
+                      <svg viewBox="0 0 20 14" width="20" height="14">
+                        <path d="M2 2L7 7L2 12" fill="none" stroke={WHITE} stroke-width="1.6" />
+                        <path d="M10 12H18" fill="none" stroke={WHITE} stroke-width="1.6" />
+                      </svg>
+                    </span>
+                  )}
+                  {icon.id === 'resume' && (
+                    <svg viewBox="0 0 28 28" width="28" height="28">
+                      <path d="M6.5 2.5H17L22.5 8V25.5H6.5Z" fill="none" stroke={INK} stroke-width="1.3" stroke-linejoin="round" />
+                      <path d="M17 2.5V8H22.5" fill="none" stroke={INK} stroke-width="1.3" stroke-linejoin="round" />
+                      <path d="M10 13H19M10 17H19M10 21H15" fill="none" stroke={INK} stroke-width="1.3" stroke-linejoin="round" />
+                    </svg>
+                  )}
+                  {icon.id === 'mysystem' && (
+                    <svg viewBox="0 0 28 28" width="28" height="28">
+                      <rect x="2.5" y="3.5" width="9" height="7" fill="none" stroke={INK} stroke-width="1.3" />
+                      <rect x="16.5" y="3.5" width="9" height="7" fill={INK} stroke={INK} stroke-width="1.3" />
+                      <rect x="2.5" y="17.5" width="9" height="7" fill="none" stroke={INK} stroke-width="1.3" />
+                      <rect x="16.5" y="17.5" width="9" height="7" fill="none" stroke={INK} stroke-width="1.3" />
+                      <path d="M11.5 7H16.5M7 10.5V17.5M21 10.5V17.5M11.5 21H16.5" fill="none" stroke={INK} stroke-width="1.3" stroke-dasharray="2 1.5" />
+                    </svg>
+                  )}
+                  {icon.id === 'creative' && (
+                    <svg viewBox="0 0 28 28" width="28" height="28">
+                      <rect x="3.5" y="4.5" width="21" height="16" fill="none" stroke={INK} stroke-width="1.3" stroke-linejoin="round" />
+                      <path d="M3.5 16L9 11L14 15L18 12L24.5 17" fill="none" stroke={INK} stroke-width="1.3" stroke-linejoin="round" />
+                      <path d="M8 25H20" fill="none" stroke={INK} stroke-width="1.3" stroke-linejoin="round" />
+                    </svg>
+                  )}
+                  {icon.id === 'campaign' && (
+                    <svg viewBox="0 0 28 28" width="28" height="28">
+                      <path d="M2.5 15H8L11 8L16 21L19 13H25.5" fill="none" stroke={INK} stroke-width="1.3" stroke-linejoin="round" />
+                      <circle cx="14" cy="14" r="11.5" fill="none" stroke={INK} stroke-width="1.3" stroke-linejoin="round" stroke-dasharray="2 2" />
+                    </svg>
+                  )}
+                  {icon.id === 'geo' && (
+                    <svg viewBox="0 0 28 28" width="28" height="28">
+                      <circle cx="14" cy="14" r="11" fill="none" stroke={INK} stroke-width="1.3" />
+                      <ellipse cx="14" cy="14" rx="5" ry="11" fill="none" stroke={INK} stroke-width="1.3" />
+                      <path d="M3 14H25M5 8.5H23M5 19.5H23" fill="none" stroke={INK} stroke-width="1.3" />
+                    </svg>
+                  )}
+                </div>
+                <span class="home-station__label">
+                  <span class="home-station__name">{icon.label}</span>
+                  {SELECTABLE.includes(icon.id) && (
+                    <span
+                      class:list={['home-station__name', 'home-station__name--selected']}
+                      data-station-selected
+                      data-station-still={icon.id === SELECTED ? '' : undefined}
+                    >
+                      {icon.label}
+                    </span>
+                  )}
+                </span>
+              </div>
+            ))
+          }
+
+          <section class="home-station__window home-station__window--ask" data-station-window="ask">
+            <div class="home-station__window-bar">
+              <span>{home.ask.window.title}</span>
+              <svg class="home-station__controls home-station__controls--desk" viewBox="0 0 76 12" width="76" height="12">
+                <path d="M2 6H12" fill="none" stroke={INK} stroke-width="1.2"></path>
+                <rect x="33.5" y="1.5" width="9" height="9" fill="none" stroke={INK} stroke-width="1.2"></rect>
+                <path d="M65 1.5L74 10.5M74 1.5L65 10.5" fill="none" stroke={INK} stroke-width="1.2"></path>
+              </svg>
+              <svg class="home-station__controls home-station__controls--phone" viewBox="0 0 60 12" width="60" height="12">
+                <path d="M2 6H11" fill="none" stroke={INK} stroke-width="1.2"></path>
+                <rect x="25.5" y="1.5" width="9" height="9" fill="none" stroke={INK} stroke-width="1.2"></rect>
+                <path d="M49 1.5L58 10.5M58 1.5L49 10.5" fill="none" stroke={INK} stroke-width="1.2"></path>
+              </svg>
+            </div>
+            <div class="home-station__term">
+              <div class="home-station__qrow">
+                <div class="home-station__field">
+                  <svg viewBox="0 0 10 14" width="10" height="14">
+                    <path d="M2 2L8 7L2 12" fill="none" stroke="#00D492" stroke-width="1.8"></path>
+                  </svg>
+                  <span class="home-station__q" data-station-typed>{example.question}</span>
+                  <span class="home-station__caret" data-station-caret></span>
+                </div>
+                <span class="home-station__go" data-station-go>{home.ask.window.submit}</span>
+              </div>
+              <div class="home-station__ans">
+                <div class="home-station__meta" data-station-meta>
+                  <span class="home-station__ex">{example.tag}</span>
+                  <span class="home-station__echo">{example.question}</span>
+                </div>
+                <p class="home-station__atext" data-station-answer>
+                  {
+                    answer.map((piece) =>
+                      piece.kind === 'br' ? (
+                        <br />
+                      ) : piece.kind === 'link' ? (
+                        <span class="home-station__lnk">{piece.text}</span>
+                      ) : (
+                        piece.text
+                      ),
+                    )
+                  }
+                </p>
+                <p class="home-station__src" data-station-source>{example.source}</p>
+              </div>
+            </div>
+          </section>
+
+          <section
+            class="home-station__window home-station__window--triforge"
+            data-station-window="triforge"
+            style="visibility:hidden;opacity:0"
+          >
+            <div class="home-station__window-bar">
+              <span>{triforge.name}</span>
+              <svg class="home-station__controls home-station__controls--desk" viewBox="0 0 76 12" width="76" height="12">
+                <path d="M2 6H12" fill="none" stroke={INK} stroke-width="1.2"></path>
+                <rect x="33.5" y="1.5" width="9" height="9" fill="none" stroke={INK} stroke-width="1.2"></rect>
+                <path d="M65 1.5L74 10.5M74 1.5L65 10.5" fill="none" stroke={INK} stroke-width="1.2"></path>
+              </svg>
+              <svg class="home-station__controls home-station__controls--phone" viewBox="0 0 60 12" width="60" height="12">
+                <path d="M2 6H11" fill="none" stroke={INK} stroke-width="1.2"></path>
+                <rect x="25.5" y="1.5" width="9" height="9" fill="none" stroke={INK} stroke-width="1.2"></rect>
+                <path d="M49 1.5L58 10.5M58 1.5L49 10.5" fill="none" stroke={INK} stroke-width="1.2"></path>
+              </svg>
+            </div>
+            <div class="home-station__card">
+              <span class="home-station__card-title">{triforge.name}</span>
+              <p class="home-station__card-line">{triforge.text}</p>
+              <span class="home-station__card-link">{triforge.link.label}</span>
+            </div>
+          </section>
+
+          <div class="home-station__dock">
+            <span class="home-station__dock-app home-station__dock-app--on">
+              <svg viewBox="0 0 22 16" width="22" height="16">
+                <path d="M2 2L8 8L2 14" fill="none" stroke={WHITE} stroke-width="1.8"></path>
+                <path d="M11 14H20" fill="none" stroke={WHITE} stroke-width="1.8"></path>
+              </svg>
+            </span>
+            <span class="home-station__dock-app">
+              <svg viewBox="0 0 28 22" width="28" height="22">
+                <path d="M2 4.5V19.5H26V7H13L10.5 3H2Z" fill="#E4E4E7" stroke={MUTED} stroke-width="1.4" stroke-linejoin="round"></path>
+                <path d="M2 9H26" fill="none" stroke={MUTED} stroke-width="1.4" stroke-linejoin="round"></path>
+              </svg>
+            </span>
+            <span class="home-station__dock-app">
+              <svg viewBox="0 0 22 26" width="22" height="26">
+                <path d="M3 1.5H14L19.5 7V24.5H3Z" fill={WHITE} stroke={MUTED} stroke-width="1.4" stroke-linejoin="round"></path>
+                <path d="M14 1.5V7H19.5" fill="none" stroke={MUTED} stroke-width="1.4" stroke-linejoin="round"></path>
+                <path d="M6.5 12H16M6.5 16H16M6.5 20H12" fill="none" stroke={MUTED} stroke-width="1.4" stroke-linejoin="round"></path>
+              </svg>
+            </span>
+          </div>
+
+          <div class="home-station__pointer" data-station-pointer>
+            <PointerArrow data-station-arrow />
+            <span class="home-station__tag">{ws.pointer}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <a class="home-station__link" href="#ask" data-station-link aria-label={home.ask.heading}></a>
+  </div>
+</div>
+
+<script>
+  import { mountHomeHero } from '../../motion/scenes/home-hero';
+  import { startClocks } from '../shell/clock';
+
+  // the link over the picture is bound inline, from the first paint (station-link.ts, Home's early script)
+  startClocks();
+  const station = document.querySelector<HTMLElement>('[data-station]');
+  if (station) mountHomeHero(station);
+</script>

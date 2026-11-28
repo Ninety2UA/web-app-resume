@@ -1,0 +1,41 @@
+---
+/**
+ * The header (design inventory 1.2). From 1024 px: the lockup (mark C at 22 px and "Dominik Benger"), the five page
+ * links with the current page in ink (aria-current="page"), and the filled "Book a call" button on the right.
+ * Below 1024 px: the lockup, "Book a call" and the menu button (PhoneMenu). The lockup links home.
+ */
+import { HEADER, LINKS, NAME, PAGES } from '../../content/shell';
+import type { RoutePath } from '../../lib/seo';
+import Logo from './Logo.astro';
+import PhoneMenu from './PhoneMenu.astro';
+
+interface Props {
+  route: RoutePath | '404';
+}
+
+const { route } = Astro.props;
+---
+
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="site-header__lockup" href="/" aria-current={route === '/' ? 'page' : undefined}>
+      <Logo size="nav" class="site-header__mark" />
+      <span>{NAME}</span>
+    </a>
+    <nav class="site-header__nav" aria-label={HEADER.navLabel}>
+      <ul>
+        {
+          PAGES.map((page) => (
+            <li>
+              <a href={page.href} aria-current={route === page.href ? 'page' : undefined}>
+                {page.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+    <a class="site-header__book" href={LINKS.booking}>{HEADER.bookCall}</a>
+    <PhoneMenu route={route} />
+  </div>
+</header>

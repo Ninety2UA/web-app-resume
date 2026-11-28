@@ -1,0 +1,62 @@
+{
+  "about": "The only changes the Experience page may make to the frozen text in experience-source.html (the Experience section of the old public/site.html). Rulings are numbered in plans/2026-11-23-redesign/rulings.md. Every other visible string stays word for word.",
+  "changes": [
+    {
+      "id": "hero-label",
+      "source": "ruling 45",
+      "summary": "The hero label \"Background\" goes.",
+      "remove": ["Background"]
+    },
+    {
+      "id": "agent-triforge-link",
+      "source": "ruling 45",
+      "summary": "The Agent Triforge link text and target become agent-triforge.dbenger.com; the old address returns 404.",
+      "replaceLink": {
+        "from": { "text": "ninety2ua.github.io/agent-triforge", "href": "https://ninety2ua.github.io/agent-triforge" },
+        "to": { "text": "agent-triforge.dbenger.com", "href": "https://agent-triforge.dbenger.com" }
+      }
+    },
+    {
+      "id": "repeated-summaries",
+      "source": "ruling 53",
+      "summary": "The summary paragraph goes on three Additional Experience cards; every fact stays in their bullets. Business Development Manager keeps its paragraph (the Clutch 2022 fact is only there).",
+      "removeSummaries": [
+        {
+          "role": "analytical-consultant-intern",
+          "text": "Supported Google LCS across CEE markets, delivering quantitative market landscape work and presenting insights to Industry Managers."
+        },
+        {
+          "role": "marketing-analyst-intern",
+          "text": "Supported PMs and Brand Managers on Croatia GTM: localized global concepts/ads, ran launch ops and catalog management, built sales/brand/competitor analyses, and planned/optimized the annual media budget."
+        },
+        {
+          "role": "marketing-and-business-intelligence-intern",
+          "text": "Ran B2B media planning (print/online) with partner coordination and audience analysis; delivered monthly IMEA slow-mover analytics and contributed to supply-chain reporting migration."
+        }
+      ]
+    },
+    {
+      "id": "closing-call-to-action",
+      "source": "the build plan's open question on the closing call to action, answered yes on 2026-11-26",
+      "summary": "The closing call to action goes; the shared close at the end of every page (\"solving.\" on Experience) replaces it.",
+      "remove": ["Interested in working together?", "View Collaboration Services", "Get in Touch"],
+      "removeLinks": ["#collaboration", "#contact"]
+    },
+    {
+      "id": "q-agency-filter-tags",
+      "source": "ruling 111a",
+      "summary": "The Q Agency card had no filter tags, so every filter but All Experience hid it. It gets the tags its own text supports: Leadership (it owned the UK market and built the team's sales operating system: a new sales strategy and toolset, the CRM rollout with trainings) and Analytics (it defined the reporting metrics and cadence that tracked performance). Its text names no apps or games, no retail or FMCG client and no AI work, so those tags stay off. Tags are not visible text; the filter counts for Leadership and Analytics rise by one.",
+      "addTags": { "role": "business-development-manager", "tags": ["leadership", "analytics"] }
+    },
+    {
+      "id": "current-role-location",
+      "source": "ruling 112c",
+      "summary": "The site no longer says where Dominik lives or works from. The current role (Product, Analytics & AI at dbenger.com & three-dots.dev) names how he works instead of a city: its place \"Berlin, Germany\" becomes \"Remote, CET time zone\". Past roles keep their cities; none of them is in Berlin.",
+      "replacePlace": { "role": "product-analytics-ai", "from": "Berlin, Germany", "to": "Remote, CET time zone" }
+    }
+  ],
+  "linkTargets": {
+    "about": "Link targets are not text: the old single-page anchors point at the new pages. Link text stays as written.",
+    "map": { "#projects": "/projects" }
+  }
+}

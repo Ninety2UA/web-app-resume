@@ -1,0 +1,61 @@
+/* D1 Workstation, the signed-off design: the --d1-* tokens as Paper holds them. Light only, radius 0, no shadows,
+   1 px frames. Every name starts with --d1- so none meets a Tailwind or library variable. Colours are fixed: use
+   these tokens only, add none. global.css maps them into Tailwind's theme. */
+:root {
+  /* ground and ink */
+  --d1-ground: #ffffff; /* page ground */
+  --d1-ink: #09090b; /* text, current nav link */
+  --d1-button: #18181b; /* filled button */
+  --d1-muted: #52525c; /* secondary text, nav links */
+  --d1-hair: #e4e4e7; /* hairlines: cells, the window frame */
+  --d1-hair-strong: #d4d4d8; /* window chrome */
+  --d1-field-edge: #8a8a93; /* the edge of a field or a chip: 3.4:1 on the ground (WCAG 1.4.11, ruling 124) */
+  --d1-band: #f4f4f5; /* the close */
+  --d1-band-grey: #fafafa; /* Collaboration's AI section only */
+
+  /* emerald: links, the one marker per view, the pointer tag and the selected icon label; nothing else is green */
+  --d1-accent: #007a55;
+  --d1-accent-hover: #006045;
+  --d1-accent-tint: #ecfdf5;
+  --d1-accent-ink: #004f3b; /* text on the tint */
+  --d1-signal: #00bc7d; /* 2.47:1 on the ground, under the 3:1 minimum for marks too: decoration only */
+  --d1-tag: #5ee9b5; /* pointer tag and selected state */
+  --d1-tag-ink: #002c22; /* text on the tag */
+
+  /* the terminal: real terminals only */
+  --d1-terminal: #0c0c0e;
+  --d1-terminal-ink: #fafafa;
+  --d1-terminal-muted: #a1a1aa;
+  --d1-terminal-accent: #00d492;
+  --d1-terminal-hair: #27272a;
+
+  /* type: Geist (variable) for everything, Geist Mono inside real terminals and Blog code blocks only. Astro's
+     fonts API defines --font-geist and --font-geist-mono (astro.config.mjs) with the fallback faces behind them. */
+  --d1-font-sans: var(--font-geist);
+  --d1-font-mono: var(--font-geist-mono);
+  --d1-text-label: 14px;
+  --d1-text-body: 18px;
+  --d1-text-body-leading: 28px;
+  --d1-text-h3: 20px;
+  --d1-text-h2: 32px;
+  --d1-text-h2-leading: 38px;
+  --d1-text-h2-tracking: -0.03em;
+  --d1-text-hero: 60px;
+  --d1-text-hero-leading: 64px;
+  --d1-text-hero-tracking: -0.035em;
+  --d1-text-hero-phone: 40px; /* every phone H1 */
+  --d1-text-hero-phone-leading: 44px;
+  --d1-text-close: 176px;
+  --d1-text-nav: 15px;
+  --d1-text-nav-leading: 20px;
+  --d1-weight-nav: 450;
+
+  /* layout: one breakpoint for the whole site, 1024 px (Tailwind's lg, global.css) */
+  --d1-container: 1024px;
+  --d1-nav-height: 64px;
+  --d1-nav-height-phone: 56px;
+  --d1-gutter-phone: 16px;
+  /* the desktop column: 1024 px, and never closer than the gutter to the screen's edges (16 px at a 1024 px screen) */
+  --d1-column: min(var(--d1-container), 100% - 2 * var(--d1-gutter-phone));
+  --d1-frame: 1px;
+}

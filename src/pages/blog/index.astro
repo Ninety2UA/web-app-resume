@@ -1,0 +1,36 @@
+---
+/**
+ * /blog. With no posts (the launch state, Blog boards 1 and 4): the hero, the seven topics the first posts will
+ * cover, how to follow, and the things he built meanwhile. Once the collection has a post (Blog board 2): the hero
+ * and the index of posts. The close ends both.
+ */
+import Base from '../../layouts/Base.astro';
+import BlogHero from '../../components/blog/BlogHero.astro';
+import FollowRow from '../../components/blog/FollowRow.astro';
+import LaunchContents from '../../components/blog/LaunchContents.astro';
+import Meanwhile from '../../components/blog/Meanwhile.astro';
+import PostIndex from '../../components/blog/PostIndex.astro';
+import { getPosts } from '../../components/blog/posts';
+import Close from '../../components/shell/Close.astro';
+import '../../components/blog/blog.css';
+
+const posts = await getPosts();
+---
+
+<Base route="/blog" wallpaper>
+  <main class="blog-page">
+    <BlogHero />
+    {
+      posts.length === 0 ? (
+        <div class="blog-wrap blog-launch">
+          <LaunchContents />
+          <FollowRow />
+          <Meanwhile />
+        </div>
+      ) : (
+        <PostIndex posts={posts} />
+      )
+    }
+    <Close route="/blog" />
+  </main>
+</Base>

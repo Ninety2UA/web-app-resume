@@ -1,0 +1,65 @@
+---
+/**
+ * "On this page" (Blog article board): the post's second-level headings, beside the text from 1024 px (the active
+ * one in ink on the emerald bar) and above it on the phone. Shown when a post has three or more of them. The script
+ * marks the heading being read; without it the first stays marked.
+ */
+import type { MarkdownHeading } from 'astro';
+import { blog } from '../../content/blog-topics';
+
+interface Props {
+  headings: MarkdownHeading[];
+}
+
+const sections = Astro.props.headings.filter((heading) => heading.depth === 2);
+---
+
+{
+  sections.length >= 3 && (
+    <nav class="article-rail" aria-labelledby="article-rail-title" data-article-contents>
+      <p class="article-rail__title" id="article-rail-title">
+        {blog.article.contents}
+      </p>
+      <ol class="article-rail__list">
+        {sections.map((heading, i) => (
+          <li>
+            <a class="article-rail__item" href={`#${heading.slug}`} aria-current={i === 0 ? 'true' : undefined}>
+              {heading.text}
+            </a>
+          </li>
+        ))}
+      </ol>
+    </nav>
+  )
+}
+
+<script>
+  // The heading being read is the last one whose top has passed a quarter of the window.
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('.article-rail__item')];
+  const targets = links.map((link) => document.getElementById(decodeURIComponent(link.hash.slice(1))));
+  function mark() {
+    const line = window.innerHeight / 4;
+    let current = 0;
+    targets.forEach((target, i) => {
+      if (target && target.getBoundingClientRect().top <= line) current = i;
+    });
+    links.forEach((link, i) => {
+      if (i === current) link.setAttribute('aria-current', 'true');
+      else link.removeAttribute('aria-current');
+    });
+  }
+  // measured on every scroll, once a frame, so a jump (to the top, to the foot, a fast flick) never skips the line
+  if (links.length > 0) {
+    let frame = 0;
+    const soon = () => {
+      if (!frame)
+        frame = requestAnimationFrame(() => {
+          frame = 0;
+          mark();
+        });
+    };
+    addEventListener('scroll', soon, { passive: true });
+    addEventListener('resize', soon);
+    mark();
+  }
+</script>

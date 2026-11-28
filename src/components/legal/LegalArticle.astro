@@ -1,0 +1,90 @@
+---
+/**
+ * A legal page (the legal notice, the privacy policy, the cookie policy) in the Blog's article layout, reusing its
+ * parts and styles (blog.css, ArticleContents): the head with the title, the line under it and the meta bar, which
+ * carries "Last updated" (no byline: the legal notice names who runs the site); "On this page" beside the text from 1024 px and above it on the phone; the
+ * text, a short version first; "What changed" last. No crumbs, no "Copy as Markdown", no toolbar and no author card:
+ * those belong to a post. No close either: no close word is recorded for these pages.
+ *
+ * NOT CHECKED BY A LAWYER: the text (src/content/legal.ts) is the owner's to have checked before launch.
+ */
+import ArticleContents from '../blog/ArticleContents.astro';
+import { LEGAL, type LegalPage } from '../../content/legal';
+import LegalText from './LegalText.astro';
+import '../blog/blog.css';
+import './legal.css';
+
+interface Props {
+  page: LegalPage;
+}
+
+const { page } = Astro.props;
+const headings = [
+  ...page.sections.map((section) => ({ depth: 2, slug: section.id, text: section.heading })),
+  { depth: 2, slug: LEGAL.changes.id, text: LEGAL.changes.heading },
+];
+---
+
+<main class="blog-page">
+  <article class="blog-wrap article">
+    <header class="article-head">
+      <h1 class="article-head__title">{page.title}</h1>
+      <p class="article-head__dek">{page.dek}</p>
+      <div class="article-head__bar">
+        <p class="article-meta">
+          <span data-legal-updated>{LEGAL.updated.label} <time datetime={LEGAL.updated.iso}>{LEGAL.updated.date}</time></span>
+        </p>
+      </div>
+    </header>
+    <div class="article-layout">
+      <ArticleContents headings={headings} />
+      <div class="article-column">
+        <div class="article-body legal-body">
+          {
+            page.sections.map((section) => (
+              <Fragment>
+                <h2 id={section.id}>{section.heading}</h2>
+                {section.blocks.map((block) =>
+                  block.type === 'paragraph' ? (
+                    <p>
+                      <LegalText text={block.text} />
+                    </p>
+                  ) : block.type === 'list' ? (
+                    <ul>
+                      {block.items.map((item) => (
+                        <li>
+                          <LegalText text={item} />
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <Fragment>
+                      <h3 data-legal-service={block.name}>{block.name}</h3>
+                      <ul>
+                        {block.facts.map((fact) => (
+                          <li>
+                            <LegalText text={fact} />
+                          </li>
+                        ))}
+                      </ul>
+                    </Fragment>
+                  ),
+                )}
+              </Fragment>
+            ))
+          }
+          <h2 id={LEGAL.changes.id}>{LEGAL.changes.heading}</h2>
+          <ul>
+            {
+              page.changes.map((item) => (
+                <li>
+                  <LegalText text={item} />
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+      </div>
+    </div>
+  </article>
+</main>
