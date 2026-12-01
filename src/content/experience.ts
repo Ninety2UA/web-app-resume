@@ -128,7 +128,7 @@ export const experience: ExperiencePage = {
                   },
                   {
                     "type": "text",
-                    "text": " 53 skills that take a coding agent from idea to reviewed pull request (design, plan, build, review, ship, learn), running in eight coding CLIs: Claude Code, Codex, Antigravity, Grok Build, Pi, Cursor CLI, Hermes, and Amp ("
+                    "text": " agent engineering framework that runs coding agents end to end, from idea to a reviewed, tested pull request, in 8 CLIs or as a hosted agent reachable from Slack, Linear, and Telegram ("
                   },
                   {
                     "type": "link",
@@ -147,7 +147,7 @@ export const experience: ExperiencePage = {
                   },
                   {
                     "type": "text",
-                    "text": " multi-agent system orchestrating 6 AI coding CLIs (core trio: Claude Code, Antigravity CLI, Codex CLI; plus OpenCode, Kimi Code, Cursor) through a plan–build–review–test pipeline with 19 subagents and 7 parallel reviewers ("
+                    "text": " multi-agent build system that turns 8 coding CLIs into one engineering team: Claude Code or Codex leads, each task builds in its own git worktree, and nothing merges until a different agent cross-reviews it ("
                   },
                   {
                     "type": "link",
@@ -166,7 +166,7 @@ export const experience: ExperiencePage = {
                   },
                   {
                     "type": "text",
-                    "text": " Claude Code configuration that adds a structured productivity layer for product work — 32 skills (discovery, PRDs, GTM, sprint planning), 7 commands, 3 autonomous agents, and an 11-tool MCP server ("
+                    "text": " agent-agnostic productivity layer for product work, running in Claude Code, Codex, Cursor, Antigravity, and any MCP client - 32 skills (discovery, PRDs, GTM, sprints), 7 commands, 3 agents, 11-tool MCP server ("
                   },
                   {
                     "type": "link",
@@ -245,7 +245,7 @@ export const experience: ExperiencePage = {
                   },
                   {
                     "type": "text",
-                    "text": " Claude Code, Codex CLI, Antigravity CLI, Grok Build, OpenCode, Pi CLI, Kimi Code, AMP, Factory, Jules, Devin"
+                    "text": " Claude Code, Codex CLI, Antigravity CLI, Grok Build, OpenCode, Pi CLI, Kimi Code, Amp, Factory Droid, Devin"
                   }
                 ],
                 [
@@ -255,7 +255,7 @@ export const experience: ExperiencePage = {
                   },
                   {
                     "type": "text",
-                    "text": " Cursor, Antigravity, Codex, Orca ADE, OpenHands, Paseo, Conductor, Superset, Emdash, T3 Code, Herdr, Warp"
+                    "text": " Cursor, Antigravity, Codex, Orca ADE, OpenHands, Paseo, Paradev, Emdash, T3 Code, Herdr, Warp"
                   }
                 ],
                 [
@@ -265,7 +265,7 @@ export const experience: ExperiencePage = {
                   },
                   {
                     "type": "text",
-                    "text": " Google Agent Platform, Google ADK, LangChain, LangGraph, CrewAI, Vercel Eve, Vercel AI SDK, Claude Agent SDK, OpenAI Agents SDK"
+                    "text": " Gemini Enterprise Agent Platform, Google ADK, LangChain, LangGraph, CrewAI, Vercel Eve, Vercel AI SDK, Claude Agent SDK, OpenAI Agents SDK"
                   }
                 ],
                 [
@@ -275,7 +275,7 @@ export const experience: ExperiencePage = {
                   },
                   {
                     "type": "text",
-                    "text": " hybrid vector + keyword search, knowledge graphs, pgvector, GBrain, Mem0, Supermemory, Cognee, Honcho"
+                    "text": " hybrid vector + keyword search, knowledge graphs; Pinecone, Google Cloud Vector Search, BigQuery vector search, pgvector, Qdrant, Weaviate; Gemini and OpenAI embeddings; GBrain, Mem0, Supermemory, Cognee, Honcho"
                   }
                 ],
                 [

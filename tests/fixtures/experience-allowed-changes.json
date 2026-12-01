@@ -53,6 +53,41 @@
       "source": "ruling 112c",
       "summary": "The site no longer says where Dominik lives or works from. The current role (Product, Analytics & AI at dbenger.com & three-dots.dev) names how he works instead of a city: its place \"Berlin, Germany\" becomes \"Remote, CET time zone\". Past roles keep their cities; none of them is in Berlin.",
       "replacePlace": { "role": "product-analytics-ai", "from": "Berlin, Germany", "to": "Remote, CET time zone" }
+    },
+    {
+      "id": "resume-v9-wording",
+      "source": "ruling 139g",
+      "summary": "In the current role, the three project bullets and the Core Competencies lines read word for word as in his resume V9 (public/resume/Dominik_Benger_Resume.pdf). The lines that already matched are not listed.",
+      "replaceText": [
+        {
+          "from": " 53 skills that take a coding agent from idea to reviewed pull request (design, plan, build, review, ship, learn), running in eight coding CLIs: Claude Code, Codex, Antigravity, Grok Build, Pi, Cursor CLI, Hermes, and Amp (",
+          "to": " agent engineering framework that runs coding agents end to end, from idea to a reviewed, tested pull request, in 8 CLIs or as a hosted agent reachable from Slack, Linear, and Telegram ("
+        },
+        {
+          "from": " multi-agent system orchestrating 6 AI coding CLIs (core trio: Claude Code, Antigravity CLI, Codex CLI; plus OpenCode, Kimi Code, Cursor) through a plan–build–review–test pipeline with 19 subagents and 7 parallel reviewers (",
+          "to": " multi-agent build system that turns 8 coding CLIs into one engineering team: Claude Code or Codex leads, each task builds in its own git worktree, and nothing merges until a different agent cross-reviews it ("
+        },
+        {
+          "from": " Claude Code configuration that adds a structured productivity layer for product work — 32 skills (discovery, PRDs, GTM, sprint planning), 7 commands, 3 autonomous agents, and an 11-tool MCP server (",
+          "to": " agent-agnostic productivity layer for product work, running in Claude Code, Codex, Cursor, Antigravity, and any MCP client - 32 skills (discovery, PRDs, GTM, sprints), 7 commands, 3 agents, 11-tool MCP server ("
+        },
+        {
+          "from": " Claude Code, Codex CLI, Antigravity CLI, Grok Build, OpenCode, Pi CLI, Kimi Code, AMP, Factory, Jules, Devin",
+          "to": " Claude Code, Codex CLI, Antigravity CLI, Grok Build, OpenCode, Pi CLI, Kimi Code, Amp, Factory Droid, Devin"
+        },
+        {
+          "from": " Cursor, Antigravity, Codex, Orca ADE, OpenHands, Paseo, Conductor, Superset, Emdash, T3 Code, Herdr, Warp",
+          "to": " Cursor, Antigravity, Codex, Orca ADE, OpenHands, Paseo, Paradev, Emdash, T3 Code, Herdr, Warp"
+        },
+        {
+          "from": " Google Agent Platform, Google ADK, LangChain, LangGraph, CrewAI, Vercel Eve, Vercel AI SDK, Claude Agent SDK, OpenAI Agents SDK",
+          "to": " Gemini Enterprise Agent Platform, Google ADK, LangChain, LangGraph, CrewAI, Vercel Eve, Vercel AI SDK, Claude Agent SDK, OpenAI Agents SDK"
+        },
+        {
+          "from": " hybrid vector + keyword search, knowledge graphs, pgvector, GBrain, Mem0, Supermemory, Cognee, Honcho",
+          "to": " hybrid vector + keyword search, knowledge graphs; Pinecone, Google Cloud Vector Search, BigQuery vector search, pgvector, Qdrant, Weaviate; Gemini and OpenAI embeddings; GBrain, Mem0, Supermemory, Cognee, Honcho"
+        }
+      ]
     }
   ],
   "linkTargets": {

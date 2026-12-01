@@ -1,7 +1,8 @@
 // The phone menu below 1024 px, as ruled "Go with this." (ruling 116a): Paper's "OPTIONS · Phone menu M1" and the
 // motion study round2/phone-menu/m1-ledger.html in the design workspace. A full-width panel under the 56 px bar with
 // the five pages at 48 px, each led by a mono index 01 to 05; the current page in ink with one 6 px emerald square
-// under the close icon; a footer line with domi@dbenger.com and Resume (PDF); the page behind under the light veil.
+// under the close icon; a foot with domi@dbenger.com and Resume (PDF), then LinkedIn and GitHub (ruling 139i); the page
+// behind under the light veil.
 // The panel unrolls from the bar like a blind while the words stay still: 240 ms open, 170 ms close, transform and
 // opacity only, reversible mid-way; with reduced motion a 150 ms fade with nothing moving.
 // Two kinds of test: the prerendered pages in .vercel/output/static (run the build first), and a real browser
@@ -90,13 +91,17 @@ describe('the phone menu in the built pages', () => {
     if (label) expect(squares[0].closest('a')).toBe(current[0]);
   });
 
-  it.each(ROUTES)('%s: the footer line links domi@dbenger.com and the resume PDF the site footer links', (path) => {
+  it.each(ROUTES)('%s: the foot links domi@dbenger.com, the resume PDF the site footer links, LinkedIn and GitHub', (path) => {
     const doc = load(path);
     const foot = doc.querySelector('#phone-menu [data-phone-menu-foot]')!;
     expect([...foot.querySelectorAll('a')].map((a) => [text(a), a.getAttribute('href')])).toEqual([
       ['domi@dbenger.com', EMAIL],
       ['Resume (PDF)', RESUME],
+      ['LinkedIn', 'https://www.linkedin.com/in/dombenger'],
+      ['GitHub', 'https://github.com/Ninety2UA'],
     ]);
+    // the three contact links carry their marks
+    expect([...foot.querySelectorAll('a')].map((a) => a.querySelectorAll('svg[aria-hidden="true"]').length)).toEqual([1, 0, 1, 1]);
     const footerResume = [...doc.querySelectorAll('footer a')].find((a) => text(a) === 'Resume (PDF)');
     expect(footerResume?.getAttribute('href')).toBe(RESUME);
     expect(existsSync(`${STATIC}${RESUME.slice(1)}`)).toBe(true);
@@ -269,9 +274,9 @@ describe('the phone menu in a browser', () => {
       await page.locator(BUTTON).focus();
       await page.keyboard.press('Enter');
       await expect.poll(focused(page)).toBe('Experience');
-      // down to the footer line, which scrolls the panel, then closed and opened again from the keyboard
-      for (let i = 0; i < 6; i++) await page.keyboard.press('Tab');
-      expect(await focused(page)(), reducedMotion).toBe('Resume (PDF)');
+      // down to the foot, which scrolls the panel, then closed and opened again from the keyboard
+      for (let i = 0; i < 8; i++) await page.keyboard.press('Tab');
+      expect(await focused(page)(), reducedMotion).toBe('GitHub');
       expect(await page.evaluate(() => document.querySelector('#phone-menu')!.scrollTop), reducedMotion).toBeGreaterThan(0);
       await page.keyboard.press('Escape');
       await expect.poll(focused(page)).toBe('button');
@@ -322,7 +327,9 @@ describe('the phone menu in a browser', () => {
       });
       if (inPage) behind.push(inPage);
     }
-    expect(walk.slice(0, 6)).toEqual(['Projects', 'Collaboration', 'Blog', 'Contact', 'domi@dbenger.com', 'Resume (PDF)']);
+    expect(walk.slice(0, 8)).toEqual([
+      'Projects', 'Collaboration', 'Blog', 'Contact', 'domi@dbenger.com', 'Resume (PDF)', 'LinkedIn', 'GitHub',
+    ]);
     expect(behind).toEqual([]);
     // and Shift+Tab from the first link goes back to the button
     await page.keyboard.press('Escape');
@@ -422,20 +429,20 @@ describe('the phone menu in a browser', () => {
       };
     });
     expect(m.bar.bottom).toBe(56);
-    expect([m.panel.x, m.panel.y, m.panel.w, m.panel.h]).toEqual([0, 56, width, 299]);
+    expect([m.panel.x, m.panel.y, m.panel.w, m.panel.h]).toEqual([0, 56, width, 344]);
     expect(m.rows).toEqual([0, 1, 2, 3, 4].map((i) => [56 + 49 * i, 49, 48, HAIR]));
     expect(m.index.x).toBe(16);
     expect(m.index.font).toMatch(/^"?Geist Mono"?/);
     expect([m.index.size, m.index.lh]).toEqual(['12px', '16px']);
     expect(m.label).toEqual({ x: 52, size: '20px', lh: '24px', weight: '450', tracking: '-0.2px' });
-    expect([m.foot.y, m.foot.h, m.foot.hair]).toEqual([56 + 245, 53, HAIR]);
+    expect([m.foot.y, m.foot.h, m.foot.hair]).toEqual([56 + 245, 98, HAIR]);
     expect(m.footLinks[0].x).toBe(16);
     expect(m.footLinks[1].right).toBe(width - 16);
     for (const a of m.footLinks) {
       expect(a.h).toBeGreaterThanOrEqual(44);
       expect([a.size, a.colour]).toEqual(['14px', MUTED]);
     }
-    expect([m.edge.y, m.edge.h, m.edge.w, m.edge.colour]).toEqual([56 + 298, 1, width, HAIR_STRONG]);
+    expect([m.edge.y, m.edge.h, m.edge.w, m.edge.colour]).toEqual([56 + 343, 1, width, HAIR_STRONG]);
     expect([m.veil.x, m.veil.y, m.veil.w, m.veil.bottom, rgba(m.veil.colour)]).toEqual([0, 56, width, m.viewport[1], VEIL]);
     expect(errors).toEqual([]);
   });
@@ -456,6 +463,27 @@ describe('the phone menu in a browser', () => {
         .filter(([, property]) => !['display', 'overlay', 'visibility'].includes(property as string))
         .sort();
     });
+
+  it('at 320 px with a visitor\'s text spacing (WCAG 1.4.12) the logo keeps its size and the address stays clear of the resume', async () => {
+    const { page } = await visit('/collaboration', 320, { bypassCSP: true });
+    await page.addStyleTag({
+      content: '* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; }',
+    });
+    await openSettled(page);
+    const m = await page.evaluate(() => {
+      const words = [...document.querySelectorAll('[data-phone-menu-foot] a')].map((a) => {
+        const range = document.createRange();
+        range.selectNodeContents(a);
+        return range.getBoundingClientRect();
+      });
+      const mark = document.querySelector('.site-header__mark')!.getBoundingClientRect();
+      return { mark: [mark.width, mark.height], gap: words[1].left - words[0].right, wide: document.documentElement.scrollWidth };
+    });
+    expect(m.mark).toEqual([20, 20]);
+    expect(m.gap).toBeGreaterThanOrEqual(11.5);
+    expect(m.wide).toBe(320);
+    await page.close();
+  });
 
   it('opening unrolls the panel from the bar in 240 ms while the words stay still; closing takes 170 ms', async () => {
     const { page, errors } = await visit('/blog');
@@ -572,7 +600,7 @@ describe('the phone menu in a browser', () => {
       page.evaluate(() => {
         const el = document.activeElement;
         if (!el || el === document.body) return 'body';
-        return el.closest('.site-header__nav') && el.getClientRects().length > 0 ? el.getAttribute('href') : el.outerHTML.slice(0, 60);
+        return el.closest('.site-header__nav, .site-header__marks') && el.getClientRects().length > 0 ? el.getAttribute('href') : el.outerHTML.slice(0, 60);
       });
     // a page link in the panel: the bar's link to the same page
     await openSettled(page);
@@ -583,13 +611,24 @@ describe('the phone menu in a browser', () => {
     await expect.poll(expanded(page)).toBe('false');
     await expect.poll(inBar).toBe('/projects');
 
-    // a footer link has no twin in the bar: the bar's current page
+    // a contact link: the bar's mark for the same address
     await page.setViewportSize({ width: 390, height: 844 });
     await page.locator(BUTTON).focus();
     await page.keyboard.press('Enter');
     await expect.poll(focused(page)).toBe('Experience');
     for (let i = 0; i < 5; i++) await page.keyboard.press('Tab');
     expect(await focused(page)()).toBe('domi@dbenger.com');
+    await page.setViewportSize({ width: 1100, height: 844 });
+    await expect.poll(expanded(page)).toBe('false');
+    await expect.poll(inBar).toBe(EMAIL);
+
+    // the resume has no twin in the bar: the bar's current page
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.locator(BUTTON).focus();
+    await page.keyboard.press('Enter');
+    await expect.poll(focused(page)).toBe('Experience');
+    for (let i = 0; i < 6; i++) await page.keyboard.press('Tab');
+    expect(await focused(page)()).toBe('Resume (PDF)');
     await page.setViewportSize({ width: 1100, height: 844 });
     await expect.poll(expanded(page)).toBe('false');
     await expect.poll(inBar).toBe('/experience');

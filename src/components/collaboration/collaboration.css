@@ -73,12 +73,11 @@
   .co-button:active {
     transform: scale(0.96);
   }
-  @media (hover: hover) and (pointer: fine) {
-    .co-button:hover {
-      background: var(--d1-band);
-    }
-    .co-button--filled:hover {
-      background: var(--d1-accent-hover);
+  @media (any-hover: hover) and (any-pointer: fine) {
+    :where(:root:not([data-touch])) {
+      .co-button--filled:hover {
+        background: var(--d1-accent-hover);
+      }
     }
   }
 
@@ -86,6 +85,7 @@
   .cs {
     position: absolute;
     inset: 0;
+    container-type: inline-size;
     color: var(--d1-ink);
   }
   /* phone: the scene's 356 px desk, centred on the screen and scaled down where the screen is narrower */
@@ -97,8 +97,9 @@
     height: 358px;
     margin-left: -178px;
     transform-origin: 50% 0;
-    scale: 1;
-    scale: tan(atan2(min(356px, 100vw - 34px), 356px));
+    --fit-width: min(100cqw, 356px);
+    --finger: calc(44px / min(1, tan(atan2(var(--fit-width), 356px))));
+    scale: tan(atan2(var(--fit-width), 356px));
   }
   .cs-apps {
     position: absolute;
@@ -197,8 +198,9 @@
   button.cs-seg__opt {
     cursor: pointer;
   }
-  /* the window's controls are drawn small (22 to 30 px); each takes 44 px of height to the finger, centred on it. The
-     three cells stay 28 to 30 px wide side by side; the close below carries the same three links at full size. */
+  /* the window's controls are drawn small (22 to 30 px); each takes 44 px of height to the finger, centred on it, and
+     as much more as a drawing that is scaled down needs for that (--finger). The three cells stay 28 to 30 px wide
+     side by side, as drawn; the close below carries the same three links at full size. */
   button.cs-seg__opt,
   .cs-button,
   .cs-cells__cell {
@@ -209,11 +211,14 @@
   .cs-cells__cell::before {
     content: '';
     position: absolute;
-    inset: calc((100% - 44px) / 2) 0;
+    /* in the middle of it, but no more than 10 px below: that is where the window ends */
+    --below: min((var(--finger) - 100%) / 2, 10px);
+    inset: calc(100% + var(--below) - var(--finger)) 0 calc(-1 * var(--below));
   }
-  /* the switch sits 5 px under the window's clipped top edge, so its 44 px reach down into the window */
+  /* the window is clipped inside its frame, 4.5 px above the switch (6.5 px from 600 px on), so its 44 px reach down
+     into the window (ruling 172b) */
   button.cs-seg__opt::before {
-    inset: -5px 0 calc(100% - 39px);
+    inset: -4.5px 0 calc(100% + 4.5px - var(--finger));
   }
   /* the chosen segment: an ink copy of the labels, clipped to it, so the labels never move */
   .cs-seg__thumb {
@@ -440,9 +445,11 @@
   .co-index__link:active {
     scale: 0.97;
   }
-  @media (hover: hover) and (pointer: fine) {
-    .co-index__link:not([aria-current='true']):hover {
-      background: var(--d1-band);
+  @media (any-hover: hover) and (any-pointer: fine) {
+    :where(:root:not([data-touch])) {
+      .co-index__link:not([aria-current='true']):hover {
+        background: var(--d1-band);
+      }
     }
   }
 
@@ -566,8 +573,12 @@
     text-decoration: underline 1px;
     text-underline-position: from-font;
   }
-  .co-ai__demo:hover {
-    color: var(--d1-accent-hover);
+  @media (any-hover: hover) and (any-pointer: fine) {
+    :where(:root:not([data-touch])) {
+      .co-ai__demo:hover {
+        color: var(--d1-accent-hover);
+      }
+    }
   }
   .co-ai__ink {
     color: var(--d1-ink);
@@ -668,8 +679,12 @@
     text-decoration: underline 1px;
     text-underline-position: from-font;
   }
-  .co-more:hover {
-    color: var(--d1-accent-hover);
+  @media (any-hover: hover) and (any-pointer: fine) {
+    :where(:root:not([data-touch])) {
+      .co-more:hover {
+        color: var(--d1-accent-hover);
+      }
+    }
   }
 
   /* Workshops and Tools: a label and its value */
@@ -683,8 +698,8 @@
   }
   .co-list--workshops .co-row__value {
     color: var(--d1-ink);
-    font: 500 20px/28px var(--d1-font-sans);
-    letter-spacing: -0.02em;
+    font: 500 var(--d1-text-body) / var(--d1-text-body-leading) var(--d1-font-sans);
+    letter-spacing: -0.015em;
   }
   .co-list--tools .co-row {
     gap: 4px;
@@ -731,25 +746,7 @@
     position: relative;
     display: flex;
     flex-direction: column;
-  }
-  /* the pulse on the phone: a short emerald run on the line and the dot at its head; hidden at rest and in the still */
-  .s1p__trail,
-  .s1p__dot {
-    position: absolute;
-    top: 0;
-    left: 0;
-    z-index: 2;
-    opacity: 0;
-    pointer-events: none;
-  }
-  .s1p__trail {
-    width: 2px;
-    height: 0;
-  }
-  .s1p__dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
+    isolation: isolate;
   }
   .s1p p {
     margin: 0;
@@ -1125,33 +1122,7 @@
     font-size: 13px;
   }
 
-  /* the pulse (system-drawing.ts): a run of emerald on the line, its head, the boxes' edges, the row marks and the
-     chips. The still keeps them at opacity 0; reduced motion and print never show them */
-  .s1-tr {
-    fill: none;
-    stroke: var(--d1-accent);
-    stroke-width: 1.5;
-    stroke-linecap: butt;
-  }
-  .s1-dot {
-    fill: var(--d1-accent);
-  }
-  .s1-edge {
-    fill: none;
-    stroke: var(--d1-accent);
-  }
-  .s1-edge--dash {
-    stroke-dasharray: 4 4;
-  }
-  .s1-edge--dark {
-    stroke: var(--d1-terminal-accent);
-  }
-  .s1-mark {
-    fill: var(--d1-accent);
-  }
-  .s1-mark--dark {
-    fill: var(--d1-terminal-accent);
-  }
+  /* the four example chips: at opacity 0 in the markup, shown in turn by the motion */
   .s1-chip {
     fill: var(--d1-ground);
     stroke: var(--d1-hair-strong);
@@ -1164,40 +1135,145 @@
   .s1-t-chip--note {
     fill: var(--d1-muted);
   }
-  /* today's square fills from the bottom */
+
+  /* the motion (system-drawing.ts): everything it adds over the complete drawing, all marked [data-s1-part]. In both
+     drawings the job, the 2 px run it draws, and the ports, arrowheads and group edge it lights */
+  .s1-run {
+    fill: none;
+    stroke: var(--d1-accent);
+    stroke-width: 2;
+    stroke-linejoin: miter;
+    stroke-dasharray: 1 1.2;
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  .s1-run--dark {
+    stroke: var(--d1-terminal-accent);
+  }
+  .s1-job,
+  .s1-job-port {
+    fill: var(--d1-accent);
+    opacity: 0;
+  }
+  .s1-job-head {
+    fill: none;
+    stroke: var(--d1-accent);
+    stroke-width: 1.5;
+    opacity: 0;
+  }
+  .s1-lit {
+    fill: none;
+    stroke: var(--d1-accent);
+    stroke-dasharray: 4 4;
+    opacity: 0;
+  }
+  /* on the desktop: the tint under the words of the part that is working, the row marks, and the refresh days */
+  .s1-wash {
+    fill: var(--d1-accent-tint);
+    opacity: 0;
+    transform-box: fill-box;
+  }
+  .s1-wash--db {
+    fill: var(--d1-accent);
+    fill-opacity: 0.13;
+  }
+  .s1-wash--dark {
+    fill: var(--d1-terminal-accent);
+    fill-opacity: 0.17;
+  }
+  .s1-mark,
+  .s1-fill {
+    fill: var(--d1-accent);
+    opacity: 0;
+    transform-box: fill-box;
+  }
+  .s1-mark--dark {
+    fill: var(--d1-terminal-accent);
+  }
+  .s1-fill,
   .s1-day--today {
     transform-box: fill-box;
     transform-origin: 50% 100%;
   }
-  /* with script and motion allowed, the lines wait for the draw-in (no flash of the finished drawing); without them
-     the markup's complete still shows */
-  @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
-    .s1-desk:not([data-s1-live]) :is(.s1-lines, .s1-ports),
-    .s1p:not([data-s1-live]) :is([data-s1-path], [data-s1-head], [data-s1-port], .s1p__lane svg, .s1p__label) {
-      opacity: 0;
-    }
+  /* on the phone: the same parts. The runs and the job are in one SVG over the column; the tints are inside the parts
+     they mark, each its own layer, so a tint stays under the words */
+  .s1p__layer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 2;
+    /* not the width it was measured at: in a narrower window that made the page wider for a frame */
+    width: 100%;
+    overflow: visible;
+    pointer-events: none;
   }
-  @media (prefers-reduced-motion: reduce) {
-    .s1-beam,
-    .s1-dot,
-    .s1-pulse {
-      display: none;
-    }
+  .s1p :is(.s1p__box, .s1p__group, .s1p__item, .s1p__db-cell, .s1p__tag, .s1p__days, .s1p__day) {
+    position: relative;
+    isolation: isolate;
   }
+  .s1p__tint,
+  .s1p__mark,
+  .s1p__pale {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+  }
+  .s1p__tint,
+  .s1p__mark {
+    opacity: 0;
+  }
+  .s1p__tint {
+    background: var(--d1-accent-tint);
+  }
+  .s1p__tint--row {
+    inset: 0 -14px;
+  }
+  .s1p__tint--db {
+    background: color-mix(in srgb, var(--d1-accent) 13%, transparent);
+  }
+  .s1p__tint--dark {
+    background: color-mix(in srgb, var(--d1-terminal-accent) 17%, transparent);
+  }
+  .s1p__tint--day {
+    background: var(--d1-accent);
+  }
+  .s1p__tint--day,
+  .s1p__day--today {
+    transform-origin: 50% 100%;
+  }
+  .s1p__mark {
+    inset: 0 auto 0 -13px;
+    width: 3px;
+    background: var(--d1-accent);
+  }
+  .s1p__mark--dark {
+    background: var(--d1-terminal-accent);
+  }
+  .s1p__pale {
+    inset: 0 auto auto;
+    width: 16px;
+    height: 16px;
+    background: color-mix(in srgb, var(--d1-accent) 20%, transparent);
+  }
+  /* on paper, the complete drawing, whatever the motion shows */
   @media print {
-    .s1-beam,
-    .s1-dot,
-    .s1-pulse {
+    .s1-chips,
+    .s1 [data-s1-part] {
       display: none;
+    }
+    .s1 [data-s1-today] {
+      transform: none !important;
     }
   }
 
   /* ---------- desktop, 1024 px and up ---------- */
   @media (min-width: 64rem) {
+    /* the text's 464 px, then the gap to the page's centre line, where the computer starts: 48 px from 1056 px up */
     .co-hero {
       display: flex;
       align-items: flex-start;
-      gap: 48px;
+      gap: calc(50% - 464px);
       max-width: var(--d1-column);
       margin-inline: auto;
       padding: 112px 0 0;
@@ -1226,139 +1302,6 @@
       padding-top: 10px;
     }
 
-    /* the screen: the 702 x 446 desk */
-    .cs__desk {
-      left: 0;
-      width: 702px;
-      height: 446px;
-      margin-left: 0;
-      scale: 1;
-    }
-    .cs-apps {
-      position: static;
-      display: block;
-      width: auto;
-    }
-    .cs-apps__col {
-      position: absolute;
-      top: 10px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 8px;
-      width: 160px;
-    }
-    .cs-apps__col--left {
-      left: 0;
-    }
-    .cs-apps__col--right {
-      left: 542px;
-    }
-    .cs-app {
-      flex: none;
-      width: 160px;
-      gap: 4px;
-    }
-    .cs-app__label {
-      max-width: 124px;
-      padding: 1px 6px;
-      font-size: 13px;
-      line-height: 18px;
-    }
-    .cs-app--wide .cs-app__label {
-      max-width: 136px;
-    }
-    .cs-app__label--desk {
-      display: block;
-    }
-    .cs-app__label--phone {
-      display: none;
-    }
-    .cs-win {
-      top: 12px;
-      left: 170px;
-      width: 362px;
-    }
-    /* drawn 380 tall on the Projects side, its foot behind the dock; the team side is its content's height */
-    .cs-win[data-side='projects'] {
-      height: 380px;
-    }
-    .cs-win__bar {
-      height: 40px;
-      padding: 0 12px;
-    }
-    .cs-seg {
-      --seg-projects: 67px;
-      height: 28px;
-    }
-    .cs-seg__opt {
-      padding: 0 10px;
-    }
-    .cs-win__body {
-      --pad-t: 4px;
-      --pad-x: 14px;
-      padding: var(--pad-t) var(--pad-x) 12px;
-    }
-    .cs-row {
-      align-items: flex-start;
-      padding: 12px 0;
-    }
-    .cs-row__text {
-      display: block;
-    }
-    .cs-line {
-      padding: 12px 0 14px;
-    }
-    .cs-actions {
-      padding-top: 14px;
-    }
-    .cs-button {
-      height: 30px;
-      padding: 0 12px;
-    }
-    .cs-cells {
-      height: 30px;
-    }
-    .cs-cells__cell {
-      width: 30px;
-    }
-    .cs-cells__cell svg {
-      width: 14px;
-      height: 14px;
-    }
-    .cs-cells__cell--linkedin svg {
-      width: 13px;
-      height: 13px;
-    }
-    .cs-dock {
-      position: absolute;
-      top: 372px;
-      left: 263px;
-      z-index: 3;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      height: 62px;
-      padding: 0 9px;
-      border: var(--d1-frame) solid var(--d1-ink);
-      background: var(--d1-ground);
-    }
-    .cs-dock__item {
-      display: grid;
-      flex: none;
-      place-items: center;
-      width: 44px;
-      height: 44px;
-      border-radius: 9px;
-      background: var(--d1-band);
-    }
-    .cs-dock__item--ask {
-      background: var(--d1-ink);
-    }
-    .cs-agent {
-      top: 330px;
-      left: 261px;
-    }
 
     /* the tabs: a row, the current one in ink over a 2 px ink rule */
     .co-tabs {
@@ -1395,10 +1338,17 @@
       font-weight: 500;
       visibility: hidden;
     }
-    .co-index--page .co-index__link:hover,
     .co-index--page .co-index__link[aria-current='true'] {
       background: none;
       color: var(--d1-ink);
+    }
+    @media (any-hover: hover) and (any-pointer: fine) {
+      :where(:root:not([data-touch])) {
+        .co-index--page .co-index__link:hover {
+          background: none;
+          color: var(--d1-ink);
+        }
+      }
     }
     .co-index--page .co-index__link[aria-current='true'] {
       padding-bottom: 12px;
@@ -1571,13 +1521,6 @@
     .co-list--workshops .co-row__label {
       width: 160px;
     }
-    .co-list--workshops .co-row__value {
-      font-size: 24px;
-      line-height: 32px;
-    }
-    .co-list--workshops .co-row:last-child .co-row__value {
-      line-height: 34px;
-    }
     .co-list--tools .co-row {
       gap: 32px;
       padding-block: 14px;
@@ -1599,6 +1542,169 @@
     }
     .s1p {
       display: none;
+    }
+  }
+
+  /* ---------- the computer as it is drawn for the desktop ---------- */
+  /* On a desktop, and below it from a 566 px screen (a 600 px window), where the phone's desk would leave the sides
+     empty. The screen is 702 px on a desktop whatever its scale, so its own width tells them from a phone, the same
+     in every browser, beside a scrollbar too. */
+  @container (min-width: 566px) {
+    .cs__desk {
+      left: 0;
+      width: 702px;
+      height: 446px;
+      margin-left: 0;
+      scale: 1;
+    }
+    .cs-apps {
+      position: static;
+      display: block;
+      width: auto;
+    }
+    .cs-apps__col {
+      position: absolute;
+      top: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      width: 160px;
+    }
+    .cs-apps__col--left {
+      left: 0;
+    }
+    .cs-apps__col--right {
+      left: 542px;
+    }
+    .cs-app {
+      flex: none;
+      width: 160px;
+      gap: 4px;
+    }
+    .cs-app__label {
+      max-width: 124px;
+      padding: 1px 6px;
+      font-size: 13px;
+      line-height: 18px;
+    }
+    .cs-app--wide .cs-app__label {
+      max-width: 136px;
+    }
+    .cs-app__label--desk {
+      display: block;
+    }
+    .cs-app__label--phone {
+      display: none;
+    }
+    .cs-win {
+      top: 12px;
+      left: 170px;
+      width: 362px;
+    }
+    /* drawn 380 tall on the Projects side, its foot behind the dock; the team side is its content's height */
+    .cs-win[data-side='projects'] {
+      height: 380px;
+    }
+    .cs-win__bar {
+      height: 40px;
+      padding: 0 12px;
+    }
+    .cs-seg {
+      --seg-projects: 67px;
+      height: 28px;
+    }
+    .cs-seg__opt {
+      padding: 0 10px;
+    }
+    .cs-win__body {
+      --pad-t: 4px;
+      --pad-x: 14px;
+      padding: var(--pad-t) var(--pad-x) 12px;
+    }
+    .cs-row {
+      align-items: flex-start;
+      padding: 12px 0;
+    }
+    .cs-row__text {
+      display: block;
+    }
+    .cs-line {
+      padding: 12px 0 14px;
+    }
+    .cs-actions {
+      padding-top: 14px;
+    }
+    .cs-button {
+      height: 30px;
+      padding: 0 12px;
+    }
+    .cs-cells {
+      height: 30px;
+    }
+    .cs-cells__cell {
+      width: 30px;
+    }
+    .cs-cells__cell svg {
+      width: 14px;
+      height: 14px;
+    }
+    .cs-cells__cell--linkedin svg {
+      width: 13px;
+      height: 13px;
+    }
+    .cs-dock {
+      position: absolute;
+      top: 372px;
+      left: 263px;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      height: 62px;
+      padding: 0 9px;
+      border: var(--d1-frame) solid var(--d1-ink);
+      background: var(--d1-ground);
+    }
+    .cs-dock__item {
+      display: grid;
+      flex: none;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      border-radius: 9px;
+      background: var(--d1-band);
+    }
+    .cs-dock__item--ask {
+      background: var(--d1-ink);
+    }
+    .cs-agent {
+      top: 330px;
+      left: 261px;
+    }
+  }
+  @media (min-width: 64rem) {
+    /* from here the whole computer is scaled down, up to 1440 px (shell.css) */
+    .computer__stage:has(.cs) {
+      --shrunk: tan(atan2(var(--fit-width), 704px));
+    }
+    .cs__desk {
+      --finger: calc(44px / min(1, var(--shrunk, 1)));
+    }
+  }
+  @media not (min-width: 64rem) {
+    /* the 702 px desk fills the screen, up to 787 px wide (shell.css) */
+    @container (min-width: 566px) {
+      .cs__desk {
+        bottom: auto;
+        left: 50%;
+        height: 446px;
+        margin-left: -351px;
+        --wide: 1;
+        --fit-width: min(100cqw, 787px);
+        --finger: calc(44px / min(1, tan(atan2(var(--fit-width), 702px))));
+        scale: tan(atan2(var(--fit-width), 702px));
+      }
     }
   }
 

@@ -2,8 +2,8 @@
 // Turns the frozen Experience section (tests/fixtures/experience-source.html) into src/content/experience.ts.
 // It reads every visible string of the section into the typed page model, applies the allowed changes listed in
 // tests/fixtures/experience-allowed-changes.json and nothing else, and maps the old single-page anchors to the new
-// pages. Besides removals, an allowed change may replace a role's place (the text after its dates' middle dot) or add
-// filter tags to a role (tags are not visible text). A change that matches nothing, or fixture text the model has no
+// pages. Besides removals, an allowed change may replace a role's place (the text after its dates' middle dot), replace
+// a whole run of text in a list, or add filter tags to a role (tags are not visible text). A change that matches nothing, or fixture text the model has no
 // place for, stops the script.
 //
 // Run from the product folder: node scripts/extract-experience.mjs
@@ -229,6 +229,13 @@ function applyAllowed(model, allowed) {
         if (r.tags.includes(tag)) fail(`"${change.id}": ${slug} already carries ${tag}`);
         r.tags.push(tag);
       }
+    }
+    for (const { from, to } of change.replaceText ?? []) {
+      const hits = roles
+        .flatMap((r) => r.blocks.filter((b) => b.type === 'section' || b.type === 'list').flatMap((b) => b.items.flat()))
+        .filter((s) => s.type === 'text' && s.text === from);
+      if (hits.length !== 1) fail(`"${change.id}" matched ${hits.length} runs of text: ${from}`);
+      hits[0].text = to;
     }
     if (change.replaceLink) {
       const { from, to } = change.replaceLink;

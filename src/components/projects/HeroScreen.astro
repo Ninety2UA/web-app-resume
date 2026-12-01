@@ -27,7 +27,9 @@ const linesOf = (icon: (typeof SCENE.icons)[number]) => {
 };
 const [wx, wy, ww, wh] = SCENE.window.desk;
 const [pwx, pwy, pww, pwh] = SCENE.window.phone;
-const { desktop, phone } = HERO_SHOTS;
+/** One drawing's picture as CSS variables: its 1x file, both files for the browser to choose from, and its size. */
+const pictureOf = (name: string, { src, set, width, height }: (typeof HERO_SHOTS)['phone']) =>
+  `--${name}:url(${src});--${name}-set:${set};--${name}-w:${px(width)};--${name}-h:${px(height)}`;
 ---
 
 <div class="pjh" data-scene="projects">
@@ -73,18 +75,12 @@ const { desktop, phone } = HERO_SHOTS;
           </svg>
         </span>
       </div>
-      <picture class="pjh-window__page">
-        <source media="(min-width: 64rem)" srcset={desktop.srcset} width={desktop.width} height={desktop.height} />
-        <img
-          data-scene-shot
-          src={phone.src}
-          srcset={phone.srcset}
-          width={phone.width}
-          height={phone.height}
-          alt=""
-          decoding="async"
-        />
-      </picture>
+      {/* one picture: projects.css takes the drawing's from these, and a background that is not used is not loaded,
+          with or without script */}
+      <span
+        class="pjh-window__page"
+        data-scene-shot
+        style={`${pictureOf('phone', HERO_SHOTS.phone)};${pictureOf('desk', HERO_SHOTS.desktop)};--desk-sharp:url(${HERO_SHOTS.desktop.sharp})`}></span>
     </div>
 
     <div class="pjh-dock" data-scene-dock style={`--x:${px(SCENE.dock[0])};--y:${px(SCENE.dock[1])}`}>

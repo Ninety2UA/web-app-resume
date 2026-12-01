@@ -252,6 +252,36 @@ describe('the logo intro', () => {
   }, 30000);
 });
 
+describe('the close', () => {
+  it.each([
+    [390, 0.16],
+    [390, 0.48],
+    [1440, 0.3],
+  ])('types its words where a visitor stops, at %i px with %d of it on screen', async (width, share) => {
+    const { page } = await open({ width, height: 900 });
+    await page.goto(`${origin}/`);
+    await page.evaluate(() => document.fonts.ready);
+    const seen = await page.evaluate(async (share: number) => {
+      const band = document.querySelector('.close__band')!;
+      const box = band.getBoundingClientRect();
+      const end = scrollY + box.top - innerHeight + box.height * share;
+      for (let y = scrollY; y < end; y += 80) {
+        scrollTo({ top: Math.min(end, y + 80), behavior: 'instant' });
+        await new Promise(requestAnimationFrame);
+      }
+      scrollTo({ top: end, behavior: 'instant' });
+      const now = band.getBoundingClientRect();
+      return (innerHeight - now.top) / now.height;
+    }, share);
+    expect(seen).toBeCloseTo(share, 1);
+    const letters = () =>
+      page.evaluate(() => [...document.querySelectorAll('[data-close-char]')].map((c) => Number(getComputedStyle(c).opacity)));
+    await expect.poll(async () => (await letters()).every((o: number) => o > 0.9), { timeout: 8000 }).toBe(true);
+    expect((await letters()).length).toBeGreaterThan(0);
+    await page.close();
+  }, 40000);
+});
+
 describe('every page', () => {
   it.each(PAGES)('%s plays with no console error and no content security policy violation', async (path) => {
     for (const [width, height] of [[1440, 900], [390, 844]]) {

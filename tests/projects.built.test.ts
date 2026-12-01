@@ -20,6 +20,7 @@ import { fileURLToPath } from 'node:url';
 import { JSDOM } from 'jsdom';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PROJECT_LINKS, projects } from '../src/content/projects';
+import * as knowledge from '../src/lib/ai/knowledge';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const STATIC = `${ROOT}/.vercel/output/static/`;
@@ -45,6 +46,24 @@ const GROUPS: Array<[string, string, string[]]> = [
   ['how-i-work', 'How I work', ['my-system']],
 ];
 const ALL_ROWS = GROUPS.flatMap(([, , ids]) => ids);
+
+// The repository is private, so its own address answers 404 (ruling 136); the drawn window's address bar is a picture.
+describe('Awesome Agents & Apps while its repository is private', () => {
+  const REPOSITORY = 'github.com/Ninety2UA/awesome-agents-and-apps';
+
+  it.each(['index.html', 'projects/index.html', 'blog/index.html'])('%s links it to the GitHub profile', (file) => {
+    const doc = parse(readFileSync(`${STATIC}${file}`, 'utf8'));
+    const hrefs = [...doc.querySelectorAll('a[href]')].map((a) => a.getAttribute('href')!);
+    expect(hrefs).toContain('https://github.com/Ninety2UA');
+    expect(hrefs.filter((href) => href.includes(REPOSITORY))).toEqual([]);
+  });
+
+  it('Ask gives the GitHub profile too', () => {
+    expect(PROJECT_LINKS['awesome-agents-and-apps']).toBe('https://github.com/Ninety2UA');
+    expect(JSON.stringify(knowledge)).toContain('**Awesome Agents & Apps** (https://github.com/Ninety2UA)');
+    expect(JSON.stringify(knowledge)).not.toContain(REPOSITORY);
+  });
+});
 
 describe('the built Projects page', () => {
   let doc: Document;
@@ -80,7 +99,10 @@ describe('the built Projects page', () => {
       const win = scene.querySelector('[data-scene-window="browser"]')!;
       expect(collapse(win.querySelector('[data-scene-url]')?.textContent)).toBe('agent-triforge.dbenger.com');
       expect(win.querySelector('[data-scene-controls]')).not.toBeNull();
-      expect(win.querySelector('img[data-scene-shot]')?.getAttribute('src')).toMatch(/\.webp$/);
+      const shot = win.querySelector('[data-scene-shot]')!.getAttribute('style')!;
+      for (const name of ['phone', 'desktop']) {
+        for (const size of ['1x', '2x']) expect(shot).toMatch(new RegExp(`url\\(/_astro/hero-${name}@${size}\\.[\\w-]+\\.webp\\) ${size}`));
+      }
       expect(collapse(scene.querySelector('[data-scene-agent]')?.textContent)).toBe('Agent');
       expect(scene.querySelector('[data-scene-agent] [data-scene-arrow]')).not.toBeNull();
       expect(scene.querySelector('[data-scene-dock]')).not.toBeNull();

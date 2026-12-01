@@ -13,7 +13,8 @@
   --d1-band: #f4f4f5; /* the close */
   --d1-band-grey: #fafafa; /* Collaboration's AI section only */
 
-  /* emerald: links, the one marker per view, the pointer tag and the selected icon label; nothing else is green */
+  /* emerald: links, the one marker per view, the pointer tag, the selected icon label and what is under the mouse
+     (hover.css); nothing else is green */
   --d1-accent: #007a55;
   --d1-accent-hover: #006045;
   --d1-accent-tint: #ecfdf5;
@@ -45,7 +46,7 @@
   --d1-text-hero-tracking: -0.035em;
   --d1-text-hero-phone: 40px; /* every phone H1 */
   --d1-text-hero-phone-leading: 44px;
-  --d1-text-close: 176px;
+  --d1-text-close: 144px;
   --d1-text-nav: 15px;
   --d1-text-nav-leading: 20px;
   --d1-weight-nav: 450;

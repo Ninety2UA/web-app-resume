@@ -36,7 +36,8 @@ export function bindStationLink(doc: Document): void {
     field.focus({ preventScroll: true });
     if (reduce) return;
     // a key pressed while the smooth scroll still runs would stop it short (the browser brings the caret into view
-    // where it is), leaving Ask's button below the screen: the first key lands the jump at once instead
+    // where it is), leaving Ask's button below the screen: the first key lands the jump at once instead. Time ends the
+    // wait, never scrollend: on a slow phone the end of an earlier scroll is reported only after the press
     const land = () => {
       done();
       go('auto');
@@ -44,12 +45,10 @@ export function bindStationLink(doc: Document): void {
     const done = () => {
       field.removeEventListener('keydown', land);
       field.removeEventListener('beforeinput', land);
-      doc.removeEventListener('scrollend', done);
       clearTimeout(timer);
     };
     field.addEventListener('keydown', land);
     field.addEventListener('beforeinput', land);
-    doc.addEventListener('scrollend', done);
     const timer = setTimeout(done, 1500);
   });
 }

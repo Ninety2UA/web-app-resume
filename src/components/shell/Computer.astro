@@ -5,8 +5,9 @@
  * (icons, windows, the dock, the Agent pointer) in the default slot, drawn on the 702 x 446 screen.
  *
  * Size: 704 x 488 at 1440, scaled as one by min(1, (viewport / 2 - 16) / 704) from 1024 px up, so its left edge can
- * sit on the page's centre line and its right edge 16 px from the screen's. Below 1024 px it is the phone's 400 px
- * tall window at the content width, unscaled: the slot draws its phone layout there.
+ * sit on the page's centre line and its right edge 16 px from the screen's. Below 1024 px it takes the content width.
+ * In a window of 600 px or more it still shows the desktop's desk, scaled to that width (Blog's has its own fluid
+ * layout); narrower, it is 400 px tall and the slot draws its phone layout, unscaled.
  *
  * The computer is a picture of the page's content, so the title bar and the screen are hidden from assistive
  * technology, and the page's own content is the keyboard and screen-reader path. A screen with live targets is not
@@ -24,7 +25,7 @@ const { route } = Astro.props;
 const label = COMPUTER.labels[route];
 ---
 
-<div class="computer" data-computer>
+<div class:list={['computer', route !== '/blog' && 'computer--desk']} data-computer>
   <div class="computer__stage">
     <div class="computer__bar" aria-hidden="true">
       <span class="computer__title">

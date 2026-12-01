@@ -159,6 +159,17 @@ describe('header and footer', () => {
     expect(button.getAttribute('aria-expanded')).toBe('false');
   });
 
+  it('the header carries the Gmail, LinkedIn and GitHub marks, in that order, right before "Book a call" (ruling 139i)', async () => {
+    const doc = await render(Header, { route: '/' });
+    const marks = doc.querySelector('.site-header__marks')!;
+    expect([...marks.querySelectorAll('a')].map((a) => [a.getAttribute('aria-label'), a.getAttribute('href')])).toEqual([
+      ['Email domi@dbenger.com', 'mailto:domi@dbenger.com'],
+      ['LinkedIn', 'https://www.linkedin.com/in/dombenger'],
+      ['GitHub', 'https://github.com/Ninety2UA'],
+    ]);
+    expect(text(marks.nextElementSibling!)).toBe('Book a call');
+  });
+
   it('the footer says "Product, analytics and AI.", names no city, and lists the five Elsewhere links', async () => {
     const doc = await render(Footer, { route: '/' });
     const footer = doc.querySelector('footer')!;
@@ -249,7 +260,7 @@ describe('in a browser', () => {
   type Page = any;
   let server: Server;
   let origin = '';
-  let browser: { newPage(): Promise<Page>; close(): Promise<void> };
+  let browser: { newPage(): Promise<Page>; newContext(options: object): Promise<{ newPage(): Promise<Page>; close(): Promise<void> }>; close(): Promise<void> };
 
   // Playwright from the project when it is installed there, else the copy installed globally with npm
   function loadPlaywright() {
@@ -319,6 +330,97 @@ describe('in a browser', () => {
     await page.waitForTimeout(300);
     expect(await tip()).toBe('1');
     await page.close();
+  });
+
+  // ruling 173c: the mouse and a key can each ask for one, and they would cover each other
+  it.each([
+    ['/', '.ai-toolbar--hero .ai-toolbar__cell'],
+    ['/blog', '.ai-toolbar--footer .ai-toolbar__cell'],
+    ['/', '.close__cell'],
+  ])('%s %s: one tip at a time, the one asked for last', async (path, selector) => {
+    for (const forcedColors of ['none', 'active']) {
+      const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, forcedColors, bypassCSP: true });
+      const page = await context.newPage();
+      await page.addInitScript(() => {
+        Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async () => {} } });
+        addEventListener('click', (e) => e.preventDefault(), true);
+      });
+      await page.goto(`${origin}${path}`);
+      await page.waitForFunction((s: string) => [...document.querySelectorAll<HTMLButtonElement>(s)].every((el) => !el.disabled), selector);
+      const cells = page.locator(selector);
+      await cells.first().evaluate((el: Element) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      await page.waitForTimeout(700);
+      // the most that were ever in sight together, by each drawn frame
+      await page.evaluate((s: string) => {
+        const w = window as any;
+        w.__most = 0;
+        const look = () => {
+          const seen = [...document.querySelectorAll(s)].filter((el) => Number(getComputedStyle(el, '::after').opacity) > 0.01).length;
+          w.__most = Math.max(w.__most, seen);
+          requestAnimationFrame(look);
+        };
+        look();
+      }, selector);
+      const shown = async () => {
+        await page.waitForTimeout(700);
+        return cells.evaluateAll((all: Element[]) => all.flatMap((el, i) => (getComputedStyle(el, '::after').opacity === '1' ? [i] : [])));
+      };
+      const at = async (i: number) => {
+        const box = await cells.nth(i).boundingBox();
+        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 3 });
+      };
+      const key = async (i: number) => {
+        await cells.nth(i - 1).focus();
+        await page.keyboard.press('Tab');
+        expect(await cells.nth(i).evaluate((el: Element) => el.matches(':focus-visible'))).toBe(true);
+      };
+      await at(3);
+      expect(await shown(), 'the mouse').toEqual([3]);
+      // the key's focus comes from outside, so it is never on a tip of its own on the way
+      await key(1);
+      expect(await shown(), 'then a key').toEqual([1]);
+      await page.keyboard.press('Tab');
+      expect(await shown(), 'and another').toEqual([2]);
+      await at(0);
+      expect(await shown(), 'the mouse again').toEqual([0]);
+      // a press gives it the focus, which a key then shows
+      await page.mouse.down();
+      await page.mouse.up();
+      await at(3);
+      expect(await shown(), 'a press, and the mouse goes on').toEqual([3]);
+      await page.keyboard.press('Shift');
+      await page.keyboard.press('a');
+      const ringed = await cells.evaluateAll((all: Element[]) => all.findIndex((el) => el.matches(':focus-visible')));
+      expect(ringed, 'the pressed one').toBe(0);
+      expect(await shown(), 'a key shows the focus').toEqual([0]);
+      await page.keyboard.press('Escape');
+      expect(await shown(), 'Escape').toEqual([]);
+      await at(2);
+      expect(await shown(), 'the mouse after Escape').toEqual([2]);
+      await page.mouse.move(5, 450);
+      expect(await shown(), 'the mouse leaves').toEqual([0]);
+      expect(await page.evaluate(() => (window as any).__most)).toBe(1);
+      await context.close();
+    }
+  }, 90_000);
+
+  it('without script a tip is the key\'s, and the mouse shows its own when nothing has the focus', async () => {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, javaScriptEnabled: false });
+    const page = await context.newPage();
+    await page.goto(`${origin}/`);
+    const cells = page.locator('.close__cell');
+    await cells.first().scrollIntoViewIfNeeded();
+    const shown = async () => {
+      await page.waitForTimeout(700);
+      return cells.evaluateAll((all: Element[]) => all.flatMap((el, i) => (getComputedStyle(el, '::after').opacity === '1' ? [i] : [])));
+    };
+    const box = await cells.nth(2).boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    expect(await shown()).toEqual([2]);
+    await cells.nth(0).focus();
+    await page.keyboard.press('Tab');
+    expect(await shown()).toEqual([1]);
+    await context.close();
   });
 
   // WCAG 1.4.13: Escape dismisses a tip, and it stays dismissed while the pointer moves within its control (onto
@@ -555,7 +657,7 @@ describe('in a browser', () => {
     await page.close();
   });
 
-  it.each(['/', '/experience', '/projects', '/collaboration', '/blog'])('at 1440 px the close on %s sits on the board\'s lines: buttons at 388, the 40 px strip at 464', async (path) => {
+  it.each(['/', '/experience', '/projects', '/collaboration', '/blog'])('at 1440 px the close on %s is eight rows tall and sits on its board\'s lines: buttons at 303, the 40 px strip at 375', async (path) => {
     const page = await browser.newPage();
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`${origin}${path}`);
@@ -567,9 +669,64 @@ describe('in a browser', () => {
         const b = close.querySelector(sel)!.getBoundingClientRect();
         return [Math.round((b.top - band.top) * 2) / 2, Math.round((b.bottom - band.top) * 2) / 2];
       };
-      return { button: box('.close__button')[0], strip: box('.close__strip') };
+      return { band: band.height, button: box('.close__button')[0], strip: box('.close__strip') };
     });
-    expect(at).toEqual({ button: 388, strip: [464, 504] });
+    expect(at).toEqual({ band: 512, button: 303, strip: [375, 415] });
+    await page.close();
+  });
+
+  it('the close\'s squares fill eight rows and leave the words\' box clear, the left staircase on the bottom row', async () => {
+    const page = await browser.newPage();
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`${origin}/`);
+    const { outlines, ink, svg }: { outlines: number[][]; ink: number[][]; svg: string | null } = await page.evaluate(() => {
+      const field = document.querySelector('.close__field--desktop')!;
+      const at = (sel: string) => [...field.querySelectorAll(sel)].map((r) => [Number(r.getAttribute('x')), Number(r.getAttribute('y'))]);
+      return { outlines: at('.close__outlines rect'), ink: at('.close__ink rect'), svg: field.getAttribute('viewBox') };
+    });
+    expect(svg).toBe('0 0 1408 512');
+    expect(outlines).toHaveLength(88);
+    expect(outlines.filter(([x, y]) => x + 47 > 344 && x < 1064 && y + 47 > 80 && y < 431)).toEqual([]);
+    expect(Math.max(...ink.map(([, y]) => y))).toBe(7 * 64 + 8);
+    expect(ink.at(-1)).toEqual([21 * 64 + 8, 8]);
+    await page.close();
+  });
+
+  it('at 1440 px the close\'s typing line ends above the buttons and the Agent at rest', async () => {
+    const page = await browser.newPage();
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`${origin}/`);
+    const [caret, button, pointer] = await page.evaluate(() =>
+      ['.close__caret', '.close__button', '.close__pointer'].map((sel) => {
+        const r = document.querySelector(sel)!.getBoundingClientRect();
+        return { top: r.top, bottom: r.bottom, height: r.height };
+      }),
+    );
+    expect(caret.height).toBeCloseTo(133, 0);
+    expect(button.top - caret.bottom).toBeGreaterThan(24);
+    expect(pointer.top - caret.bottom).toBeGreaterThan(24);
+    await page.close();
+  });
+
+  it.each([1024, 1100, 1199, 1200, 1440])('at %i px the close\'s button text is at least 12.5 px on screen and fits its button', async (width) => {
+    const page = await browser.newPage();
+    await page.setViewportSize({ width, height: 900 });
+    for (const path of ['/', '/experience', '/projects', '/collaboration', '/blog']) {
+      await page.goto(`${origin}${path}`);
+      const buttons = await page.evaluate(() => {
+        const stage = document.querySelector<HTMLElement>('.close__stage')!;
+        const scale = stage.getBoundingClientRect().width / stage.offsetWidth;
+        return [...document.querySelectorAll<HTMLElement>('.close__button')].map((b) => ({
+          size: Number.parseFloat(getComputedStyle(b).fontSize) * scale,
+          fits: b.scrollWidth <= b.clientWidth && b.offsetHeight === 48,
+        }));
+      });
+      expect(buttons.length).toBeGreaterThan(0);
+      for (const b of buttons) {
+        expect(b.size, path).toBeGreaterThanOrEqual(12.5);
+        expect(b.fits, path).toBe(true);
+      }
+    }
     await page.close();
   });
 
@@ -612,6 +769,37 @@ describe('in a browser', () => {
     expect(at.scroll).toBeLessThanOrEqual(320);
     expect(at.menu).toBeLessThanOrEqual(320);
     expect(at.book).toBeLessThanOrEqual(at.menu);
+    await page.close();
+  });
+
+  it.each([
+    [1024, false],
+    [1024, true],
+    [1440, false],
+  ])('at %i px the header\'s parts stand apart in one line inside the screen (WCAG text spacing: %s)', async (width, spacing) => {
+    const page = spacing ? await spaced('/', width) : await browser.newPage();
+    if (!spacing) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`${origin}/`);
+    }
+    const parts = await page.evaluate(() =>
+      ['.site-header__lockup', '.site-header__nav', '.site-header__marks', '.site-header__book'].map((sel) => {
+        const r = document.querySelector(sel)!.getBoundingClientRect();
+        return { left: r.left, right: r.right, height: r.height };
+      }));
+    for (let i = 1; i < parts.length; i++) expect(parts[i].left - parts[i - 1].right, `part ${i}`).toBeGreaterThanOrEqual(8);
+    expect(parts[3].right).toBeLessThanOrEqual(width - 16);
+    // the page links stand in the middle of the screen (ruling 140)
+    if (!spacing) expect(Math.abs((parts[1].left + parts[1].right) / 2 - width / 2)).toBeLessThanOrEqual(0.5);
+    for (const part of parts) expect(part.height).toBeLessThanOrEqual(36);
+    await page.close();
+  });
+
+  it('below 1024 px the marks leave the bar for the menu', async () => {
+    const page = await browser.newPage();
+    await page.setViewportSize({ width: 1023, height: 900 });
+    await page.goto(`${origin}/`);
+    expect(await page.locator('.site-header__marks').isVisible()).toBe(false);
     await page.close();
   });
 
@@ -704,7 +892,7 @@ describe('in a browser', () => {
     return [...new Set(out)];
   };
   it.each([320, 390, 1024, 1440])('at %i px WCAG text spacing cuts, pushes off or overprints no text on any page', async (width) => {
-    const context = await (browser as unknown as { newContext(o: object): Promise<{ newPage(): Promise<Page>; close(): Promise<void> }> }).newContext({
+    const context = await browser.newContext({
       viewport: { width, height: 900 },
       reducedMotion: 'reduce',
       bypassCSP: true,

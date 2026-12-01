@@ -1,7 +1,8 @@
 ---
 /**
- * The Home workstation (design inventory 2.1, section 3): a D1 window, 1040 x 560 across the container from 1024 px
- * (scaled down with the width below 1072 px), 400 px tall at the content width below 1024 px. Top bar: mark C, the
+ * The Home workstation (design inventory 2.1, section 3): a D1 window, 1040 x 568 across the container from 1024 px
+ * (scaled down with the width below 1072 px), 500 to 542 px tall with its icons on both sides from a 600 px window
+ * (the tablet's layout), 400 px tall at the content width below that. Top bar: mark C, the
  * window's name and the live clock (the time only). On the W8 wallpaper: the desktop icons (two columns and the PDF beside the
  * first on the desktop, a 3 x 3 grid on the phone), the Ask window over them with its example answered, the Agent
  * Triforge window closed, the dock and the Agent pointer.
@@ -71,7 +72,7 @@ const MUTED = '#52525C';
 ---
 
 <div class="home-station-wrap">
-  <div class="home-station" data-station data-home-entrance>
+  <div class="home-station" data-station>
     <div class="home-station__stage" inert aria-hidden="true">
       <div class="home-station__bar">
         <span class="home-station__title"><Logo size={16} /><span>{ws.title}</span></span>

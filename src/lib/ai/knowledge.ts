@@ -140,7 +140,7 @@ Geo Health compares acquisition performance by country and operating system. It 
 **pMax Performance Pack** (https://github.com/Ninety2UA/pmax-pack)
 Full Performance Max reporting, with cohort CPA and ROAS. An operator-owned Google Ads pipeline for BigQuery: one Cloud Run Job extracts Performance Max data every night, validates it and publishes eight reporting tables for Data Studio.
 
-**Awesome Agents & Apps** (https://github.com/Ninety2UA/awesome-agents-and-apps)
+**Awesome Agents & Apps** (https://github.com/Ninety2UA)
 AI agents and apps for business problems, in every major framework. A catalog of working agents and apps, grouped by the business problem each one solves, with every entry running from its own folder.
 
 **My System** (https://my-system.dbenger.com)

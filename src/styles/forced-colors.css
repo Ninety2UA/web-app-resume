@@ -1,0 +1,210 @@
+/* Where a system forces its own colours (Windows contrast themes), a fill turns into the page's own colour (ruling
+   171b, c and g, 174a and b). What only a fill shows needs something else there: what is chosen, the edge of a filled
+   button, a line or a mark that is a small filled box. What answers the mouse is in hover.css, and the toolbar in shell.css.
+   A part that keeps its colours (forced-color-adjust: none) always has a pair of system colours; Projects' picture
+   has no words. */
+
+/* An SVG's lines and fills are never forced: ink goes missing on a dark theme, and white on a light one. So what a
+   drawing has in ink takes the text's colour, and what it has in white the page's (ruling 173f). Emerald stays. In the
+   base layer, which comes before a component's own colours. */
+@layer base {
+  @media (forced-colors: active) {
+    svg {
+      :is([fill='#09090B' i], [fill='#18181B' i], [fill='#3F3F46' i]) {
+        fill: CanvasText;
+      }
+      :is([stroke='#09090B' i], [stroke='#18181B' i], [stroke='#3F3F46' i], [stroke='#52525C' i], [stroke='#00D492' i]) {
+        stroke: CanvasText;
+      }
+      :is([fill='#FFFFFF' i], [fill='#FFF' i], [fill='#E4E4E7' i]) {
+        fill: Canvas;
+      }
+      :is([stroke='#FFFFFF' i], [stroke='#FFF' i]) {
+        stroke: Canvas;
+      }
+    }
+    /* white on a tile that was dark, and is the page's colour here */
+    .home-station__tile,
+    .home-station__dock-app--on,
+    .xh-icon__tile,
+    .xh-dock__item--ask,
+    .pjh-dock__item--on,
+    .cs-dock__item--ask,
+    .contact-screen__tile--terminal,
+    .contact-screen__check,
+    .blog-desk__app--terminal {
+      [stroke] {
+        stroke: CanvasText;
+      }
+    }
+  }
+}
+
+@layer utilities {
+  @media (forced-colors: active) {
+    /* ---------- drawings that take their colours from a stylesheet (ruling 173f) ---------- */
+    /* a colour set on an SVG itself is not forced either; the one it would inherit is */
+    svg {
+      color: inherit;
+    }
+    .close__ink rect:not(.close__emerald),
+    .close__light,
+    .stair-mark__cell:not(.stair-mark__cell--5),
+    .home-ask__mark-cell:not(.home-ask__mark-cell--top),
+    .s1-t-group {
+      fill: CanvasText;
+    }
+    .close__edge,
+    .s1-group,
+    .s1-card,
+    .s1-chip,
+    .s1-dark {
+      stroke: CanvasText;
+    }
+    .stair-mark--dark .stair-mark__cell--5 {
+      fill: var(--d1-accent);
+    }
+    /* a picture made with image-set() would be taken away, where an <img> stays (ruling 173g) */
+    .pjh-window__page {
+      forced-color-adjust: none;
+    }
+
+    /* ---------- what is chosen ---------- */
+    .xp-filter__fill,
+    .pj-filter__fill,
+    .cs-seg__thumb,
+    .contact-chip[aria-pressed='true'] {
+      forced-color-adjust: none;
+      border-color: Highlight;
+      background: Highlight;
+      color: HighlightText;
+      outline-color: HighlightText;
+    }
+    .xp-filter__fill *,
+    .pj-filter__fill *,
+    .cs-seg__thumb * {
+      color: HighlightText;
+    }
+    /* its ring would lie outside it, on the page */
+    .contact-chip[aria-pressed='true']:focus-visible {
+      outline-color: CanvasText;
+    }
+    /* below 1024 px Collaboration's links are a strip of cells; from there a line marks the one */
+    @media not (min-width: 64rem) {
+      .co-index__link[aria-current='true'] {
+        forced-color-adjust: none;
+        background: Highlight;
+        color: HighlightText;
+        outline-color: HighlightText;
+      }
+    }
+
+    /* ---------- lines that are a strip's ground, seen between its cells ---------- */
+    .xp-filter__cells,
+    .pj-filter__cells {
+      forced-color-adjust: none;
+      background: CanvasText;
+
+      /* not the fill: the browser would put the page's colour behind its words */
+      > :where(:not(.xp-filter__fill, .pj-filter__fill)) {
+        forced-color-adjust: auto;
+      }
+    }
+    /* from 1024 px the list is no strip: it has no ground to see (ruling 172c) */
+    @media not (min-width: 64rem) {
+      .co-index__list {
+        forced-color-adjust: none;
+        background: CanvasText;
+
+        > * {
+          forced-color-adjust: auto;
+        }
+      }
+    }
+
+    /* ---------- small filled boxes: marks, bullets, typing cursors, and the phone drawing's lines (ruling 174a) ----------
+       A new one belongs here: without words, a box is seen by its fill alone. */
+    .xp-index__rule,
+    .pj-index__rule,
+    .drafter__menu button[aria-checked='true']::after,
+    .article-body ul > li::before,
+    .xp-bullets > li::before,
+    .pj-bullets > li::before,
+    .close__caret,
+    .home-station__caret,
+    .xh-term__caret,
+    .blog-desk__caret,
+    .s1p__port,
+    .s1p__line,
+    .s1p__return,
+    .s1p__signal,
+    .s1p__day--today,
+    .s1p__tint--day,
+    .s1p__mark {
+      forced-color-adjust: none;
+      background: CanvasText;
+    }
+    /* lighter than those: an outline, so that their size stays */
+    .s1p__day:not(.s1p__day--today),
+    .s1p__pale,
+    .blog-desk__line {
+      outline: 1px solid CanvasText;
+      outline-offset: -1px;
+    }
+
+    /* ---------- the edge of a black button, or of a light green one (ruling 174b) ----------
+       An outline, so that its size stays. A key's focus has its own. */
+    .skip-link,
+    .site-header__book,
+    .home-button:not(.home-button--ghost),
+    .co-button--filled,
+    .home-ask__go,
+    .home-station__go,
+    .drafter__action,
+    .contact-screen__send {
+      &:not(:focus-visible) {
+        outline: 1px solid;
+        outline-offset: -1px;
+      }
+    }
+
+    /* ---------- a key's focus that would not show (ruling 173i) ---------- */
+    /* its ring is where the mouse's is */
+    .close__button:not(.close__button--ghost):focus-visible {
+      outline-width: 4px;
+    }
+    /* only their border's colour shows it, and that is forced */
+    .contact-input:focus-visible,
+    .agenda__goal:focus-visible,
+    .drafter__box:has(.drafter__text:focus-visible) {
+      outline: 2px solid Highlight;
+      outline-offset: 2px;
+    }
+
+    @media (any-hover: hover) and (any-pointer: fine) {
+      :where(:root:not([data-touch])) {
+        .site-header__book,
+        .home-button:not(.home-button--ghost),
+        .co-button--filled,
+        [data-side='projects'] .cs-button--book,
+        [data-side='team'] .cs-button--resume,
+        .contact-button--filled:not([aria-disabled='true']),
+        .close__button:not(.close__button--ghost),
+        .drafter__action:not([aria-disabled='true']) {
+          &:hover:not(:focus-visible) {
+            outline: 2px solid var(--hover);
+          }
+        }
+        /* these have a border: the outline covers it */
+        [data-side='projects'] .cs-button--book,
+        [data-side='team'] .cs-button--resume,
+        .contact-button--filled:not([aria-disabled='true']) {
+          &:hover:not(:focus-visible) {
+            border-color: var(--hover);
+            outline-offset: -1px;
+          }
+        }
+      }
+    }
+  }
+}

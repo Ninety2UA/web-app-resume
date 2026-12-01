@@ -1,0 +1,19 @@
+---
+/**
+ * Text that Firefox ends the lines of where Chrome does: a word with a slash in it stays whole, because Firefox also
+ * ends a line after a slash, and so does each phrase in `together`, which its text-wrap: balance would part (.keep in
+ * shell.css, for Firefox alone). The text itself is the same.
+ */
+interface Props {
+  text: string;
+  together?: readonly string[];
+}
+
+const { text, together = [] } = Astro.props;
+// the whole word, or its part up to a hyphen or a dash, where every browser may end a line: a tag inside a word changes
+// the word's width in Safari
+const word = '[^\\s/\\u2013\\u2014-]+(?:/[^\\s/\\u2013\\u2014-]+)+';
+const pieces = text.split(new RegExp(`(${[word, ...together].join('|')})`));
+---
+
+{pieces.map((piece, i) => i % 2 ? <span class="keep">{piece}</span> : piece)}

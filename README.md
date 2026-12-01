@@ -126,11 +126,11 @@ src/
   layouts/Base.astro   the page shell: head, SEO, JSON-LD, header and footer
   components/          shell/, home/, experience/, projects/, collaboration/, contact/, blog/
   motion/              the shared clock, the scene runner and scenes/
-  scripts/             rows, hash landing, the "Ask your AI" toolbar, WebMCP
+  scripts/             rows, hash landing, the "Ask your AI" toolbar, the pointer in use, WebMCP
   lib/                 ai/, seo.ts, structured-data.ts, mcp-tools.ts, rate-limit.ts
-  styles/              tokens.css, global.css
+  styles/              tokens.css, global.css, hover.css (what answers the mouse), forced-colors.css
 tests/                 unit tests, island logic, built tests (*.built.test.ts) and fixtures/
-docs/                  STATUS.md, and the records of the old single-file site
+docs/                  STATUS.md, content sources, and notes and plans for sibling sites
 ```
 
 ---

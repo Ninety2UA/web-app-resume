@@ -10,7 +10,6 @@
  * data-prompt. The status region says the same for screen readers. Messages come from the markup (data-done-message,
  * data-blocked-message), so the strings live in one place.
  */
-import { bindTipDismissal } from '../components/shell/tips';
 
 type Clipboardish = { writeText(text: string): Promise<void> } | undefined;
 
@@ -69,5 +68,4 @@ export function bindAskYourAi(root: HTMLElement, clipboard: Clipboardish = navig
 
 export function bindAllAskYourAi(doc: Document = document): void {
   for (const root of doc.querySelectorAll<HTMLElement>('[data-ask-ai]')) bindAskYourAi(root);
-  bindTipDismissal(doc);
 }

@@ -62,5 +62,14 @@ export const ROW_SHOTS: Record<Exclude<ProjectSlug, 'my-system'>, Shot | null> =
   'awesome-agents-and-apps': shot(awesome1, awesome2),
 };
 
+/** A picture CSS draws as a background: `set` is its image-set(), and `sharp` its 2x file. */
+const background = (one: Image, two: Image) => ({
+  src: one.src,
+  sharp: two.src,
+  width: one.width,
+  height: one.height,
+  set: `image-set(url(${one.src}) 1x,url(${two.src}) 2x)`,
+});
+
 /** The hero window: desktop 360 x 334 under a 40 px bar, phone 334 x 226 under a 34 px bar. */
-export const HERO_SHOTS = { desktop: shot(heroDesktop1, heroDesktop2), phone: shot(heroPhone1, heroPhone2) };
+export const HERO_SHOTS = { desktop: background(heroDesktop1, heroDesktop2), phone: background(heroPhone1, heroPhone2) };

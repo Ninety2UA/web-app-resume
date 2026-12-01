@@ -25,7 +25,7 @@ const end = (s: Awaited<ReturnType<typeof stage>>, row: Element, animationName: 
 };
 
 describe('the Home entrance', () => {
-  it('marks the six rows of the film: the name, the sentence, the buttons, the toolbar, the note, the workstation', async () => {
+  it('marks the five rows that rise: the name, the sentence, the buttons, the toolbar, the note, not the workstation (ruling 139f)', async () => {
     const s = await stage(markup);
     expect(rows(s.doc).map((row) => row.className.split(' ')[0])).toEqual([
       'home-hero__title',
@@ -33,7 +33,6 @@ describe('the Home entrance', () => {
       'home-hero__actions',
       'home-hero__toolbar',
       'home-hero__note',
-      'home-station',
     ]);
   });
 
@@ -41,14 +40,14 @@ describe('the Home entrance', () => {
     const s = await stage(markup);
     holdEntrance(s.doc, { win: s.win });
     // JSDOM lays nothing out, so every row starts off screen and held, as on a page opened at #ask
-    expect(held(s.doc)).toEqual([true, true, true, true, true, true]);
-    const [title, , , , , station] = rows(s.doc);
+    expect(held(s.doc)).toEqual([true, true, true, true, true]);
+    const [title, , , , note] = rows(s.doc);
     s.show(title, 0.4);
-    expect(held(s.doc)).toEqual([false, true, true, true, true, true]);
+    expect(held(s.doc)).toEqual([false, true, true, true, true]);
     for (const row of rows(s.doc)) s.show(row, 1);
-    expect(held(s.doc)).toEqual([false, false, false, false, false, false]);
-    s.show(station, 0);
-    expect(held(s.doc)).toEqual([false, false, false, false, false, true]);
+    expect(held(s.doc)).toEqual([false, false, false, false, false]);
+    s.show(note, 0);
+    expect(held(s.doc)).toEqual([false, false, false, false, true]);
   });
 
   it('holds every row while the tab is hidden', async () => {
@@ -56,9 +55,9 @@ describe('the Home entrance', () => {
     holdEntrance(s.doc, { win: s.win });
     for (const row of rows(s.doc)) s.show(row, 1);
     s.tab(false);
-    expect(held(s.doc)).toEqual([true, true, true, true, true, true]);
+    expect(held(s.doc)).toEqual([true, true, true, true, true]);
     s.tab(true);
-    expect(held(s.doc)).toEqual([false, false, false, false, false, false]);
+    expect(held(s.doc)).toEqual([false, false, false, false, false]);
   });
 
   it('lets a row go when its rise ends, not when a shorter fade on it ends', async () => {
@@ -69,14 +68,14 @@ describe('the Home entrance', () => {
     end(s, actions, 'home-fade');
     end(s, title, 'home-rise');
     s.tab(false);
-    expect(held(s.doc)).toEqual([false, true, true, true, true, true]);
+    expect(held(s.doc)).toEqual([false, true, true, true, true]);
   });
 
   it('with reduced motion marks nothing: there is no entrance to hold', async () => {
     const s = await stage(markup, { reduce: true });
     holdEntrance(s.doc, { win: s.win });
     s.tab(false);
-    expect(held(s.doc)).toEqual([false, false, false, false, false, false]);
+    expect(held(s.doc)).toEqual([false, false, false, false, false]);
     expect(s.observed()).toEqual([]);
   });
 });

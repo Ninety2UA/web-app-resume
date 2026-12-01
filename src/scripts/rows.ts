@@ -11,7 +11,7 @@
  *   Inside, optionally, `button[data-rows-toggle][aria-controls]`, rendered `disabled` with no aria-expanded (the
  *   engine enables it and sets its state from the panel; put it in the row's h2), and the panel it controls,
  *   `[data-rows-panel]`, server-rendered with `hidden="until-found"` when closed. The panel's first child is its
- *   content (it fades; keep the panel itself free of padding and borders).
+ *   content (it fades; keep the panel itself free of padding and borders, so it can close to nothing).
  *   `[data-rows-cell]`: decoration for the toggle (the plus cell), hidden when script is off.
  * - `[data-rows-group]`: a group of items with its head; it is hidden while none of its items is shown.
  * - `[data-rows-list]`: the element that holds the items. Its top is "the list reaching the top" for the phone bar,
@@ -23,8 +23,7 @@
  * - `[data-rows-index]` (any number, the phone sheet's included): links `a[href="#id"]` to items, each inside an
  *   optional `[data-rows-entry]` wrapper that is hidden with its item; `[data-rows-index-group]` wraps a group head
  *   and its entries and is hidden while empty. The link of the item being read gets `aria-current="true"` (above the
- *   list, the item the root names in `data-rows-initial="id"` when it is shown, else the first item shown, so one
- *   entry is always current). An
+ *   list, the first item shown, so one entry is always current). An
  *   optional `[data-rows-rule]` inside the index gets `--rows-rule-y` (px) and `--rows-rule-h` (unitless px) for one
  *   rule that slides to the current entry; the index gets `data-rows-has-active` while one is current.
  * - `[data-rows-bar]` (phone): gets `data-shown` while the list's top has passed the top of the viewport and the
@@ -58,6 +57,8 @@
 import { DESKTOP, REDUCED } from '../lib/media';
 
 const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)';
+/** A panel's height sets off at once and slows down gently: at 60 Hz no frame covers more than 15% of the way. */
+const FOLD = { duration: 280, easing: 'cubic-bezier(0.25, 0.5, 0.25, 1)' };
 const DEFAULT_SPY_MARGIN = '-96px 0px -70% 0px';
 /** How long the scroll spy defers to an index click while the page scrolls to the chosen row. */
 const PIN_MS = 1200;
@@ -148,17 +149,19 @@ export function initRows(root: HTMLElement): Rows {
     running.set(el, [...(running.get(el) ?? []), a]);
     return a;
   };
-  /** The height runs on grid rows 0fr to 1fr; while it moves, the panel is a grid and its content clips. */
+  /** While its height moves, a panel clips its content. The height runs in px: grid rows at 0fr keep the content's own
+      padding, so a row closing on them stopped at that height and then jumped shut. */
   const moving = (panel: HTMLElement, on: boolean) => {
-    const content = panel.firstElementChild as HTMLElement | null;
-    panel.style.display = on ? 'grid' : '';
-    if (content) {
-      content.style.minHeight = on ? '0' : '';
-      content.style.overflow = on ? 'hidden' : '';
-    }
+    panel.style.overflow = on ? 'hidden' : '';
+  };
+  /** How much of a panel moves: what is on the screen, or one screen of it when the page is on its way to the row. The
+      rest of a tall panel would move below the screen, unseen, and take most of the time and the distance. */
+  const reach = (panel: HTMLElement, travelling: boolean) => {
+    const { top, height } = panel.getBoundingClientRect();
+    return Math.min(height, travelling ? win.innerHeight : Math.max(0, win.innerHeight - top));
   };
 
-  function setOpen(item: HTMLElement, open: boolean, animate: boolean) {
+  function setOpen(item: HTMLElement, open: boolean, animate: boolean, travelling = false) {
     const toggle = toggleOf(item);
     const panel = panelOf(item);
     if (!toggle || !panel || itemIsOpen(item) === open) return;
@@ -169,6 +172,9 @@ export function initRows(root: HTMLElement): Rows {
     panel.inert = !open;
     if (!open && panel.contains(doc.activeElement)) toggle.focus({ preventScroll: true });
     const content = panel.firstElementChild as HTMLElement | null;
+    // a row turned round partway goes on from the height and the fade it has
+    const partway =
+      content && running.has(panel) ? { height: panel.getBoundingClientRect().height, opacity: win.getComputedStyle(content).opacity } : null;
     stop(panel);
     if (content) stop(content);
     moving(panel, false);
@@ -179,13 +185,21 @@ export function initRows(root: HTMLElement): Rows {
         play(content, [{ opacity: 0 }, { opacity: 1 }], { duration: 120, easing: 'ease' });
         return;
       }
+      const to = reach(panel, travelling);
+      const height = play(panel, [{ height: `${Math.min(partway?.height ?? 0, to)}px` }, { height: `${to}px` }], FOLD);
+      if (!height) return;
       moving(panel, true);
-      const height = play(panel, [{ gridTemplateRows: '0fr' }, { gridTemplateRows: '1fr' }], { duration: 260, easing: EASE_OUT });
-      play(content, [{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], {
-        duration: 200, delay: 40, easing: EASE_OUT, fill: 'backwards',
-      });
-      height?.finished.then(() => moving(panel, false), () => {});
-      if (!height) moving(panel, false);
+      play(
+        content,
+        partway
+          ? [{ opacity: partway.opacity }, { opacity: 1 }]
+          : [{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }],
+        { duration: 200, delay: partway ? 0 : 40, easing: EASE_OUT, fill: 'backwards' },
+      );
+      height.finished.then(() => {
+        stop(panel);
+        moving(panel, false);
+      }, () => {});
       return;
     }
     const done = () => {
@@ -202,12 +216,25 @@ export function initRows(root: HTMLElement): Rows {
       const fade = play(content, [{ opacity: 1 }, { opacity: 0 }], { duration: 120, easing: 'ease', fill: 'forwards' });
       return fade ? void fade.finished.then(done, () => {}) : done();
     }
+    const from = Math.min(partway?.height ?? Infinity, reach(panel, false));
+    const height = play(panel, [{ height: `${from}px` }, { height: '0px' }], { ...FOLD, fill: 'forwards' });
+    if (!height) return done();
     moving(panel, true);
-    play(content, [{ opacity: 1 }, { opacity: 0 }], { duration: 120, easing: EASE_OUT, fill: 'forwards' });
-    const height = play(panel, [{ gridTemplateRows: '1fr' }, { gridTemplateRows: '0fr' }], { duration: 200, easing: EASE_OUT, fill: 'forwards' });
-    if (height) height.finished.then(done, () => {});
-    else done();
+    // the text is gone before the row is closed, but not long before: it must not leave an empty gap that closes
+    play(content, [{ opacity: partway?.opacity ?? 1 }, { opacity: 0 }], { duration: 200, easing: 'ease', fill: 'forwards' });
+    height.finished.then(done, () => {});
   }
+
+  // reduced motion switched on partway: every fold is done at once (ruling 171e)
+  const calm = win.matchMedia?.(REDUCED);
+  if (calm)
+    on(calm, 'change', () => {
+      if (!calm.matches) return;
+      for (const item of items) {
+        const panel = panelOf(item);
+        for (const el of [panel?.firstElementChild, panel]) for (const a of (el && running.get(el)) ?? []) a.finish();
+      }
+    });
 
   for (const item of items) {
     const panel = panelOf(item);
@@ -285,18 +312,13 @@ export function initRows(root: HTMLElement): Rows {
     const crossing = items.filter((item) => intersecting.has(item) && !item.hidden);
     const reading = crossing.find((item) => item.getBoundingClientRect().bottom > readingLine + 1) ?? crossing[0];
     if (reading) return setActive(reading.id);
-    // above the list, the arrival entry is current, as the boards draw it
-    const first = items.find((item) => !item.hidden);
-    if (first && first.getBoundingClientRect().top > readingLine) setActive(arrivalId());
+    // above the list, the first entry shown is current
+    const first = firstShown();
+    if (first && first.getBoundingClientRect().top > readingLine) setActive(first.id);
   }
 
-  /* The entry the boards draw current before the reader reaches the list: the item the root names in
-     data-rows-initial (Collaboration's board marks its AI section's tab), else the first row shown (Experience and
-     Projects open row 1 on arrival). A named item the filter hides gives way to the first row shown. */
-  function arrivalId(): string | null {
-    const named = byId.get(root.dataset.rowsInitial ?? '');
-    if (named && !named.hidden) return named.id;
-    return items.find((item) => !item.hidden)?.id ?? null;
+  function firstShown() {
+    return items.find((item) => !item.hidden);
   }
 
   let observer: IntersectionObserver | undefined;
@@ -410,7 +432,7 @@ export function initRows(root: HTMLElement): Rows {
     // the visitor's choice counts as well as what the list shows: during the filter's fade the list still shows the
     // last choice, and a row the new one hides would vanish as the fade ends
     if (item.hidden || !shows(item, chosen())) setFilter('all');
-    setOpen(item, true, smooth);
+    setOpen(item, true, smooth, true);
     pinnedUntil = win.performance.now() + PIN_MS;
     // browsers without scrollend (Safari) look again once the pin has run out
     win.clearTimeout(pinTimer);
@@ -492,7 +514,7 @@ export function initRows(root: HTMLElement): Rows {
   // ---------- the phone bar ----------
   function labelBar() {
     if (!barLabel) return;
-    const id = active ?? arrivalId();
+    const id = active ?? firstShown()?.id;
     const link = links.find((l) => idOf(l) === id);
     if (!id || !link || barLabel.dataset.rowsFor === id) return;
     barLabel.dataset.rowsFor = id;

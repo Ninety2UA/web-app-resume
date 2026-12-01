@@ -9,7 +9,7 @@
  * the band is on screen (the caret is drawn for it, hidden in the still). Place it last in the page's main; it brings
  * the space above it (184 px at 1440, 96 on the phone), in place of the page's own end space.
  *
- * Desktop (1024 px and up) is the 1440 x 672 picture (the 1408 x 640 band and its 16 px gutter), scaled as one to the
+ * Desktop (1024 px and up) is the 1440 x 544 picture (the 1408 x 512 band and its 16 px gutter), scaled as one to the
  * width up to 1440 and centred beyond it. Below 1024 px it is the phone band, 358 x 486, inside a 16 px gutter.
  */
 import { CLOSE, CONTACT_CELLS } from '../../content/shell';
@@ -111,8 +111,6 @@ const fields: [string, Field][] = [
 
 <script>
   import { mountClose } from '../../motion/scenes/close';
-  import { bindTipDismissal } from './tips';
-  bindTipDismissal();
   for (const close of document.querySelectorAll<HTMLElement>('[data-close]')) {
     mountClose(close);
     /* A visitor's text spacing (WCAG 1.4.12) can make the typed word wider than the band, which clips it: then the word,

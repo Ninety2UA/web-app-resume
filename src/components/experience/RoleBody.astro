@@ -4,6 +4,7 @@
  * blocks in the order the text runs: sub-sections with bullets, bare bullet lists, Key Projects boxes and chips.
  */
 import type { ExperienceRole } from '../../content/types';
+import Keep from '../shell/Keep.astro';
 import Rich from './Rich.astro';
 
 interface Props {
@@ -57,7 +58,7 @@ const hasIntro = !!(role.badge || role.summary);
                       </a>
                     )}
                   </div>
-                  <p class="xp-project__body">{project.body}</p>
+                  <p class="xp-project__body"><Keep text={project.body} /></p>
                   {project.chips.length > 0 && (
                     <ul class="xp-chips xp-chips--in-box">
                       {project.chips.map((chip) => (

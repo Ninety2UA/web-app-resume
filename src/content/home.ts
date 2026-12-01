@@ -79,8 +79,8 @@ export interface HomePage {
       readonly subtitle: string | null;
       readonly items: readonly HomeWorkItem[];
     }[];
-    /** The my-system.dbenger.com screenshot under "How I work". */
-    readonly screenshot: { readonly url: string; readonly caption: string };
+    /** The my-system.dbenger.com screenshot under "How I work", with the link under it (ruling 140e). */
+    readonly screenshot: { readonly url: string; readonly link: { readonly label: string; readonly href: string } };
   };
   readonly career: {
     readonly heading: string;
@@ -144,14 +144,14 @@ export const home: HomePage = {
   now: {
     heading: 'What I do now',
     paragraph:
-      "Since February 2025 I've worked independently on product, analytics and AI. I design and build agent systems, data products and automation, and I run the agency Three Dots with a former Google colleague.",
+      "Since February 2025 I've worked independently on product, analytics, AI, growth and marketing. I design and build agent systems, data products and automation. I also work on user acquisition for apps, games and e-commerce, set up marketing measurement, run experiments and advise on growth strategy.",
     cells: [
       { title: '8 years at Google', text: 'Dublin, Hamburg and Amsterdam,\n2017 to 2025.' },
       { title: 'Remote', text: 'Working with teams across Europe.' },
-      { title: '20+ projects', text: 'Shipped end to end since 2025.' },
+      { title: 'Growth and code', text: 'I work on user acquisition and build\nthe tools that measure it.' },
       { title: 'Agent systems', text: 'Agents that run a whole process\nend to end, on your data.' },
       { title: 'Data products', text: 'Pipelines, warehouses and dashboards\nyour team can run.' },
-      { title: 'Automation', text: 'Workflows in n8n, Make, Zapier\nor custom code.' },
+      { title: 'Automation', text: 'AI that handles the work\nyour team repeats every day.' },
     ],
   },
   ask: {
@@ -276,7 +276,10 @@ export const home: HomePage = {
         items: [item('my-system', 'My System', 'How my agentic system works.', 'Live site')],
       },
     ],
-    screenshot: { url: 'my-system.dbenger.com', caption: 'The live page, November 2026' },
+    screenshot: {
+      url: 'my-system.dbenger.com',
+      link: { label: 'See My System', href: PROJECT_LINKS['my-system'] },
+    },
   },
   career: {
     heading: 'Before this, Google',
@@ -325,10 +328,10 @@ export const home: HomePage = {
       { title: 'Data and analytics', lines: ['Performance engine', 'BigQuery and BI', 'AI-narrated reports'] },
       {
         title: 'Growth and measurement',
-        lines: ['App measurement', 'SKAdNetwork', 'Incrementality', 'UA creative'],
+        lines: ['App measurement', 'Paid acquisition', 'Incrementality', 'UA creative'],
       },
       { title: 'Strategy and advisory', lines: ['Platform partnerships', 'Unit economics'] },
-      { title: 'Workshops', lines: ['90 minutes to two days', 'SKAN, BigQuery, agents'] },
+      { title: 'Workshops', lines: ['90 minutes to two days', 'AI strategy', 'Coding agents', 'AI for analytics'] },
     ],
   },
   method: { heading: 'Audit, build, operate', stages: STAGES },

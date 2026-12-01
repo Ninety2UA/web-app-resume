@@ -37,7 +37,8 @@ instead, under that repository's rules.
 - **Other packages:** `@astrojs/sitemap`, `@astrojs/rss` (the feed), `@modelcontextprotocol/sdk` (the MCP route),
   `resend` (the contact route). Gemini is called with plain `fetch`, no SDK.
 - **Types and tests:** TypeScript, strict (`astro check`). vitest 5 with jsdom; built tests read the prerendered output;
-  browser tests drive Playwright (Chromium, and WebKit on Experience, Projects and Collaboration).
+  browser tests drive Playwright: Chromium, WebKit on some pages, and Firefox for the scaled drawings where Playwright
+  has it installed. Playwright's WebKit is not Safari; check layout and scaling changes in Safari too.
 - **Runtime:** Node 22.23.4 or newer (`engines`), npm (`package-lock.json`), and `python3` for the build's site check.
 
 ## Commands
@@ -175,8 +176,17 @@ real `RESEND_API_KEY` in `.env.local` sends real mail.
 - `scene.ts`: `mountScene` plays a scene over the markup, which is the designed still frame. With reduced motion
   nothing is built and the still stays. Otherwise a scene starts once the fonts are in and the largest text is painted,
   and plays only while 15% of it is on screen and the tab is shown.
-- `scenes/`: one file per scene (the Home hero, the Experience hero, the close, the logo intro); a hero's geometry sits
-  beside its component (for example `src/components/experience/hero-scene.ts`).
+- `scenes/`: one file per scene (the Home hero, the Experience hero, the close, the logo intro, Collaboration's system
+  drawing, and Home's "Audit, build, operate" in `method.ts`); a hero's geometry sits beside its component (for example
+  `src/components/experience/hero-scene.ts`). The system drawing's timing and phone skips are in `system-drawing.ts`
+  and its moving parts in `system-drawing-score.ts`.
+- `scenes/close-lights.ts`: the squares behind the close (`close.ts` mounts it). The wave that the press on "Book a
+  call" sends out (on Contact, the finished words) is part of the close's loop. From 1024 px the squares near the mouse
+  also light up, on a tick of their own. Nothing is in the markup, and nothing sits behind the words: a square they
+  reach into, for example with a visitor's own text spacing, stays dark.
+- `src/scripts/toolbar-light.ts`: the green square and frame on every "Ask your AI" toolbar, on the same clock but not
+  a scene: it answers the pointer, the keys, a tap and a copy, and Home's toolbar also gets one lap as the page opens
+  (`AskYourAi.astro` mounts it). It draws over the bar and never changes the toolbar's links, words or script.
 - No pause or play control anywhere, by Dominik's ruling: every piece runs on its own; reduced motion gets the stills.
 
 ## Agent files
@@ -220,6 +230,11 @@ The site is built to be read by AI agents:
 - A change to a page's words without `--date-pages` fails `tests/agent-files.built.test.ts`.
 - Built tests read the last build, not the sources.
 - Links inside the site carry no trailing slash.
+- A drawing that scales as one sets `--fit-width` and `scale: tan(atan2(var(--fit-width), <its drawn width>))`. Never
+  give `atan2()` a container or viewport length directly: Safari 26.5 then reads the angle's degrees as radians. The
+  property is registered in `src/styles/global.css`, and `tests/scale.built.test.ts` checks every use.
+- In Firefox, while a drawing is shrunk, `global.css` slants it by 0.01 degrees so that its 1 px lines are all
+  painted. It must stay a slant: even that small a turn drops part of a line of text by a row of pixels.
 - The model id, the thinking level and the output cap are set only in `src/lib/ai/model.ts`.
 
 ## Records
@@ -229,8 +244,8 @@ The site is built to be read by AI agents:
   the product's records in the ninety2 repository (`products/web-app-resume/`).
 - The design workspace: `/Users/dbenger/projects/dbenger-site-design/` (the signed-off boards, COPY-DECK.md,
   FACTS.md, the motion studies); the live design source is the Paper file 01M857JC3PT708H454BRSTWT3W.
-- `docs/brainstorms/` and `docs/plans/` are records of sibling sites planned from this repository and of the old
-  site's Projects page; they do not describe the current code. The old site's PRD, Spec, Plan, task list and ebook
+- `docs/brainstorms/` and `docs/plans/` are notes and plans kept from before the rebuild, most of them for sibling
+  sites; they do not describe the current code. The old site's PRD, Spec, Plan, task list and ebook
   were removed with the rebuild and are in git history. `docs/Offering.md` and `docs/Dominik_Benger_Resume_4Page.md`
   are content sources.
 - Session notes from the old site and its sibling application sites were in this file's Session Continuity section

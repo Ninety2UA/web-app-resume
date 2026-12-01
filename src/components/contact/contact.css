@@ -74,13 +74,12 @@
   .contact-button[aria-disabled='true'] {
     cursor: progress;
   }
-  @media (hover: hover) and (pointer: fine) {
-    .contact-button:not([aria-disabled='true']):hover {
-      background: var(--d1-band);
-    }
-    .contact-button--filled:not([aria-disabled='true']):hover {
-      border-color: var(--d1-accent-hover);
-      background: var(--d1-accent-hover);
+  @media (any-hover: hover) and (any-pointer: fine) {
+    :where(:root:not([data-touch])) {
+      .contact-button--filled:not([aria-disabled='true']):hover {
+        border-color: var(--d1-accent-hover);
+        background: var(--d1-accent-hover);
+      }
     }
   }
 
@@ -111,10 +110,6 @@
   }
   .ledger__link:hover {
     color: var(--d1-ink);
-  }
-  .ledger__link:hover .ledger__name {
-    text-decoration: underline;
-    text-underline-offset: 3px;
   }
   .ledger__mark {
     display: flex;
@@ -153,7 +148,6 @@
   }
   .ledger__copy {
     cursor: pointer;
-    transition: background-color 150ms ease;
   }
   /* until its script holds it (Ledger.astro), as the toolbar's copy cell */
   .ledger__copy:disabled {
@@ -165,11 +159,6 @@
   }
   .ledger__copy[data-copied] .ledger__check-icon {
     display: block;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .ledger__copy:not(:disabled):hover {
-      background: var(--d1-band);
-    }
   }
   .ledger__group {
     padding: 28px 0 8px;
@@ -344,11 +333,6 @@
   .contact-chip:active {
     transform: scale(0.96);
   }
-  @media (hover: hover) and (pointer: fine) {
-    .contact-chip[aria-pressed='false']:hover {
-      background: var(--d1-band);
-    }
-  }
 
   .contact-honeypot {
     position: absolute;
@@ -379,8 +363,12 @@
     text-underline-offset: 0.2em;
     white-space: nowrap;
   }
-  .contact-notice a:hover {
-    color: var(--d1-ink);
+  @media (any-hover: hover) and (any-pointer: fine) {
+    :where(:root:not([data-touch])) {
+      .contact-notice a:hover {
+        color: var(--d1-ink);
+      }
+    }
   }
   /* the agenda's line sits as close under its button as Send's does under Send */
   .agenda__form > .contact-notice {
@@ -667,16 +655,14 @@
   .drafter__labels > .is-off {
     visibility: hidden;
   }
-  @media (hover: hover) and (pointer: fine) {
-    .drafter__tone:not([aria-disabled='true']):hover,
-    .drafter__action--undo:hover {
-      background: var(--d1-band);
-    }
-    .drafter__action:not(.drafter__action--undo):not([aria-disabled='true']):hover {
-      background: var(--d1-accent-hover);
-    }
-    .drafter__action:not([aria-disabled='true']):hover .stair-mark--dark .stair-mark__slot {
-      stroke: var(--d1-terminal-muted);
+  @media (any-hover: hover) and (any-pointer: fine) {
+    :where(:root:not([data-touch])) {
+      .drafter__action:not(.drafter__action--undo):not([aria-disabled='true']):hover {
+        background: var(--d1-accent-hover);
+      }
+      .drafter__action:not([aria-disabled='true']):hover .stair-mark--dark .stair-mark__slot {
+        stroke: var(--d1-terminal-muted);
+      }
     }
   }
 
@@ -717,9 +703,15 @@
     margin-left: auto;
     background: var(--d1-ink);
   }
-  .drafter__menu button:hover,
   .drafter__menu button:focus-visible {
     background: var(--d1-band);
+  }
+  @media (any-hover: hover) and (any-pointer: fine) {
+    :where(:root:not([data-touch])) {
+      .drafter__menu button:hover {
+        background: var(--d1-band);
+      }
+    }
   }
   .drafter__menu button:focus-visible {
     outline: 2px solid var(--d1-accent);
@@ -817,12 +809,14 @@
   .stair-mark--light .stair-mark__cell--5 {
     fill: var(--d1-accent);
   }
-  @media (hover: hover) and (pointer: fine) {
-    .drafter__action:not([aria-disabled='true']):hover .stair-mark__cell--1 { animation: stair-1 900ms 1; }
-    .drafter__action:not([aria-disabled='true']):hover .stair-mark__cell--2 { animation: stair-2 900ms 1; }
-    .drafter__action:not([aria-disabled='true']):hover .stair-mark__cell--3 { animation: stair-3 900ms 1; }
-    .drafter__action:not([aria-disabled='true']):hover .stair-mark__cell--4 { animation: stair-4 900ms 1; }
-    .drafter__action:not([aria-disabled='true']):hover .stair-mark__cell--5 { animation: stair-5 900ms 1; }
+  @media (any-hover: hover) and (any-pointer: fine) {
+    :where(:root:not([data-touch])) {
+      .drafter__action:not([aria-disabled='true']):hover .stair-mark__cell--1 { animation: stair-1 900ms 1; }
+      .drafter__action:not([aria-disabled='true']):hover .stair-mark__cell--2 { animation: stair-2 900ms 1; }
+      .drafter__action:not([aria-disabled='true']):hover .stair-mark__cell--3 { animation: stair-3 900ms 1; }
+      .drafter__action:not([aria-disabled='true']):hover .stair-mark__cell--4 { animation: stair-4 900ms 1; }
+      .drafter__action:not([aria-disabled='true']):hover .stair-mark__cell--5 { animation: stair-5 900ms 1; }
+    }
   }
   .stair-mark.is-climbing .stair-mark__cell--1 { animation: stair-1 900ms infinite; }
   .stair-mark.is-climbing .stair-mark__cell--2 { animation: stair-2 900ms infinite; }
@@ -912,7 +906,8 @@
   /* ---------- What to Expect ---------- */
   .expect__step {
     display: flex;
-    align-items: baseline;
+    /* one line height and one top: lined up by their baselines, Firefox and Safari made each step up to 1 px taller */
+    align-items: flex-start;
     padding: 16px 0 18px;
     border-bottom: var(--d1-frame) solid var(--d1-hair);
   }
@@ -946,11 +941,11 @@
     position: absolute;
     inset: 0;
   }
+  .contact-screen {
+    container-type: inline-size;
+  }
   .contact-screen__desk {
     display: none;
-  }
-  .contact-screen__phone {
-    container-type: inline-size;
   }
   .contact-screen__stage {
     position: absolute;
@@ -970,8 +965,8 @@
     height: 358px;
     transform-origin: 50% 0;
     translate: -50% 0;
-    scale: 1;
-    scale: tan(atan2(min(100cqw, 356px), 356px));
+    --fit-width: min(100cqw, 356px);
+    scale: tan(atan2(var(--fit-width), 356px));
   }
   .contact-screen__icons {
     position: absolute;
@@ -1563,7 +1558,7 @@
     }
     .expect__words {
       flex-direction: row;
-      align-items: baseline;
+      align-items: flex-start;
       gap: 0;
     }
     .expect__title {
@@ -1576,11 +1571,31 @@
       line-height: 24px;
     }
 
+  }
+
+  /* ---------- the computer as it is drawn for the desktop ---------- */
+  /* On a desktop, and below it from a 566 px screen (a 600 px window), where the phone's desk would leave the sides
+     empty. The screen is 702 px on a desktop whatever its scale, so its own width tells them from a phone, the same
+     in every browser, beside a scrollbar too. */
+  @container (min-width: 566px) {
     .contact-screen__desk {
       display: block;
     }
     .contact-screen__phone {
       display: none;
+    }
+  }
+  @media not (min-width: 64rem) {
+    /* the 702 px desk fills the screen, up to 787 px wide (shell.css) */
+    @container (min-width: 566px) {
+      .contact-screen__desk .contact-screen__stage {
+        left: 50%;
+        margin-left: -351px;
+        transform-origin: 50% 0;
+        --wide: 1;
+        --fit-width: min(100cqw, 787px);
+        scale: tan(atan2(var(--fit-width), 702px));
+      }
     }
   }
 

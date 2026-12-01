@@ -1,16 +1,23 @@
 ---
 /** Protected inline text: its segments in order with nothing added between them (types.ts, RichText). */
 import type { RichText } from '../../content/types';
+import Keep from '../shell/Keep.astro';
 
 interface Props {
   segments: RichText;
 }
 
 const { segments } = Astro.props;
+
+/**
+ * A link's text, with each hyphen or slash joined to the character after it, so every browser ends a line in an address
+ * where Chrome does (the .xp-keep rules in experience.css). The text itself is the same.
+ */
+const pieces = (text: string) => text.split(/([-/][^-/])/);
 ---
 
 {
   segments.map((s) =>
-    s.type === 'link' ? <a class="xp-link" href={s.href}>{s.text}</a> : s.type === 'strong' ? <strong>{s.text}</strong> : s.text,
+    s.type === 'link' ? <a class="xp-link" href={s.href}>{pieces(s.text).map((p, i) => i % 2 ? <span class:list={['xp-keep', p[0] === '/' && 'xp-keep--slash']}>{p}</span> : p)}</a> : s.type === 'strong' ? <strong><Keep text={s.text} /></strong> : <Keep text={s.text} />,
   )
 }

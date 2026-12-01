@@ -447,7 +447,7 @@ workshop, whether he is open to a role on a team, or how to get in touch.
    Say so whenever you use one of them.
 3. Studios and companies he supported at Google are not his clients.
 4. No prices are published. Fees and timing are agreed in a conversation.
-5. Three Dots (three-dots.dev) is the agency he runs with a former Google colleague; dbenger.com is his own site.
+5. Three Dots (three-dots.dev) is a studio he co-runs; dbenger.com is his own site.
 
 ## How to get in touch
 

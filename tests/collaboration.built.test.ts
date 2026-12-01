@@ -6,8 +6,8 @@
 //   land on ids that exist.
 // - The hero computer is a picture: hidden from assistive technology, its controls out of the tab order, its window
 //   on the Projects side as drawn.
-// - In real browsers, Chromium and WebKit: on arrival "AI and automation" is the current tab, as both boards draw it,
-//   until the reader reaches the sections; each tab lands on its section and marks itself; the phone index bar names
+// - In real browsers, Chromium and WebKit: on arrival "Ways to work" is the current tab (ruling 138d), until the reader
+//   reaches another section; each tab lands on its section and marks itself; the phone index bar names
 //   the section in view, opens the anchors in a sheet, and an anchor chosen there closes the sheet on its section;
 //   pressing "Join your team" shows the team side with "Resume (PDF)", the window's height follows, and the computer
 //   records that the visitor took over (the attribute and one event, for the hero loop to stop on).
@@ -410,17 +410,17 @@ describe('in a browser', { timeout: 90000 }, () => {
     it.each([
       ['desktop', { width: 1440, height: 900 }],
       ['phone', PHONE],
-    ])('%s: on arrival "AI and automation" is the current tab, as both boards draw it; in the sections the tabs follow the reader', async (_, viewport) => {
+    ])('%s: on arrival "Ways to work" is the current tab (ruling 138d); in the sections the tabs follow the reader', async (_, viewport) => {
       const { page, context, errors } = await open(engine, viewport);
       // the page tabs and the sheet's copy of them
       const current = () =>
         page.evaluate(() => [...document.querySelectorAll('[data-rows-index] a[aria-current="true"]')].map((a) => a.getAttribute('href')));
-      await expect.poll(current).toEqual(['#ai-and-automation', '#ai-and-automation']);
-      expect(collapse(await page.textContent('[data-rows-bar-label]'))).toBe('AI and automation');
-      await page.evaluate(() => window.scrollTo(0, document.getElementById('ways-to-work')!.getBoundingClientRect().top + scrollY + 40));
       await expect.poll(current).toEqual(['#ways-to-work', '#ways-to-work']);
-      await page.evaluate(() => window.scrollTo(0, 0));
+      expect(collapse(await page.textContent('[data-rows-bar-label]'))).toBe('Ways to work');
+      await page.evaluate(() => window.scrollTo(0, document.getElementById('ai-and-automation')!.getBoundingClientRect().top + scrollY + 40));
       await expect.poll(current).toEqual(['#ai-and-automation', '#ai-and-automation']);
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await expect.poll(current).toEqual(['#ways-to-work', '#ways-to-work']);
       expect(errors).toEqual([]);
       await context.close();
     });

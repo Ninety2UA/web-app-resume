@@ -1,13 +1,14 @@
 /**
  * The g2 "Staircase field" behind the close, as its resting still.
  *
- * Desktop: the 1408 x 640 band holds 22 x 10 slots of 48 px cells with 16 px gaps (the mark's 6 : 2). Each slot is an
+ * Desktop: the 1408 x 512 band holds 22 x 8 slots of 48 px cells with 16 px gaps (the mark's 6 : 2). Each slot is an
  * outline cell in #D4D4D8, inset half a pixel like the mark's outline cells, whose opacity is a smoothstep from 0.70
  * to 1.15 of a superellipse distance (n = 3) from the band's centre, so the field gathers in the corners and thins
  * along the edges' midpoints; no cell sits behind the type (the type's box, padded 16 px). Ten ink cells climb in two
  * staircases on the rising diagonal and one emerald cell sits on top, top right, where the mark puts it. This is the
- * design file's generator (d1/motion/close/src/close.src.html, buildG2) with the keep-out box it measured on the Home
- * close; every page uses that one field, as every board does.
+ * design file's generator (d1/motion/close/src/close.src.html, buildG2) with the keep-out box measured on the Home
+ * close, whose word is the widest; every page uses that one field, as every board does. It had ten rows until ruling
+ * 143b (round3/c-shorter-close in the design workspace).
  *
  * Phone: the 358 x 486 band with 24 px cells and 8 px gaps, as drawn in Paper (the phone close, layer "g2 Staircase
  * field, phone").
@@ -28,10 +29,10 @@ export interface Field {
 }
 
 const W = 1408;
-const H = 640;
-/** The type's box in the band on the Home close (lead, words, buttons and icon strip), measured by the design file. */
-const KEEP_OUT = { x0: 283.9, y0: 136.5, x1: 1124.1, y1: 503.5, pad: 16 };
-const STAIRS: [number, number][] = [[0, 9], [1, 9], [1, 8], [2, 8], [2, 7], [3, 7], [19, 2], [20, 2], [20, 1], [21, 1]];
+const H = 512;
+/** The type's box in the band on the Home close (lead, words, buttons and icon strip), measured on the built page. */
+const KEEP_OUT = { x0: 360.3, y0: 96, x1: 1047.7, y1: 415, pad: 16 };
+const STAIRS: [number, number][] = [[0, 7], [1, 7], [1, 6], [2, 6], [2, 5], [3, 5], [19, 2], [20, 2], [20, 1], [21, 1]];
 const EMERALD: [number, number] = [21, 0];
 
 const smooth = (a: number, b: number, x: number) => {
@@ -41,15 +42,19 @@ const smooth = (a: number, b: number, x: number) => {
 const superellipse = (x: number, y: number, n: number) =>
   (Math.abs((x - W / 2) / (W / 2)) ** n + Math.abs((y - H / 2) / (H / 2)) ** n) ** (1 / n);
 
+/** Whether the desktop slot at (x, y) reaches into the type's box. */
+const behindType = (x: number, y: number) => {
+  const k = KEEP_OUT;
+  return !(x + 48 < k.x0 - k.pad || x > k.x1 + k.pad || y + 48 < k.y0 - k.pad || y > k.y1 + k.pad);
+};
+
 export function desktopField(): Field {
   const outlines: FieldCell[] = [];
   for (let i = 0; i < 22; i++) {
-    for (let j = 0; j < 10; j++) {
+    for (let j = 0; j < 8; j++) {
       const x = i * 64 + 8;
       const y = j * 64 + 8;
-      const k = KEEP_OUT;
-      const behindType = !(x + 48 < k.x0 - k.pad || x > k.x1 + k.pad || y + 48 < k.y0 - k.pad || y > k.y1 + k.pad);
-      if (behindType) continue;
+      if (behindType(x, y)) continue;
       const a = smooth(0.7, 1.15, superellipse(x + 24, y + 24, 3));
       if (a < 0.02) continue;
       outlines.push({ x, y, opacity: a < 0.995 ? Math.round(a * 100) / 100 : undefined });
@@ -57,6 +62,27 @@ export function desktopField(): Field {
   }
   const at = ([i, j]: [number, number]) => ({ x: i * 64 + 8, y: j * 64 + 8 });
   return { width: W, height: H, cell: 48, outlines, ink: STAIRS.map(at), emerald: at(EMERALD) };
+}
+
+/**
+ * Every slot outside the type's box, drawn or not, for the wave and the mouse (src/motion/scenes/close-lights.ts). The
+ * still leaves the slots nearest the words empty; with all of them, the light has one even edge round the words.
+ * Desktop: 104 of the 176 slots. Phone: the three rows above the words and the three below, 66 slots.
+ */
+export function lightSlots(desktop: boolean): { cell: number; cells: [number, number][] } {
+  const cells: [number, number][] = [];
+  if (!desktop) {
+    for (const y of [7, 39, 71, 391, 423, 455]) for (let i = 0; i < 11; i++) cells.push([i * 32 + 7, y]);
+    return { cell: 24, cells };
+  }
+  for (let i = 0; i < 22; i++) {
+    for (let j = 0; j < 8; j++) {
+      const x = i * 64 + 8;
+      const y = j * 64 + 8;
+      if (!behindType(x, y)) cells.push([x, y]);
+    }
+  }
+  return { cell: 48, cells };
 }
 
 /** The phone band as drawn: [x, y, opacity] of each outline cell's top left (opacity 1 when left out). */

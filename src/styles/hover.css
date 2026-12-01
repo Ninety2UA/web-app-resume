@@ -1,0 +1,252 @@
+/* What answers the mouse, in one place (ruling 166). Three kinds:
+   - fill: something that is only an icon turns emerald, and the icon white. The "Ask your AI" toolbar fills too, from
+     its own script (toolbar-light.ts), as its fill glides;
+   - frame: anything with words and a frame gets the toolbar's 2 px emerald frame. Its words stay as they are;
+   - line: plain words get a 2 px emerald line under them.
+   Black buttons turn emerald in their own stylesheets (the one in Collaboration's computer here). Emerald links, the
+   lists at the side of a page and the draft's menu keep their own hover there too, under the same condition.
+   A key's focus never looks like any of these: its ring keeps its distance from the thing, or has no grey in it.
+   With a mouse only, wherever there is one: after a tap a hover would stay, so every rule that changes
+   something is off from a touch until the mouse is used again (data-touch, pointer.ts; ruling 173b). A fill and what is on it change together, at once: eased apart, an
+   icon or a word would pass through a colour it can't be seen on (WCAG 1.4.3, 1.4.11).
+   Forced colours (Windows contrast themes) may take a border-image away or keep its green, and turn a fill into the
+   page's own colour. There fills, frames and lines take the system's highlight, the frames as a border or an outline.
+   Tailwind's utilities layer comes last, so these win over a component's own rules whichever sheet loads first. */
+@layer utilities {
+  :root {
+    --hover: var(--d1-accent);
+    --hover-ink: var(--d1-ground);
+
+    @media (forced-colors: active) {
+      --hover: Highlight;
+      --hover-ink: HighlightText;
+    }
+  }
+  @media (any-hover: hover) and (any-pointer: fine) {
+    :where(:root:not([data-touch])) {
+      /* ---------- fill ---------- */
+      .site-header__marks a:hover,
+      .xrow__line:has(.xrow__button:hover) .xrow__cell,
+      .pjrow__line:has(.pjrow__button:hover) .pjrow__cell,
+      .pjrow__link:hover,
+      .ledger__copy:not(:disabled):hover {
+        border-color: var(--hover);
+        background: var(--hover);
+        color: var(--hover-ink);
+      }
+      /* 36 px of it, like the logos in the menu bar; all 44 px take the press */
+      .phone-menu__button:hover {
+        padding: 4px;
+        background: var(--hover) content-box;
+        color: var(--hover-ink);
+      }
+      /* a cell of a strip covers the lines around it, as the toolbar's fill does */
+      .close__cell:hover {
+        z-index: 1;
+        color: var(--hover-ink);
+      }
+      .close__cell:hover::before {
+        content: '';
+        position: absolute;
+        inset: -1px;
+        z-index: -1;
+        background: var(--hover);
+      }
+      /* the same in the window of Collaboration's computer, where ::before is the finger's 44 px */
+      .cs-cells__cell:hover {
+        z-index: 1;
+        color: var(--hover-ink);
+      }
+      .cs-cells__cell:hover::after {
+        content: '';
+        position: absolute;
+        inset: -1px;
+        z-index: -1;
+        background: var(--hover);
+      }
+      /* its focus ring lies inside it, so on the fill it is white */
+      .close__cell:hover:focus-visible {
+        outline-color: var(--hover-ink);
+      }
+      /* the other rings lie outside, on the page. Forced colours give a ring the icon's own colour in Firefox, and on the
+         fill that can be the page's (ruling 172c) */
+      @media (forced-colors: active) {
+        .site-header__marks a,
+        .phone-menu__button,
+        .pjrow__link,
+        .ledger__copy,
+        .cs-cells__cell {
+          &:hover:focus-visible {
+            outline-color: CanvasText;
+          }
+        }
+        /* a row's square shows the focus of the row's button (ruling 173i) */
+        .xrow__line:has(.xrow__button:hover:focus-visible) .xrow__cell,
+        .pjrow__line:has(.pjrow__button:hover:focus-visible) .pjrow__cell {
+          outline-color: CanvasText;
+        }
+      }
+
+      /* ---------- frame ----------
+         One shape, 2 px in from the edge, whatever the border's own width: a border and a shadow inside it are rounded
+         apart on some screens, which left a pale line between them. The outline stays free for a key's focus. */
+      .home-button--ghost:hover,
+      .home-outline-link:hover,
+      .home-ask__chip:hover,
+      .co-button:not(.co-button--filled):hover,
+      .contact-button:not(.contact-button--filled, [aria-disabled='true']):hover,
+      .contact-chip[aria-pressed='false']:hover,
+      .close__button--ghost:hover,
+      .blog-button:hover,
+      .article-copy:hover,
+      .cs-button:hover {
+        border-image: linear-gradient(var(--hover), var(--hover)) 1 / 2px;
+
+        @media (forced-colors: active) {
+          border-color: var(--hover);
+          border-image-source: none;
+        }
+      }
+      /* a part of a strip has no frame of its own: the frame covers the lines around it, 1 px outside and 1 px inside, on
+         grey */
+      .xp-filter__cell:not(.xp-filter__cell--copy, :has(input:checked)):hover,
+      .pj-filter__cell:not(.pj-filter__cell--copy, :has(input:checked)):hover,
+      .drafter__tone:not([aria-disabled='true']):hover,
+      .drafter__action--undo:hover {
+        background: var(--d1-band);
+        border-image: linear-gradient(var(--hover), var(--hover)) 1 / 2px / 1px;
+
+        @media (forced-colors: active) {
+          border-image-source: none;
+
+          &:not(:focus-visible, :has(:focus-visible)) {
+            outline: 2px solid var(--hover);
+            outline-offset: -1px;
+          }
+        }
+      }
+
+      /* the side of Collaboration's computer that is not chosen: over the ink of the chosen one, which overlaps its frame */
+      [data-side='projects'] [data-collab-switch-option='team']:hover,
+      [data-side='team'] [data-collab-switch-option='projects']:hover {
+        z-index: 1;
+        background: var(--d1-band);
+        border-image: linear-gradient(var(--hover), var(--hover)) 1 / 2px / 1px;
+
+        @media (forced-colors: active) {
+          border-image-source: none;
+
+          &:not(:focus-visible, :has(:focus-visible)) {
+            outline: 2px solid var(--hover);
+            outline-offset: -1px;
+          }
+        }
+      }
+      /* its black button. The loop writes its colours inline as it turns from black to outlined; data-side names the side
+         it shows */
+      [data-side='projects'] .cs-button--book:hover,
+      [data-side='team'] .cs-button--resume:hover {
+        border-color: var(--d1-accent-hover);
+        border-image-source: none; /* the build drops the value of border-image: none */
+        background: var(--d1-accent-hover) !important;
+        color: var(--d1-terminal-ink) !important;
+      }
+    }
+
+    /* ---------- line ---------- */
+    .site-header__nav a,
+    .site-footer__column a,
+    .site-footer__feed,
+    .site-footer__legal a,
+    .blog-topic__place,
+    .blog-meanwhile__all,
+    .blog-tabs__tab:not([aria-current]),
+    .article-crumbs a,
+    .article-filed__topic a,
+    .article-share {
+      position: relative;
+
+      &::after {
+        content: '';
+        position: absolute;
+        inset: auto 0 var(--hover-line, -4px);
+        height: 2px;
+        background: var(--hover);
+        opacity: 0;
+        pointer-events: none;
+        transform: scaleX(0);
+        transform-origin: left;
+        transition:
+          transform 180ms cubic-bezier(0.23, 1, 0.32, 1),
+          opacity 120ms ease;
+      }
+      :where(:root:not([data-touch])) &:hover::after {
+        opacity: 1;
+        transform: none;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        &::after {
+          transform: none;
+          transition: opacity 120ms ease;
+        }
+      }
+    }
+    /* the line is 2 px under the words: where the link is taller than its words (44 px to the finger), that is higher
+       up in it */
+    .site-header__nav a {
+      --hover-line: -6px;
+    }
+    .site-footer__column a,
+    .site-footer__feed,
+    .site-footer__legal a,
+    .blog-topic__place,
+    .blog-meanwhile__all,
+    .article-share {
+      --hover-line: 8px;
+    }
+    .blog-tabs__tab {
+      --hover-line: 0px;
+    }
+    @media (min-width: 64rem) {
+      .site-footer__column a,
+      .site-footer__feed {
+        --hover-line: -4px;
+      }
+      .site-footer__legal a,
+      .blog-topic__place,
+      .blog-meanwhile__all,
+      .article-share {
+        --hover-line: -2px;
+      }
+    }
+    :where(:root:not([data-touch])) {
+      /* grey words turn darker too (ruling 172d; the menu's in shell.css) */
+      .site-footer__column a:hover,
+      .site-footer__feed:hover,
+      .site-footer__legal a:hover,
+      .blog-tabs__tab:hover,
+      .article-crumbs a:hover {
+        color: var(--d1-ink);
+      }
+      /* a row of the project list has a line of its own, and a channel's name and the phone menu's words are
+         underlined */
+      .blog-project:hover {
+        border-image: linear-gradient(var(--hover), var(--hover)) 0 0 1 / 0 0 2px;
+
+        @media (forced-colors: active) {
+          border-bottom-color: var(--hover);
+          border-image-source: none;
+        }
+      }
+      .ledger__link:hover .ledger__name,
+      .phone-menu__foot a:hover {
+        text-decoration: underline 2px var(--hover);
+        text-underline-offset: 4px;
+      }
+      .phone-menu__pages a:hover [data-phone-menu-label] {
+        text-decoration: underline 2px var(--hover);
+        text-underline-offset: 6px;
+      }
+    }
+  }
+}

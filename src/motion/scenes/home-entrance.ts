@@ -11,7 +11,7 @@
  * so it neither starts late (off screen, or under the visitor's eyes) nor plays again. With reduced motion at load
  * nothing is marked unless the preference changes.
  *
- * It runs inline on Home, right after the six rows are parsed (HOLD_ENTRANCE_SCRIPT), not in a module script that a
+ * It runs inline on Home, right after the rows are parsed (HOLD_ENTRANCE_SCRIPT), not in a module script that a
  * slow phone loads after the entrance has begun: a visitor who scrolls away at once leaves the entrance paused, not
  * playing out off screen. Written to stand alone: its source text is the script, so it may not reach for anything
  * outside its own body.

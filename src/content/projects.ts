@@ -31,8 +31,8 @@ export const PROJECT_LINKS: Record<ProjectSlug, string> = {
   'geo-health': 'https://geo-health-demo.three-dots.dev',
   'concept-sandbox': 'https://concept-sandbox.com',
   'pmax-performance-pack': 'https://github.com/Ninety2UA/pmax-pack',
-  // Private until Dominik publishes it; check it is public before launch (rulings 61, 72).
-  'awesome-agents-and-apps': 'https://github.com/Ninety2UA/awesome-agents-and-apps',
+  // His GitHub profile while the repository is private; its own address once it is public (rulings 61, 136).
+  'awesome-agents-and-apps': 'https://github.com/Ninety2UA',
   'my-system': 'https://my-system.dbenger.com',
 };
 

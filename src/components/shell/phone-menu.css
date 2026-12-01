@@ -207,29 +207,38 @@
     forced-color-adjust: none;
   }
 
-  /* ---------- the footer line ---------- */
+  /* ---------- the foot: two lines of two ---------- */
   .phone-menu__foot {
-    display: flex;
-    align-items: center;
+    display: grid;
+    grid-template-columns: auto auto;
     justify-content: space-between;
-    height: 53px;
-    padding-block-end: 1px;
+    /* only shows at 320 px with a visitor's text spacing (WCAG 1.4.12), where the address reaches the resume */
+    column-gap: 12px;
+    padding-block: 4px 5px;
     border-block-start: var(--d1-frame) solid var(--d1-hair);
     font: 400 14px/20px var(--d1-font-sans);
   }
   .phone-menu__foot a {
     display: flex;
     align-items: center;
+    gap: 10px;
     min-height: 44px;
     color: var(--d1-muted);
     text-decoration: none;
   }
+  /* one width for the marks, so the words after them line up */
+  .phone-menu__foot svg {
+    flex: none;
+    width: 17px;
+  }
 
-  @media (hover: hover) and (pointer: fine) {
-    .phone-menu__pages a:hover,
-    .phone-menu__pages li:has(> a:hover) > .phone-menu__index,
-    .phone-menu__foot a:hover {
-      color: var(--d1-ink);
+  @media (any-hover: hover) and (any-pointer: fine) {
+    :where(:root:not([data-touch])) {
+      .phone-menu__pages a:hover,
+      .phone-menu__pages li:has(> a:hover) > .phone-menu__index,
+      .phone-menu__foot a:hover {
+        color: var(--d1-ink);
+      }
     }
   }
 

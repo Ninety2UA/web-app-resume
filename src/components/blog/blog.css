@@ -460,7 +460,7 @@
     white-space: nowrap;
   }
   .blog-tabs__tab:hover {
-    color: var(--d1-ink);
+    color: var(--d1-muted); /* not a link's emerald; hover.css darkens it under the mouse */
   }
   .blog-tabs__tab[aria-current] {
     padding-bottom: 12px;
@@ -549,7 +549,7 @@
     text-decoration: none;
   }
   .article-crumbs a:hover {
-    color: var(--d1-ink);
+    color: var(--d1-muted);
   }
   .article-crumbs__slash {
     color: var(--d1-hair-strong);
@@ -653,8 +653,12 @@
     font: 400 14px/20px var(--d1-font-sans);
     text-decoration: none;
   }
-  .article-rail__item:hover {
-    color: var(--d1-ink);
+  @media (any-hover: hover) and (any-pointer: fine) {
+    :where(:root:not([data-touch])) {
+      .article-rail__item:hover {
+        color: var(--d1-ink);
+      }
+    }
   }
   .article-rail__item[aria-current] {
     padding-left: 12px;
@@ -670,7 +674,7 @@
   .article-body {
     color: var(--blog-text);
     font: 400 17px/28px var(--d1-font-sans);
-    text-wrap: pretty;
+    text-wrap: var(--wrap-pretty);
   }
   .article-body > p:first-child {
     color: var(--d1-ink);
@@ -700,9 +704,13 @@
     text-decoration-color: color-mix(in srgb, var(--d1-accent) 40%, transparent);
     text-underline-offset: 0.2em;
   }
-  .article-body a:hover {
-    color: var(--d1-accent-hover);
-    text-decoration-color: currentColor;
+  @media (any-hover: hover) and (any-pointer: fine) {
+    :where(:root:not([data-touch])) {
+      .article-body a:hover {
+        color: var(--d1-accent-hover);
+        text-decoration-color: currentColor;
+      }
+    }
   }
   .article-body :is(ul, ol) {
     display: flex;
@@ -1108,11 +1116,13 @@
     .blog-post__summary {
       line-height: 23px;
     }
-    @media (hover: hover) and (pointer: fine) {
-      .blog-post:hover .blog-post__title a {
-        text-decoration: underline;
-        text-decoration-color: var(--d1-accent);
-        text-underline-offset: 0.2em;
+    @media (any-hover: hover) and (any-pointer: fine) {
+      :where(:root:not([data-touch])) {
+        .blog-post:hover .blog-post__title a {
+          text-decoration: underline;
+          text-decoration-color: var(--d1-accent);
+          text-underline-offset: 0.2em;
+        }
       }
     }
 

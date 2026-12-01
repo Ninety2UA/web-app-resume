@@ -8,8 +8,7 @@
  * - Otherwise, once the fonts are in and a frame has passed (so the page's largest text is already painted), the scene
  *   builds, measures, draws its first frame and plays: only while at least 15% of it is on screen and the tab is
  *   shown. Off screen or in a hidden tab its time stands still and it asks for no frames.
- * - A scene with an `end` plays once: it stops there and rests on that frame, until the scene moves its end later and
- *   the handle's resume() plays on to it (the system drawing's pulse, asked for by a pointer).
+ * - A scene with an `end` plays once: it stops there and rests on that frame.
  *
  * A new scene is one file in src/motion/scenes/ that returns a Scene, mounted by its component's script with
  * mountScene. The helpers below are the pieces the design files share: their curves, the pointer's glide, the seeded
@@ -19,6 +18,11 @@ import { DESKTOP, REDUCED } from '../lib/media';
 import { sharedClock, type Clock } from './clock';
 
 export { DESKTOP, REDUCED };
+
+/** Whether a page shows its computer as drawn for the desktop: on a desktop, and where the styles say so for a tablet
+    (`--wide` on the part, set by a container query). */
+export const drawnForDesktop = (win: Window, part: Element): boolean =>
+  win.matchMedia(DESKTOP).matches || win.getComputedStyle(part).getPropertyValue('--wide').trim() === '1';
 
 export interface Scene {
   /** Names the scene in the performance timeline ("motion:<name>" at its first played frame). */
@@ -44,9 +48,12 @@ export interface MountOptions {
   observe?: Element;
   /** The share of it that must be on screen. */
   threshold?: number;
-  /** The share that must be on screen once before the scene plays at all (the system drawing draws in at 35%); from
+  /** The share that must be on screen once before the scene plays at all (the close); from
    * then on `threshold` keeps it playing. */
   armAt?: number;
+  /** With `armAt`: the scene also plays once `threshold` of it or more has rested on screen for this long, in seconds,
+   * so a visitor who stops short of `armAt` is not left with its first frame. */
+  armAfter?: number;
 }
 
 export interface SceneHandle {
@@ -56,8 +63,6 @@ export interface SceneHandle {
   readonly time: number;
   /** True once the scene has started and while it may still play (it is not stopped, and motion is allowed). */
   readonly live: boolean;
-  /** Plays on from a scene's resting end once the scene has moved its end later. */
-  resume(): void;
 }
 
 export function mountScene(root: Element, scene: Scene, options: MountOptions = {}): SceneHandle {
@@ -67,6 +72,7 @@ export function mountScene(root: Element, scene: Scene, options: MountOptions = 
   const threshold = options.threshold ?? 0.15;
   const armAt = options.armAt ?? threshold;
   let armed = false;
+  let resting: ReturnType<typeof setTimeout> | undefined;
   const reduce = win.matchMedia(REDUCED);
   let t = 0;
   let prepared = false;
@@ -150,13 +156,21 @@ export function mountScene(root: Element, scene: Scene, options: MountOptions = 
       (entries: IntersectionObserverEntry[]) => {
         for (const entry of entries) {
           const share = entry.isIntersecting ? entry.intersectionRatio : 0;
-          // a part taller than the screen can show `armAt` of (the phone's system drawing on a short phone, or a phone
-          // turned on its side) arms at 90% of the share the screen can show instead, so it still starts
+          // a part taller than the screen can show `armAt` of (on a short phone, or a phone turned on its side) arms at
+          // 90% of the share the screen can show instead, so it still starts
           const tall = entry.boundingClientRect?.height ?? 0;
           const screen = entry.rootBounds?.height ?? win.innerHeight;
           const reach = tall > 0 ? Math.min(1, screen / tall) : 1;
           if (share >= Math.min(armAt, reach * 0.9) - 0.001) armed = true;
           inView = armed && share >= threshold - 0.001;
+          // each hundredth the visitor scrolls is heard here, so the wait below only runs out while they rest
+          clearTimeout(resting);
+          if (!armed && options.armAfter !== undefined && share >= threshold - 0.001)
+            resting = setTimeout(() => {
+              armed = true;
+              inView = true;
+              update();
+            }, options.armAfter * 1000);
         }
         update();
       },
@@ -183,12 +197,6 @@ export function mountScene(root: Element, scene: Scene, options: MountOptions = 
     },
     get live() {
       return ready && !stopped && !reduce.matches;
-    },
-    resume() {
-      const end = scene.end;
-      if (!done || end === undefined || end <= t) return;
-      done = false;
-      update();
     },
   };
 }
@@ -270,6 +278,18 @@ export function typingTimes(text: string, from: number, to: number): number[] {
   const sum = gaps.reduce((a, b) => a + b, 0);
   let at = from;
   return gaps.map((g) => (at += (g / sum) * (to - from)));
+}
+
+/** The share of the way behind something that goes at one steady speed, with a soft start and stop of `ramp` seconds
+ * each. The ramps' speed follows a half cosine, so neither of their ends is felt. */
+export function steady(t: number, span: number, ramp: number): number {
+  const speed = 1 / (span - ramp);
+  const soft = (x: number) => speed * (x / 2 - (ramp / (2 * Math.PI)) * Math.sin((Math.PI * x) / ramp));
+  if (t <= 0) return 0;
+  if (t >= span) return 1;
+  if (t < ramp) return soft(t);
+  if (t > span - ramp) return 1 - soft(span - t);
+  return soft(ramp) + speed * (t - ramp);
 }
 
 /** How many of the times have passed at t. */

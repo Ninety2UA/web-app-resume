@@ -87,7 +87,16 @@ describe('the built Home', () => {
       [...el.attributes].map((a) => `${el.tagName.toLowerCase()} ${a.name}="${a.value}"`),
     );
     expect([shown, ...attributes].filter((s) => /Berlin/.test(s)).map((s) => s.slice(0, 160))).toEqual([]);
-    expect([...doc.querySelectorAll('.home-now__title')].map(text)).toContain('Remote');
+    expect([...doc.querySelectorAll('.home-now__title')].map(text)).toEqual([
+      '8 years at Google', 'Remote', 'Growth and code', 'Agent systems', 'Data products', 'Automation',
+    ]);
+    // ruling 144a: the third block, with a drawing of its own (a chart and code, and the square where they meet)
+    const third = doc.querySelectorAll('.home-now__cell')[2];
+    expect(text(third.querySelector('.home-now__text')!)).toBe('I work on user acquisition and build the tools that measure it.');
+    expect([...third.querySelectorAll('svg path')].map((p) => p.getAttribute('d'))).toEqual([
+      'M6 21L12 14L17 17L23 8',
+      'M47 22L43 26L47 30M53 22L57 26L53 30',
+    ]);
   });
 
   it('keeps the past cities: the career internship reads Zagreb', () => {
@@ -381,6 +390,26 @@ describe('in a browser', () => {
     await page.close();
   }, 30000);
 
+  // a slow phone can report the end of the scroll that brought the workstation on screen only after it is pressed
+  it('the end of an earlier scroll, reported after the press, still lets the first key land the jump', async () => {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await page.goto(`${origin}/`);
+    await page.evaluate(() => document.fonts.ready);
+    await page.evaluate(() => {
+      document.querySelector<HTMLElement>('a[data-station-link]')!.click();
+      document.dispatchEvent(new Event('scrollend'));
+    });
+    await page.keyboard.type('Hello');
+    await page.waitForTimeout(1200);
+    const inView = await page.evaluate(() => {
+      const r = document.querySelector('.home-ask__go')!.getBoundingClientRect();
+      return r.top >= 0 && r.bottom <= innerHeight + 1;
+    });
+    expect(inView).toBe(true);
+    expect(await page.inputValue('#ask-question')).toBe('Hello');
+    await page.close();
+  }, 30000);
+
   it.each([
     [320, 256, 'no-preference'],
     [320, 256, 'reduce'],
@@ -606,6 +635,36 @@ describe('in a browser', () => {
   }, 30000);
 
   // the phone board stands each row's years on the team's first line, under the city, also where the team wraps
+  it('the My System picture has a link to it underneath, not a date (ruling 140e)', async () => {
+    const page = await browser.newPage();
+    await page.goto(`${origin}/`);
+    const shot = page.locator('.home-work__shot');
+    expect(await shot.locator('a').evaluateAll((all: HTMLAnchorElement[]) => all.map((a) => [a.textContent?.trim(), a.href]))).toEqual([
+      ['See My System', 'https://my-system.dbenger.com/'],
+    ]);
+    expect(await shot.textContent()).not.toContain('November');
+    await page.close();
+  });
+
+  it.each([390, 1440])('at %i px the computer and its dock stand in the middle, with even gaps above and under (ruling 140b)', async (width) => {
+    const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: 'reduce' });
+    await page.goto(`${origin}/`);
+    const at = await page.evaluate(() => {
+      const box = (sel: string) => document.querySelector(sel)!.getBoundingClientRect();
+      const [station, screen, window, dock] = ['.home-station', '.home-station__screen', '.home-station__window--ask', '.home-station__dock'].map(box);
+      return {
+        station: (station.left + station.right) / 2 - document.documentElement.clientWidth / 2,
+        dock: (dock.left + dock.right) / 2 - (station.left + station.right) / 2,
+        gaps: [window.top - screen.top, dock.top - window.bottom, screen.bottom - dock.bottom].map(Math.round),
+      };
+    });
+    expect(Math.abs(at.station)).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(at.dock)).toBeLessThanOrEqual(0.5);
+    // the desktop's three gaps are even; the phone keeps its own layout
+    if (width === 1440) expect(Math.max(...at.gaps) - Math.min(...at.gaps)).toBeLessThanOrEqual(2);
+    await page.close();
+  });
+
   it.each([1024, 1440])('at %i px with WCAG text spacing the screenshot address stays whole inside its strip', async (width) => {
     // the override is a user stylesheet, which the page's content security policy would refuse from a page script
     const page = await browser.newPage({ viewport: { width, height: 768 }, bypassCSP: true });

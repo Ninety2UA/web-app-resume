@@ -10,13 +10,14 @@
  */
 import { home } from '../../content/home';
 import AskYourAi from '../shell/AskYourAi.astro';
+import Keep from '../shell/Keep.astro';
 
 const { hero } = home;
 ---
 
 <section class="home-hero" data-home-hero aria-labelledby="home-title">
   <h1 class="home-hero__title" id="home-title" data-home-entrance>{hero.title}</h1>
-  <p class="home-hero__sentence" data-home-entrance>{hero.sentence}</p>
+  <p class="home-hero__sentence" data-home-entrance><Keep text={hero.sentence} together={['and automation,', 'the growth']} /></p>
   <div class="home-hero__actions" data-home-entrance>
     <a class="home-button" href={hero.primary.href}>{hero.primary.label}</a>
     <a class="home-button home-button--ghost" href={hero.secondary.href}>{hero.secondary.label}</a>

@@ -1,15 +1,13 @@
-// The Projects and Collaboration hero loops and the Collaboration page's system drawing on the built site
-// (.vercel/output/static; run the build first), in real browsers (Playwright):
+// The Projects and Collaboration hero loops on the built site (.vercel/output/static; run the build first), in real
+// browsers (Playwright):
 // - each hero's first frame is its still (the Agent where the page draws it), its largest text lands before the
 //   loop's first frame, and the loop plays at 1440 and 390;
 // - Home opens on its film's rest frame and plays the film from L 0 (Ask opens no earlier than 2.7 s) with no layout
 //   shift, and a page opened at #ask holds the hero's entrance until the hero is seen;
 // - Collaboration, in Chromium and WebKit: the loop switches sides; a visitor's press stops it on the spot, clears
 //   everything it wrote, and the press switches the visitor's own window;
-// - the system drawing draws its lines in once when 35% of it is on screen and then rests (no frames asked for); a
-//   pointer that stays plays one emerald round, a tap plays one, and the drawing rests again; the phone drawing draws
-//   in and nothing more;
-// - reduced motion: every one of them is its still, nothing written.
+// - reduced motion: every one of them, and the system drawing (system-drawing.built.test.ts), is its still, nothing
+//   written.
 // @vitest-environment node
 import { execSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
@@ -67,8 +65,8 @@ afterAll(async () => {
 });
 
 /** A page with its problems collected: console errors, page errors, CSP violations; frames and paints counted. */
-async function open(path: string, { engine = 'chromium', viewport = DESK, reduce = false, touch = false } = {}) {
-  const context = await browsers[engine].newContext({ viewport, reducedMotion: reduce ? 'reduce' : 'no-preference', hasTouch: touch });
+async function open(path: string, { engine = 'chromium', viewport = DESK, reduce = false } = {}) {
+  const context = await browsers[engine].newContext({ viewport, reducedMotion: reduce ? 'reduce' : 'no-preference' });
   const page = await context.newPage();
   const problems: string[] = [];
   page.on('console', (m: Any) => m.type() === 'error' && problems.push(m.text()));
@@ -213,20 +211,6 @@ describe.each(['chromium', 'webkit'])('the Collaboration hero, %s', (engine) => 
   }, 40000);
 });
 
-/** The desktop drawing: which lines are still being drawn, and the strongest pulse part on screen. */
-const drawing = (page: Any) =>
-  page.evaluate(() => {
-    const svg = document.querySelector('[data-s1="desk"]')!;
-    const drawing = [...svg.querySelectorAll<SVGElement>('[data-s1-path]')].filter((p) => p.style.strokeDasharray !== '').length;
-    const pulse = Math.max(
-      0,
-      ...[...svg.querySelectorAll<SVGElement>('[data-s1-chip], [data-s1-edge], [data-s1-mark]')].map((e) => Number(getComputedStyle(e).opacity)),
-    );
-    return { live: svg.hasAttribute('data-s1-live'), drawing, pulse };
-  });
-const clockRunning = (page: Any) =>
-  page.evaluate(() => (window as unknown as Record<symbol, { running: boolean }>)[Symbol.for('dbenger.motion.clock')]?.running ?? false);
-
 describe('the Experience hero', () => {
   it.each([
     ['desktop', DESK],
@@ -298,6 +282,42 @@ describe('the Home hero', () => {
     await context.close();
   }, 30000);
 
+  it.each([
+    ['chromium', DESK],
+    ['chromium', PHONE],
+    ['webkit', DESK],
+    ['webkit', PHONE],
+  ])('the computer is in its place from the first frame on every landing (%s, %o)', async (engine, viewport) => {
+    const { page, context } = await open('/experience', { engine, viewport });
+    // where the computer is drawn, frame by frame, on every page this context opens from here
+    await page.addInitScript(() => {
+      const w = window as unknown as { __tops: number[] };
+      w.__tops = [];
+      const frame = () => {
+        const el = document.querySelector('.home-station');
+        if (el) w.__tops.push(el.getBoundingClientRect().top + window.scrollY);
+        requestAnimationFrame(frame);
+      };
+      requestAnimationFrame(frame);
+    });
+    /** How far the computer was drawn from where it ended, at its furthest, in the 1.8 s after a landing. */
+    const travel = async () => {
+      await page.waitForSelector('.home-station');
+      await page.waitForTimeout(1800);
+      const tops: number[] = await page.evaluate(() => (window as unknown as { __tops: number[] }).__tops);
+      expect(tops.length).toBeGreaterThan(20);
+      return Math.max(...tops.map((top) => Math.abs(top - tops.at(-1)!)));
+    };
+    await page.goto(`${origin}/`);
+    expect(await travel(), 'a fresh visit').toBeLessThan(0.5);
+    await page.reload();
+    expect(await travel(), 'a reload').toBeLessThan(0.5);
+    await page.goto(`${origin}/experience`);
+    await page.click('header a[href="/"]');
+    expect(await travel(), 'the logo').toBeLessThan(0.5);
+    await context.close();
+  }, 30000);
+
   it('a page opened at #ask holds the entrance while the hero is off screen and plays it once the hero is seen', async () => {
     const { page, context, problems } = await open('/#ask', { viewport: DESK });
     const entrance = () =>
@@ -309,12 +329,12 @@ describe('the Home hero', () => {
       );
     await page.waitForTimeout(300);
     const held = await entrance();
-    expect(held).toHaveLength(6);
+    expect(held).toHaveLength(5);
     expect(held.every((a: { state: string }) => a.state === 'paused')).toBe(true);
     await page.waitForTimeout(800);
     expect(await entrance()).toEqual(held);
     await page.evaluate(() => window.scrollTo(0, 0));
-    // seen, it plays on and ends (the workstation's rise is the last, 1.06 s)
+    // seen, it plays on and ends (the note's rise is the last, 0.92 s)
     await page.waitForFunction(() => document.getAnimations().every((a) => (a as CSSAnimation).animationName !== 'home-rise'), null, { timeout: 3000 });
     expect(problems).toEqual([]);
     await context.close();
@@ -348,126 +368,6 @@ describe('the Home entrance and a motion preference changed mid-visit', () => {
     await page.waitForTimeout(150);
     expect(await rises(page)).toBe(0);
     expect(problems).toEqual([]);
-    await context.close();
-  }, 30000);
-});
-
-describe('the system drawing', () => {
-  it('draws its lines in once at 35% on screen, rests, then plays one round for a pointer that stays', async () => {
-    const { page, context, problems } = await open('/collaboration');
-    await page.waitForFunction(() => document.querySelector('[data-s1="desk"]')!.hasAttribute('data-s1-live'), null, { timeout: 10000 });
-    // under 35% on screen: the lines wait
-    await page.evaluate(() => {
-      const r = document.querySelector('[data-s1="desk"]')!.getBoundingClientRect();
-      window.scrollTo(0, scrollY + r.top - innerHeight + r.height * 0.25);
-    });
-    await page.waitForTimeout(800);
-    expect((await drawing(page)).drawing).toBe(8);
-    await page.evaluate(() => document.querySelector('[data-s1="desk"]')!.scrollIntoView({ block: 'center' }));
-    await page.waitForTimeout(800);
-    expect((await drawing(page)).drawing).toBeGreaterThan(0);
-    await page.waitForTimeout(2600);
-    expect(await drawing(page)).toEqual({ live: true, drawing: 0, pulse: 0 });
-    expect(await clockRunning(page)).toBe(false);
-
-    // a pointer passing through plays nothing
-    const box = await page.evaluate(() => {
-      const r = document.querySelector('[data-s1="desk"]')!.getBoundingClientRect();
-      return { x: r.left, y: r.top, w: r.width, h: r.height };
-    });
-    await page.mouse.move(box.x - 20, box.y + box.h * 0.85);
-    await page.mouse.move(box.x + box.w * 0.4, box.y + box.h * 0.85, { steps: 2 });
-    await page.mouse.move(box.x - 20, box.y + box.h * 0.85, { steps: 2 });
-    await page.waitForTimeout(500);
-    expect((await drawing(page)).pulse).toBe(0);
-    // one that stays plays the round
-    await page.mouse.move(box.x + box.w * 0.4, box.y + box.h * 0.85, { steps: 4 });
-    await page.waitForTimeout(900);
-    expect((await drawing(page)).pulse).toBeGreaterThan(0.5);
-    // after the round the drawing rests again, the pointer still on it
-    await page.waitForTimeout(8000);
-    expect(await drawing(page)).toEqual({ live: true, drawing: 0, pulse: 0 });
-    expect(await clockRunning(page)).toBe(false);
-    expect(problems).toEqual([]);
-    expect(await violations(page)).toEqual([]);
-    await context.close();
-  }, 40000);
-
-  it('a tap plays the round on a touch screen', async () => {
-    const { page, context, problems } = await open('/collaboration', { touch: true });
-    await page.evaluate(() => document.querySelector('[data-s1="desk"]')!.scrollIntoView({ block: 'center' }));
-    await page.waitForTimeout(3500);
-    expect((await drawing(page)).drawing).toBe(0);
-    const box = await page.evaluate(() => {
-      const r = document.querySelector('[data-s1="desk"]')!.getBoundingClientRect();
-      return { x: r.left + r.width * 0.4, y: r.top + r.height * 0.85 };
-    });
-    await page.touchscreen.tap(box.x, box.y);
-    await page.waitForTimeout(900);
-    expect((await drawing(page)).pulse).toBeGreaterThan(0.5);
-    expect(problems).toEqual([]);
-    await context.close();
-  }, 30000);
-
-  it('the phone drawing draws in on its own lines, rests, and a tap plays one round (ruling 11)', async () => {
-    const { page, context, problems } = await open('/collaboration', { viewport: PHONE, touch: true });
-    const lines = () =>
-      page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[data-s1="phone"] [data-s1-path]')].filter((l) => l.style.transform !== 'none').length);
-    await page.waitForFunction(() => document.querySelector('[data-s1="phone"]')!.hasAttribute('data-s1-live'), null, { timeout: 10000 });
-    expect(await lines()).toBeGreaterThan(10);
-    await page.evaluate(() => document.querySelector('[data-s1="phone"]')!.scrollIntoView({ block: 'start' }));
-    await page.waitForTimeout(3500);
-    expect(await lines()).toBe(0);
-    expect(await clockRunning(page)).toBe(false);
-    // the round: the run's head travels a line and the boxes take their emerald edges
-    await page.touchscreen.tap(195, 400);
-    await page.waitForFunction(() => Number(getComputedStyle(document.querySelector('[data-s1="phone"] [data-s1-dot]')!).opacity) > 0.5, null, { timeout: 3000 });
-    await page.waitForFunction(() => [...document.querySelectorAll<HTMLElement>('[data-s1="phone"] [data-s1-node]')].some((b) => b.style.outline.includes('solid')), null, { timeout: 4000 });
-    // and it ends at rest: nothing lit, the clock stopped
-    await page.waitForTimeout(8000);
-    expect(await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[data-s1="phone"] [data-s1-node]')].filter((b) => b.style.outline).length)).toBe(0);
-    expect(await clockRunning(page)).toBe(false);
-    expect(problems).toEqual([]);
-    expect(await violations(page)).toEqual([]);
-    await context.close();
-  }, 40000);
-
-  it('after the screen widens from 390 to 768 px, the phone round runs on the lines it is drawn on', async () => {
-    const { page, context, problems } = await open('/collaboration', { viewport: PHONE, touch: true });
-    await page.evaluate(() => document.querySelector('[data-s1="phone"]')!.scrollIntoView({ block: 'start' }));
-    await page.waitForTimeout(3500);
-    await page.setViewportSize({ width: 768, height: 1024 });
-    await page.waitForTimeout(300);
-    await page.evaluate(() => document.querySelector('[data-s1="phone"]')!.scrollIntoView({ block: 'start' }));
-    await page.waitForTimeout(600);
-    await page.touchscreen.tap(384, 500);
-    await page.waitForFunction(() => Number(getComputedStyle(document.querySelector('[data-s1="phone"] [data-s1-dot]')!).opacity) > 0.5, null, { timeout: 3000 });
-    // the head of the run sits on a line: its centre is within 3 px of a drawn line's centre
-    const miss = await page.evaluate(() => {
-      const dot = document.querySelector('[data-s1="phone"] [data-s1-dot]')!.getBoundingClientRect();
-      const x = dot.left + dot.width / 2;
-      const lines = [...document.querySelectorAll<HTMLElement>('[data-s1="phone"] [data-s1-line]')].map((l) => {
-        const r = l.getBoundingClientRect();
-        return r.left + r.width / 2;
-      });
-      return Math.min(...lines.map((c) => Math.abs(c - x)));
-    });
-    expect(miss).toBeLessThan(3);
-    expect(problems).toEqual([]);
-    await context.close();
-  }, 30000);
-
-  it.each([
-    [320, 568],
-    [768, 390],
-  ])('at %ix%i, a phone drawing taller than the screen can show 35% of still draws in', async (width, height) => {
-    const { page, context } = await open('/collaboration', { viewport: { width, height } });
-    await page.evaluate(() => document.querySelector('[data-s1="phone"]')!.scrollIntoView({ block: 'center' }));
-    await page.waitForFunction(
-      () => [...document.querySelectorAll<HTMLElement>('[data-s1="phone"] [data-s1-path]')].every((l) => l.style.transform === 'none'),
-      null,
-      { timeout: 8000 },
-    );
     await context.close();
   }, 30000);
 });

@@ -14,7 +14,7 @@
 import {
   boxIn,
   createWriter,
-  DESKTOP,
+  drawnForDesktop,
   EASE_ENTER,
   EASE_TRAVEL,
   EASE_UI,
@@ -169,7 +169,7 @@ export function contactHero(root: HTMLElement): Scene {
   return {
     name: 'contact',
     measure() {
-      phone = !win.matchMedia(DESKTOP).matches;
+      phone = !drawnForDesktop(win, root.querySelector('[data-screen-layout="desk"] [data-screen-stage]')!);
       P = phone ? phoneParts : desk;
       const box = (el: Element) => boxIn(el, P.stage);
       // the rest is where the still draws the Agent; its arrow's tip is 1.5 px in

@@ -90,7 +90,7 @@ export interface CollaborationPage {
   readonly agentic: {
     readonly id: CollaborationSectionId;
     readonly heading: string;
-    readonly link: Link;
+    readonly links: readonly Link[];
     readonly rows: readonly Item[];
   };
   readonly data: { readonly id: CollaborationSectionId; readonly heading: string; readonly cards: readonly Item[] };
@@ -295,7 +295,10 @@ export const collaboration: CollaborationPage = {
   agentic: {
     id: 'agentic-engineering',
     heading: 'Agentic setups for teams',
-    link: { label: 'See Agent Triforge', href: PROJECT_LINKS['agent-triforge'] },
+    links: [
+      { label: 'See Agent Triforge', href: PROJECT_LINKS['agent-triforge'] },
+      { label: 'See Agent Blueprint', href: PROJECT_LINKS['agent-blueprint'] },
+    ],
     rows: [
       {
         title: 'Coding agents and agent environments',

@@ -1,8 +1,8 @@
 ---
 /**
  * The system drawing S1e2 (ruling 11): how one job moves through agents, workflows, your tools, one database and the
- * AI layer. Drawn here as its complete still frame, the reduced-motion picture: every line drawn, every port, today's
- * refresh square filled, nothing travelling.
+ * AI layer. Drawn here as its complete still frame, which is what shows without script and with reduced motion: every
+ * line drawn, every port, today's refresh square filled, nothing travelling.
  *
  * - From 1024 px: the desktop drawing (d1/diagram/s1o2g-nocursor.html, the orgo build with no drawn pointer), 1024 x
  *   780 on the band's grey, with the 32 px the board leaves under it.
@@ -11,16 +11,15 @@
  *   second lane moves left on narrow screens so its labels never meet.
  *
  * It is a figure named by its title, with its description as the text alternative; both drawings are pictures of
- * that text and hidden from assistive technology. The motion (src/motion/scenes/system-drawing.ts): the lines draw in
- * once when the drawing is in view, then rest; on the desktop a pointer that stays plays one emerald pulse round
- * through the parts below, which the still keeps hidden. Hooks:
+ * that text and hidden from assistive technology. The motion (src/motion/scenes/system-drawing.ts) plays one booking
+ * call through the drawing by itself. It adds its own parts over this markup ([data-s1-part]) and changes only the
+ * chips and today's square in it. Hooks:
  * [data-s1="desk" | "phone"] each drawing; [data-s1-node="<id>"] each box; [data-s1-group="agents"]; every connector
  * part [data-s1-line="c1".."c8"] (c1 requests to agents, c2 agents to workflows, c3 workflows to your tools, c4
  * workflows to the database, c5 your tools to the database, c6 the database feeds the AI layer, c7 the AI layer answers
  * the agents, c8 the agents hand over to your team) with [data-s1-path], [data-s1-head] and [data-s1-port] inside;
- * [data-s1-label="<line>"] the line labels; [data-s1-today] today's refresh square. The desktop's pulse parts:
- * [data-s1-beam] the run's twelve pieces, [data-s1-dot] its head, [data-s1-edge="<box>"] each box's emerald edge
- * (and "calendar", the Calendar tag's), [data-s1-mark="<box>"] the row marks, [data-s1-chip="1".."4"] the chips.
+ * [data-s1-label="<line>"] the line labels; [data-s1-today] today's refresh square; on the desktop,
+ * [data-s1-chip="1".."4"] the four example chips, which the still keeps hidden.
  */
 import { collaboration } from '../../content/collaboration';
 
@@ -36,28 +35,8 @@ const CHIPS = [
   [624.5, 632.5, 63],
 ] as const;
 const DAYS = [800, 820, 840, 860, 880, 900, 920];
-/** The pulse's emerald edges, as s1o2g-nocursor.html draws them: box, x, y, width, height, and its tone. */
-const EDGES = [
-  ['agents', 208.5, 48.5, 495, 159, 'dash'],
-  ['requests', 0.5, 96.5, 159, 95, ''],
-  ['voice', 224.5, 96.5, 143, 95, ''],
-  ['chatbot', 384.5, 96.5, 143, 95, ''],
-  ['workers', 544.5, 96.5, 143, 95, ''],
-  ['team', 784.5, 96.5, 239, 95, ''],
-  ['workflows', 208.5, 272.5, 223, 223, ''],
-  ['tools', 480.5, 272.5, 223, 223, ''],
-  ['ai-layer', 784.5, 272.5, 239, 223, 'dark'],
-  ['database', 212.5, 564.5, 807, 163, ''],
-  ['calendar', 552.5, 600.5, 71, 23, ''],
-] as const;
-/** The row marks: the row the job touches in Workflows, Your tools and the AI layer. */
-const MARKS = [
-  ['workflows', 209, 377, ''],
-  ['tools', 481, 417, ''],
-  ['ai-layer', 785, 417, 'dark'],
-] as const;
-/** Where the pulse's four example chips sit (s1o2g-nocursor.html): box x, y and width; their words are the content's. */
-const PULSE_CHIPS = [
+/** Where the four example chips sit (s1o2g-nocursor.html): box x, y and width; their words are the content's. */
+const EXAMPLE_CHIPS = [
   [0.5, 204.5, 167],
   [480.5, 232.5, 115],
   [784.5, 508.5, 159],
@@ -120,8 +99,6 @@ const PULSE_CHIPS = [
         </g>
       </g>
     </g>
-    <g class="s1-beam" data-s1-beam>{Array.from({ length: 12 }, () => <path class="s1-tr" d="M0 0" opacity="0" />)}</g>
-    <circle class="s1-dot" data-s1-dot r="2.5" cx="0" cy="0" opacity="0"></circle>
 
     <g data-s1-node="requests">
       <rect class="s1-card" x="0.5" y="96.5" width="159" height="95"></rect>
@@ -216,19 +193,9 @@ const PULSE_CHIPS = [
       <rect class="s1-port s1-port--accent" data-s1-line="c7" data-s1-port x="782" y="302" width="5" height="5"></rect>
       <rect class="s1-port" data-s1-line="c8" data-s1-port x="701" y="142" width="5" height="5"></rect>
     </g>
-    <g class="s1-pulse">
+    <g class="s1-chips">
       {
-        EDGES.map(([box, x, y, w, h, tone]) => (
-          <rect class:list={['s1-edge', tone && `s1-edge--${tone}`]} data-s1-edge={box} x={x} y={y} width={w} height={h} opacity="0" />
-        ))
-      }
-      {
-        MARKS.map(([box, x, y, tone]) => (
-          <rect class:list={['s1-mark', tone && `s1-mark--${tone}`]} data-s1-mark={box} x={x} y={y} width="2" height="39" opacity="0" />
-        ))
-      }
-      {
-        PULSE_CHIPS.map(([x, y, w], i) => (
+        EXAMPLE_CHIPS.map(([x, y, w], i) => (
           <g data-s1-chip={String(i + 1)} opacity="0">
             <rect class="s1-chip" x={x} y={y} width={w} height="27" />
             <text class="s1-t-chip" x={x + 11.5} y={y + 18.5}>
@@ -242,9 +209,6 @@ const PULSE_CHIPS = [
   </svg>
 
   <div class="s1p" data-s1="phone" aria-hidden="true">
-    {/* the phone's pulse (ruling 11: "the pulse plays one round when ... they tap it"): its run and its head */}
-    <span class="s1p__trail" data-s1-beam></span>
-    <span class="s1p__dot" data-s1-dot></span>
     <div class="s1p__row">
       <div class="s1p__box" data-s1-node="requests">
         <p class="s1p__name">{d.requests.name}</p>

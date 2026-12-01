@@ -6,7 +6,6 @@
 // @vitest-environment node
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import SystemDrawing from '../../src/components/collaboration/SystemDrawing.astro';
 import HeroScreen from '../../src/components/experience/HeroScreen.astro';
 import Workstation from '../../src/components/home/Workstation.astro';
 import Close from '../../src/components/shell/Close.astro';
@@ -15,7 +14,6 @@ import { mountScene, type Scene } from '../../src/motion/scene';
 import { mountClose } from '../../src/motion/scenes/close';
 import { mountExperienceHero } from '../../src/motion/scenes/experience-hero';
 import { mountHomeHero } from '../../src/motion/scenes/home-hero';
-import { mountSystemDrawing } from '../../src/motion/scenes/system-drawing';
 import { stage, style, wait, type Stage } from './harness';
 
 let container: AstroContainer;
@@ -277,6 +275,88 @@ describe('the close', () => {
     expect(close.querySelector('[data-close-pointer]') !== null).toBe(CLOSE.pages[route].buttons.length > 0);
   });
 
+  /** The close on Home, off screen as the page loads, with its desktop ink: ten cells, then the emerald. */
+  const opened = async () => {
+    const s = await stage(await container.renderToString(Close, { props: { route: '/' } }));
+    const close = s.doc.querySelector<HTMLElement>('[data-close]')!;
+    const band = close.querySelector<HTMLElement>('.close__band')!;
+    const word = close.querySelector('[data-close-word]')!;
+    const ink = [...close.querySelectorAll('.close__field--desktop [data-close-ink] rect')];
+    mountClose(close, { win: s.win });
+    await wait(0.1);
+    return { s, band, word, at: (i: number) => Number(style(ink[i], 'opacity')), last: ink.length - 1 };
+  };
+
+  it('while the visitor scrolls, waits until half of it is on screen, then plays on while 15% of it is', async () => {
+    const { s, band, at, last } = await opened();
+    // 3.5 s of scrolling that never rests
+    for (let share = 15; share < 50; share++) {
+      s.show(band, share / 100);
+      await wait(0.1);
+    }
+    expect(at(0)).toBe(0);
+    s.show(band, 0.5);
+    await wait(0.6);
+    expect(at(0)).toBeGreaterThan(0);
+    s.show(band, 0.2);
+    await wait(2);
+    expect(at(last)).toBe(1);
+  });
+
+  it.each([0.15, 0.3, 0.49])('starts where the visitor stops, with %d of it on screen', async (share) => {
+    const { s, band, word, at, last } = await opened();
+    s.show(band, share);
+    // a short rest, then the same beat and climb as at half
+    await wait(0.6);
+    expect(at(0)).toBe(0);
+    await wait(2);
+    expect(at(last)).toBe(1);
+    await wait(2.6);
+    expect(typed(word)).toBe(CLOSE.pages['/'].words);
+  });
+
+  it('does not start below 15%, or after a stop the visitor scrolled on from', async () => {
+    const { s, band, at } = await opened();
+    s.show(band, 0.14);
+    await wait(3);
+    s.show(band, 0.3);
+    await wait(0.2);
+    s.show(band, 0.1);
+    await wait(3);
+    expect(at(0)).toBe(0);
+  });
+
+  it('the first climb starts after a beat, takes 1.6 s and ends before the words type', async () => {
+    const { s, band, word, at, last } = await opened();
+    s.show(band, 1);
+    await wait(0.28);
+    expect(at(0)).toBe(0);
+    await wait(0.2);
+    expect(at(0)).toBeGreaterThan(0);
+    // 1.38 s in, where the loop's own climb (0.94 s) would long have ended, the emerald has not started
+    await wait(0.9);
+    expect(at(last)).toBe(0);
+    await wait(0.6);
+    expect(at(last)).toBe(1);
+    expect(typed(word)).toBe('');
+    await wait(2.6);
+    expect(typed(word)).toBe(CLOSE.pages['/'].words);
+  });
+
+  it('every later climb keeps its 0.94 s', async () => {
+    const { s, band, at, last } = await opened();
+    s.show(band, 1);
+    // the second climb starts a loop (9 s) after the point where the first, at its own pace, would have
+    const opening = 2.11;
+    await wait(opening + 9 - 1.15);
+    expect(at(0)).toBeLessThan(0.2);
+    await wait(0.4);
+    expect(at(0)).toBe(1);
+    expect(at(last)).toBe(0);
+    await wait(0.58);
+    expect(at(last)).toBe(1);
+  });
+
   it('with reduced motion keeps its still and requests no animation frame', async () => {
     const s = await stage(await container.renderToString(Close, { props: { route: '/experience' } }));
     s.win.matchMedia = (query: string) => ({ media: query, matches: query.includes('reduce'), addEventListener() {}, removeEventListener() {} });
@@ -287,46 +367,5 @@ describe('the close', () => {
     await wait(10);
     expect(close.outerHTML).toBe(still);
     expect(s.raf).not.toHaveBeenCalled();
-  });
-});
-
-describe('a switch of reduced motion', () => {
-  it('on and off again brings the system drawing back live, on the desk and on the phone', async () => {
-    const s = await stage(await container.renderToString(SystemDrawing));
-    // the harness answers each query once; this page's reduced-motion query can be switched, and tells its listeners
-    let reduce = false;
-    const listeners: (() => void)[] = [];
-    s.win.matchMedia = (query: string) => ({
-      media: query,
-      get matches() {
-        return query.includes('reduce') ? reduce : query.includes('min-width');
-      },
-      addEventListener(_type: string, cb: () => void) {
-        if (query.includes('reduce')) listeners.push(cb);
-      },
-      removeEventListener() {},
-    });
-    const switchReduce = (on: boolean) => {
-      reduce = on;
-      for (const cb of listeners) cb();
-    };
-    // jsdom draws no SVG: every line is given a length
-    (s.win.SVGElement.prototype as unknown as Record<string, unknown>).getTotalLength = () => 100;
-    const figure = s.doc.querySelector('figure')!;
-    const desk = figure.querySelector('[data-s1="desk"]')!;
-    const phone = figure.querySelector('[data-s1="phone"]')!;
-    mountSystemDrawing(figure, { win: s.win });
-    await wait(0.1);
-    expect(desk.hasAttribute('data-s1-live')).toBe(true);
-    expect(phone.hasAttribute('data-s1-live')).toBe(true);
-    // reduced motion hands back the complete still
-    switchReduce(true);
-    expect(desk.hasAttribute('data-s1-live')).toBe(false);
-    expect(phone.hasAttribute('data-s1-live')).toBe(false);
-    // motion allowed again: both drawings are live, so their lines draw in rather than staying hidden
-    switchReduce(false);
-    await wait(0.1);
-    expect(desk.hasAttribute('data-s1-live')).toBe(true);
-    expect(phone.hasAttribute('data-s1-live')).toBe(true);
   });
 });

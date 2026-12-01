@@ -3,8 +3,8 @@
  * The phone menu, below 1024 px (ruling 116a: Paper "OPTIONS · Phone menu M1" and the motion study
  * round2/phone-menu/m1-ledger.html). The menu button at the right of the bar opens a full-width panel under the bar:
  * the five pages at 48 px, each led by its index 01 to 05, the current page in ink with one 6 px emerald square under
- * the close icon, and a footer line with the address and the resume. "Book a call" stays in the bar, and the page
- * behind sits under a light veil. The panel is a native popover, so it opens and closes without the script too:
+ * the close icon, then a foot with the address and the resume, and LinkedIn and GitHub under them (ruling 139i), the
+ * three contact links led by their marks. "Book a call" stays in the bar, and the page behind sits under a light veil. The panel is a native popover, so it opens and closes without the script too:
  * the button toggles it, Escape and a tap on the veil close it. The script names the state on the button, hangs the
  * panel from the bar, takes focus into the panel and back, holds the page behind out of reach while it is open, and
  * closes the panel when a link in it is chosen or the window widens past 1024 px (focus then moves to the desktop
@@ -13,6 +13,7 @@
 import './phone-menu.css';
 import { HEADER, PAGES, PHONE_MENU } from '../../content/shell';
 import type { RoutePath } from '../../lib/seo';
+import ContactMark from './ContactMark.astro';
 
 interface Props {
   route: RoutePath | '404';
@@ -71,7 +72,14 @@ const { route } = Astro.props;
           }
         </ol>
         <div class="phone-menu__foot" data-phone-menu-foot>
-          {PHONE_MENU.foot.map((link) => <a href={link.href}>{link.label}</a>)}
+          {
+            PHONE_MENU.foot.map((link) => (
+              <a href={link.href}>
+                {link.mark && <ContactMark mark={link.mark} size={link.mark === 'linkedin' ? 16 : 17} />}
+                {link.label}
+              </a>
+            ))
+          }
         </div>
       </div>
       <div class="phone-menu__edge" aria-hidden="true" data-phone-menu-edge></div>

@@ -13,7 +13,7 @@ import {
   clamp01,
   countUpTo,
   createWriter,
-  DESKTOP,
+  drawnForDesktop,
   EASE_ENTER,
   EASE_TRAVEL_SOFT,
   EASE_UI,
@@ -200,7 +200,7 @@ export function experienceHero(root: HTMLElement): Scene {
       return S.END;
     },
     measure() {
-      phone = !win.matchMedia(DESKTOP).matches;
+      phone = !drawnForDesktop(win, desk);
       S = beats(phone, lines.length);
       const lay = phone ? LAY.phone : LAY.desk;
       rest = phone ? SCENE.rest.phone : SCENE.rest.desk;

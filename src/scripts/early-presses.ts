@@ -4,7 +4,8 @@
  * the page is painted too, so these run inline, at the top of the body (slot "early", after the page's policy):
  * from the first paint a press is kept, shown and said, and the island adopts it as it hydrates. Once an island is
  * ready (data-ready) it handles its controls itself, and the first event after that takes the listener away.
- * Collaboration's hero switch is kept the same way (earlyCollab).
+ * Collaboration's hero switch is kept the same way (earlyCollab), and Home keeps that its toolbar was used
+ * (earlyToolbar).
  * Without JavaScript none of this runs: Ask's form keeps its GET to /experience. Controls a module script owns
  * outside the islands wait disabled until it holds them (the row toggles, the copy cells), except Gemini's cell in
  * the "Ask your AI about me" toolbar, a link that works without script: earlyGemini copies for it until then.
@@ -186,7 +187,23 @@ export function earlyGemini(): void {
   document.addEventListener('click', onClick);
 }
 
+/** Home: the toolbar was used before its script arrived, by mouse, key or tap (data-used), so its opening does not play
+ * (toolbar-light.ts, rulings 167d and 169c). Only a mouse uses it by being over it: a pen has to press (ruling 174e).
+ * Once the toolbar is bound, the first event after that takes the listeners away. */
+export function earlyToolbar(): void {
+  const kinds = ['pointerover', 'pointerdown', 'focusin'];
+  const onUse = (event: Event) => {
+    const root = document.querySelector('.ai-toolbar--hero');
+    if (root?.hasAttribute('data-bound')) return kinds.forEach((kind) => document.removeEventListener(kind, onUse));
+    const target = event.target as Element | null;
+    if (!root?.querySelector('.ai-toolbar__bar')?.contains(target)) return;
+    if (event.type === 'pointerover' && (event as PointerEvent).pointerType !== 'mouse') return;
+    if (event.type !== 'focusin' || target?.matches(':focus-visible')) root.setAttribute('data-used', '');
+  };
+  for (const kind of kinds) document.addEventListener(kind, onUse);
+}
+
 export const EARLY_GEMINI_SCRIPT = `(${earlyGemini.toString()})();`;
-export const EARLY_ASK_SCRIPT = `(${earlyAsk.toString()})(${pauseWhileUnseen.toString()});(${bindStationLink.toString()})(document);`;
+export const EARLY_ASK_SCRIPT = `(${earlyAsk.toString()})(${pauseWhileUnseen.toString()});(${bindStationLink.toString()})(document);(${earlyToolbar.toString()})();`;
 export const EARLY_COLLAB_SCRIPT = `(${earlyCollab.toString()})();`;
 export const EARLY_CONTACT_SCRIPT = `(${earlyContact.toString()})(${pauseWhileUnseen.toString()});`;

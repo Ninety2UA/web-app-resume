@@ -43,6 +43,19 @@ const ROUTE = '/api/ai/experience-qa';
 /** Read at each use: the connection can drop between two awaits. */
 const offline = () => navigator.onLine === false;
 
+/** An address whose lines end where they do in Chrome: Firefox also ends one after a slash, so each slash stays with the
+    character after it. The text is the same, and a long address still wraps. */
+const address = (text: string) =>
+  text.split(/(\/[^/])/).map((part, i) =>
+    /^\/[^/]$/.test(part) ? (
+      <span key={i} className="home-ask__keep">
+        {part}
+      </span>
+    ) : (
+      part
+    ),
+  );
+
 export default function Ask({ copy }: Props) {
   const { window: win, states } = copy;
   const [phase, setPhase] = useState<Phase>({ kind: 'example' });
@@ -221,7 +234,7 @@ export default function Ask({ copy }: Props) {
                   {win.example.answer.map((segment, i) =>
                     segment.type === 'link' ? (
                       <a key={i} href={segment.href}>
-                        {segment.text}
+                        {address(segment.text)}
                       </a>
                     ) : (
                       segment.text
@@ -239,7 +252,7 @@ export default function Ask({ copy }: Props) {
                     part
                   ) : (
                     <a key={i} href={part.href}>
-                      {part.text}
+                      {address(part.text)}
                     </a>
                   ),
                 )}

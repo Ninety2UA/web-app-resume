@@ -92,6 +92,7 @@ const allowed = JSON.parse(readFileSync(`${ROOT}/tests/fixtures/experience-allow
     removeSummaries?: Array<{ role: string; text: string }>;
     replaceLink?: { from: { text: string; href: string }; to: { text: string; href: string } };
     replacePlace?: { role: string; from: string; to: string };
+    replaceText?: Array<{ from: string; to: string }>;
   }>;
 };
 const BLOCK = new Set(['P', 'LI', 'UL', 'OL', 'DIV', 'SECTION', 'ARTICLE', 'HEADER', 'NAV', 'H1', 'H2', 'H3', 'H4', 'H5',
@@ -120,6 +121,10 @@ function protectedText(): string {
     for (const phrase of change.remove ?? []) text = removeOnce(text, phrase);
     for (const { text: summary } of change.removeSummaries ?? []) text = removeOnce(text, summary);
     if (change.replaceLink) text = text.replace(change.replaceLink.from.text, change.replaceLink.to.text);
+    for (const { from, to } of change.replaceText ?? []) {
+      if (text.split(from.trim()).length !== 2) throw new Error(`replaceText does not match once: ${from}`);
+      text = text.replace(from.trim(), () => to.trim());
+    }
     if (change.replacePlace) text = text.replace(` · ${change.replacePlace.from} `, ` · ${change.replacePlace.to} `);
   }
   return text;
@@ -373,6 +378,15 @@ describe.skipIf(!hasBuild)('the files for agents', () => {
       expect(llms).toContain(`${ORIGIN}${address}`);
     expect(llms).toContain('domi@dbenger.com');
     expect(llms).toContain('https://dbenger.com/contact?topic=');
+  });
+
+  it('llms.txt, its full copy and the skill call Three Dots a studio he co-runs, never an agency (rulings 147d and 148b)', () => {
+    const line = 'co-runs the studio Three Dots (https://three-dots.dev).';
+    expect(built('llms.txt')).toContain(line);
+    expect(built('.well-known/agent-skills/about-dominik-benger/SKILL.md'))
+      .toContain('Three Dots (three-dots.dev) is a studio he co-runs; dbenger.com is his own site.');
+    for (const file of ['llms.txt', 'llms-full.txt', '.well-known/agent-skills/about-dominik-benger/SKILL.md'])
+      expect(built(file), file).not.toMatch(/agency Three Dots|is the agency|former Google colleague/);
   });
 
   it('robots.txt lets search and answer agents in, keeps the training-only crawlers out and names the catalogue and the sitemap', () => {

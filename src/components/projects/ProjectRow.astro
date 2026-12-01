@@ -14,6 +14,7 @@
  * page come first.
  */
 import type { ProjectRow } from '../../content/projects';
+import Keep from '../shell/Keep.astro';
 import { FULL_DRAWINGS, ROW_DRAWINGS } from './drawings';
 import { ROW_SHOTS } from './shots';
 
@@ -94,7 +95,7 @@ const noteBreak = panel?.note ? panel.note.indexOf('. ') + 2 : -1;
             </div>
             <ul class="pj-bullets">
               {panel.bullets.map((bullet) => (
-                <li>{bullet}</li>
+                <li><Keep text={bullet} /></li>
               ))}
             </ul>
             <ul class="pj-chips">

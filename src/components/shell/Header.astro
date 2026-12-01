@@ -1,11 +1,13 @@
 ---
 /**
  * The header (design inventory 1.2). From 1024 px: the lockup (mark C at 22 px and "Dominik Benger"), the five page
- * links with the current page in ink (aria-current="page"), and the filled "Book a call" button on the right.
- * Below 1024 px: the lockup, "Book a call" and the menu button (PhoneMenu). The lockup links home.
+ * links in the middle (ruling 140) with the current page in ink (aria-current="page"), and on the right the Gmail, LinkedIn and GitHub marks
+ * (ruling 139i) and the filled "Book a call" button. Below 1024 px: the lockup, "Book a call" and the menu button
+ * (PhoneMenu), whose panel holds the three. The lockup links home.
  */
-import { HEADER, LINKS, NAME, PAGES } from '../../content/shell';
+import { CLOSE, HEADER, HEADER_CELLS, LINKS, NAME, PAGES } from '../../content/shell';
 import type { RoutePath } from '../../lib/seo';
+import ContactMark from './ContactMark.astro';
 import Logo from './Logo.astro';
 import PhoneMenu from './PhoneMenu.astro';
 
@@ -35,7 +37,18 @@ const { route } = Astro.props;
         }
       </ul>
     </nav>
-    <a class="site-header__book" href={LINKS.booking}>{HEADER.bookCall}</a>
+    <div class="site-header__end">
+      <div class="site-header__marks" role="group" aria-label={CLOSE.stripLabel}>
+        {
+          HEADER_CELLS.map((cell) => (
+            <a href={cell.href} aria-label={cell.label}>
+              <ContactMark mark={cell.mark} size={cell.mark === 'linkedin' ? 16 : 17} />
+            </a>
+          ))
+        }
+      </div>
+      <a class="site-header__book" href={LINKS.booking}>{HEADER.bookCall}</a>
+    </div>
     <PhoneMenu route={route} />
   </div>
 </header>

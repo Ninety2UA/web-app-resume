@@ -8,7 +8,7 @@
  * The tabs, the phone's index bar and its sheet run on the shared row engine (src/scripts/rows.ts): the sections are
  * its items (no toggles, no panels), the tabs its index, so it marks the tab of the section being read, names that
  * section in the phone bar and opens the anchors in the sheet. "Working style" has no tab, as on the board. Before the
- * reader reaches the sections, the AI section's tab is the current one (data-rows-initial), as both boards draw it.
+ * reader reaches the sections, the first tab is the current one (ruling 138d, in place of the boards' AI tab).
  */
 import { createHash } from 'node:crypto';
 import Base from '../layouts/Base.astro';
@@ -22,7 +22,7 @@ import { collaboration } from '../content/collaboration';
 import '../components/collaboration/collaboration.css';
 import { EARLY_COLLAB_SCRIPT } from '../scripts/early-presses';
 
-const { hero, tabs, waysToWork, ai, agentic, data, growth, strategy, workshops, workingStyle, tools, a11y } = collaboration;
+const { hero, tabs, waysToWork, agentic, data, growth, strategy, workshops, workingStyle, tools, a11y } = collaboration;
 // A press on the hero's switch before its module script arrives on a slow phone must work from the first paint, so that
 // script is inline; Astro does not hash inline scripts, so its hash joins this page's policy here, taken from the exact
 // text the page carries (early-presses.ts).
@@ -51,7 +51,7 @@ Astro.csp?.insertScriptHash(`sha256-${createHash('sha256').update(EARLY_COLLAB_S
       </div>
     </section>
 
-    <div class="co-rows" data-rows data-rows-initial={ai.id}>
+    <div class="co-rows" data-rows>
       <div class="co-tabs">
         <PageIndex tabs={tabs} labelledBy="co-title" variant="page" />
       </div>
@@ -83,12 +83,16 @@ Astro.csp?.insertScriptHash(`sha256-${createHash('sha256').update(EARLY_COLLAB_S
         <section class="co-section co-split" id={agentic.id} data-rows-item aria-labelledby="co-agentic-title">
           <div class="co-split__head">
             <h2 class="co-h2" id="co-agentic-title" tabindex="-1">{agentic.heading}</h2>
-            <a class="co-more" href={agentic.link.href}>
-              <span class="co-more__text">{agentic.link.label}</span>
-              <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" focusable="false">
-                <path d="M2 10L10 2M4 2H10V8" fill="none" stroke="currentColor" stroke-width="1.4"></path>
-              </svg>
-            </a>
+            {
+              agentic.links.map((link) => (
+                <a class="co-more" href={link.href}>
+                  <span class="co-more__text">{link.label}</span>
+                  <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" focusable="false">
+                    <path d="M2 10L10 2M4 2H10V8" fill="none" stroke="currentColor" stroke-width="1.4" />
+                  </svg>
+                </a>
+              ))
+            }
           </div>
           <ul class="co-list co-list--split" role="list">
             {

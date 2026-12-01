@@ -33,7 +33,7 @@ for (const script of [HASH_LANDING_SCRIPT, EARLY_ASK_SCRIPT, HOLD_ENTRANCE_SCRIP
   <main class="home">
     <Hero />
     <Workstation />
-    {/* the hero's entrance is held from here, right after its six rows, not from a module script that arrives late */}
+    {/* the hero's entrance is held from here, right after the workstation, not from a module script that arrives late */}
     <script is:inline set:html={HOLD_ENTRANCE_SCRIPT} />
     <Now />
     <section class="home-section home-ask" id="ask" aria-labelledby="ask-title">

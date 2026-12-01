@@ -1,6 +1,58 @@
 /* Tailwind reads class names from src/ only; the old single-page site in public/ and docs/ is not a source. */
 @import "tailwindcss" source("..");
 @import "./tokens.css";
+@import "./hover.css";
+@import "./forced-colors.css";
+
+/* The width a drawing that scales as one has to fit: scale: tan(atan2(var(--fit-width), <its drawn width>)).
+   Registered, so it is in pixels before atan2 reads it. Given a container or viewport length directly, Safari 26.5
+   reads the angle's degrees as radians: 1 comes out as 1.62, and a phone's 0.95 as a negative number. */
+@property --fit-width {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+/* Firefox rounds each line of a shrunken drawing to whole screen pixels, so on a standard screen some 1 px borders
+   were not painted at all. A slant too small to see makes it smooth them, as Chrome and Safari do. It is a slant and
+   never a turn: Firefox sets letters on whole rows of pixels, and the smallest turn drops part of a line of text by a
+   row. sign() is 0 at full size, where the lines stay sharp. Only Firefox knows -moz-appearance. */
+@supports (-moz-appearance: none) {
+  .home-station__desk,
+  .xh__desk,
+  .pjh__desk,
+  .cs__desk,
+  .contact-screen__phone .contact-screen__stage { transform: skewX(calc(sign(356px - var(--fit-width)) * 0.01deg)); }
+  .close__stage { transform: skewX(calc(sign(358px - var(--fit-width)) * 0.01deg)); }
+  @media not (min-width: 64rem) {
+    @container (min-width: 566px) {
+      .xh__desk,
+      .pjh__desk,
+      .cs__desk,
+      .contact-screen__desk .contact-screen__stage { transform: skewX(calc(sign(702px - var(--fit-width)) * 0.01deg)); }
+    }
+  }
+  @media (min-width: 64rem) {
+    .computer__stage { transform: skewX(calc(sign(704px - var(--fit-width)) * 0.01deg)); }
+    .home-station__stage { transform: skewX(calc(sign(1040px - var(--fit-width)) * 0.01deg)); }
+    .close__stage { transform: skewX(calc(sign(1440px - var(--fit-width)) * 0.01deg)); }
+  }
+}
+
+/* A scrollbar that takes room appears while the page is laid out. Firefox then keeps some container queries and cqw
+   sizes from the wider page, so Home's computer could load with the layout of a page 12 px wider. With the room kept
+   from the start, the width does not change. */
+@supports (-moz-appearance: none) {
+  :root { scrollbar-gutter: stable; }
+}
+
+/* text-wrap: pretty. Chrome only looks after a paragraph's last lines, but Safari lays the whole paragraph out again, so
+   its lines ended at other words than in Chrome and Firefox (which does not have it). Safari wraps plainly, as Firefox
+   does. Only Safari knows its own system fonts. */
+:root { --wrap-pretty: pretty; }
+@supports (font: -apple-system-body) {
+  :root { --wrap-pretty: wrap; }
+}
 
 /* Metric-matched fallback faces. Geist loads with font-display: optional (astro.config.mjs): a page whose Geist has
    not arrived in its first moments is laid out, and stays, in these Arial faces, and Geist serves every later page.
@@ -123,8 +175,12 @@
   a {
     color: var(--d1-accent);
   }
-  a:hover {
-    color: var(--d1-accent-hover);
+  @media (any-hover: hover) and (any-pointer: fine) {
+    :where(:root:not([data-touch])) {
+      a:hover {
+        color: var(--d1-accent-hover);
+      }
+    }
   }
   :focus-visible {
     outline: 2px solid var(--d1-accent);

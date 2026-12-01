@@ -40,14 +40,17 @@ export const HEADER = {
   skip: 'Skip to content',
 };
 
-/** The phone menu's footer line (ruling 116a): the address and the resume, in the words the footer uses. */
 /** The line under Ask's field and the agenda goal as a visitor nears their 500 characters (ruling 132b). */
 export const CHARS_LEFT = { one: '1 character left', many: '{n} characters left' } as const;
 
-export const PHONE_MENU = {
+/** The phone menu's foot: the address and the resume (ruling 116a), then LinkedIn and GitHub (ruling 139i), in the
+ * words the footer uses. The contact links carry their marks. */
+export const PHONE_MENU: { foot: { label: string; href: string; mark?: ContactMark }[] } = {
   foot: [
-    { label: LINKS.emailAddress, href: LINKS.email },
+    { label: LINKS.emailAddress, href: LINKS.email, mark: 'gmail' },
     { label: 'Resume (PDF)', href: LINKS.resume },
+    { label: 'LinkedIn', href: LINKS.linkedin, mark: 'linkedin' },
+    { label: 'GitHub', href: LINKS.github, mark: 'github' },
   ],
 };
 
@@ -102,6 +105,9 @@ export const CONTACT_CELLS: { mark: ContactMark; href: string; label: string; ti
   { mark: 'github', href: LINKS.github, label: 'GitHub', tip: 'GitHub' },
 ];
 
+/** The header's marks, before "Book a call", which stands for the calendar (ruling 139i). */
+export const HEADER_CELLS = CONTACT_CELLS.filter((cell) => cell.mark !== 'calendar');
+
 type CloseButton = { label: string; href: string };
 const BOOK: CloseButton = BOOK_A_CALL;
 const EMAIL: CloseButton = EMAIL_ME;
@@ -114,7 +120,7 @@ const RESUME: CloseButton = { label: 'Resume (PDF)', href: LINKS.resume };
  */
 export const CLOSE = {
   lead: "Tell me what you're",
-  /** the icon strip's group name, for screen readers only */
+  /** the icon strip's group name, and the header marks', for screen readers only */
   stripLabel: 'Contact me',
   /** the Agent pointer's tag */
   agent: 'Agent',

@@ -10,7 +10,8 @@
  *
  * Sizes: `hero` is Home's (40 px cells), `footer` every footer's (36 px). Below 1024 px both become one bordered
  * unit, the label row over five cells 44 px tall. The toolbar is left out of the page's Markdown copy
- * (data-agent-skip) and takes no class named "ask".
+ * (data-agent-skip) and takes no class named "ask". Every toolbar's light answers the pointer, the keys, a tap and a
+ * copy; Home's also goes round once as the page opens (toolbar-light.ts, ruling 152a).
  */
 import { ASK_AI } from '../../content/shell';
 import { ASSISTANTS, askUrl, promptFor } from '../../lib/ask-your-ai';
@@ -88,5 +89,9 @@ const labelId = post ? 'ai-toolbar-post-label' : `ai-toolbar-${size}-label`;
 
 <script>
   import { bindAllAskYourAi } from '../../scripts/ask-your-ai';
+  import { toolbarLight } from '../../scripts/toolbar-light';
   bindAllAskYourAi();
+  for (const root of document.querySelectorAll<HTMLElement>('[data-ask-ai]')) {
+    toolbarLight(root, { lap: root.classList.contains('ai-toolbar--hero') });
+  }
 </script>

@@ -5,24 +5,20 @@
 // - a build with the one post in tests/fixtures/blog, also run here in a temporary folder: src/content.config.ts reads
 //   the posts from the folder named in BLOG_POSTS_DIR when it is set, so the index and article layouts and a feed
 //   with one item can be checked before the first real post exists.
-// The two extra builds copy the sources and the config into a temporary root (node_modules linked) and run Astro's
-// build API there, so they never touch .vercel/output. They run side by side and take about a minute.
+// The two extra builds (build-site.ts) never touch .vercel/output. They run side by side.
 // @vitest-environment node
-import { execFile } from 'node:child_process';
-import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { promisify } from 'node:util';
 import { getTransformedRoutes } from '@vercel/routing-utils';
 // @ts-expect-error jsdom ships no types and @types/jsdom is not installed; only window.document is used
 import { JSDOM } from 'jsdom';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { buildSite, FIXTURE_POSTS, removeBuilds } from './build-site';
 import { PUBLISHED_POSTS } from './published-posts';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const OUTPUT = `${ROOT}/.vercel/output/`;
-const FIXTURE_POSTS = `${ROOT}/tests/fixtures/blog`;
 const BUILD_TIMEOUT = 600_000;
 
 const parse = (html: string): Document => new JSDOM(html).window.document;
@@ -106,33 +102,6 @@ const channelOf = (doc: Document) => doc.documentElement.getElementsByTagName('c
 const itemsOf = (doc: Document) => [...channelOf(doc).children].filter((el) => el.localName === 'item');
 const childText = (el: Element, name: string) => text([...el.children].find((c) => c.localName === name));
 
-// ---- the two builds this file runs ----
-const execFileAsync = promisify(execFile);
-const roots: string[] = [];
-
-/** Builds a copy of the site in a temporary root and returns its .vercel/output folder. */
-async function buildSite(postsDir: string | null): Promise<string> {
-  // the real path: on macOS the temporary folder sits behind a link (/var is /private/var), which Astro's module ids
-  // do not follow
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'blog-build-')));
-  roots.push(root);
-  for (const entry of ['src', 'public', 'astro.config.mjs', 'tsconfig.json', 'package.json', 'vercel.json']) {
-    cpSync(`${ROOT}/${entry}`, `${root}/${entry}`, { recursive: true });
-  }
-  symlinkSync(`${ROOT}/node_modules`, `${root}/node_modules`, 'dir');
-  // the caches would otherwise sit in node_modules, which the copy shares with the project
-  const options = { root, cacheDir: `${root}/cache`, vite: { cacheDir: `${root}/cache/vite` }, logLevel: 'error' };
-  const script = `const { build } = await import('astro'); await build(${JSON.stringify(options)});`;
-  const env: Record<string, string | undefined> = { ...process.env, BLOG_POSTS_DIR: postsDir ?? '' };
-  for (const key of Object.keys(env)) if (key === 'NODE_ENV' || key.startsWith('VITEST')) delete env[key];
-  await execFileAsync(process.execPath, ['--input-type=module', '-e', script], {
-    cwd: root,
-    env,
-    maxBuffer: 64 * 1024 * 1024,
-  });
-  return `${root}/.vercel/output/`;
-}
-
 let secondEmpty = '';
 let withPost = '';
 
@@ -141,9 +110,7 @@ beforeAll(async () => {
   [secondEmpty, withPost] = await Promise.all([buildSite(null), buildSite(FIXTURE_POSTS)]);
 }, BUILD_TIMEOUT);
 
-afterAll(() => {
-  for (const root of roots) rmSync(root, { recursive: true, force: true });
-});
+afterAll(removeBuilds);
 
 const SEVEN = [
   '01 AI agents and automation',

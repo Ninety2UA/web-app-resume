@@ -2,7 +2,8 @@
 /**
  * "Audit, build, operate" (design inventory 2.1, section 9): the heading, one branching line drawing and the three
  * stages. From 1024 px the drawing runs across the container over three stage columns; on the phone it turns
- * vertical, a 40 px rail beside the stages.
+ * vertical, a 40 px rail beside the stages. This is the still; the scene in motion/scenes/method.ts moves one job over it
+ * and changes nothing in it (ruling 150b).
  */
 import { home } from '../../content/home';
 
@@ -77,3 +78,9 @@ const WHITE = '#FFFFFF';
     </ol>
   </div>
 </section>
+
+<script>
+  import { mountMethod } from '../../motion/scenes/method';
+  const body = document.querySelector('.home-method__body');
+  if (body) mountMethod(body);
+</script>

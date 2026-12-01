@@ -17,6 +17,8 @@ import { BLOG_FEED, NOT_FOUND, ROUTE_SEO, SITE_URL, canonicalUrl, type RoutePath
 import { jsonLdText, markdownPath, postData, structuredDataFor } from '../lib/structured-data';
 import { LOGO_INTRO_SCRIPT } from '../motion/scenes/logo-intro';
 import { EARLY_GEMINI_SCRIPT } from '../scripts/early-presses';
+import { POINTER_SCRIPT } from '../scripts/pointer';
+import { TIPS_SCRIPT } from '../scripts/tips';
 // Vite's worker build is used only for what it makes: one self-contained file with a known address. The file runs as
 // an ordinary script in the page (src/scripts/webmcp.ts).
 import webmcpUrl from '../scripts/webmcp.ts?worker&url';
@@ -50,6 +52,10 @@ Astro.csp?.insertScriptHash(`sha256-${createHash('sha256').update(WEBMCP_LOADER)
 Astro.csp?.insertScriptHash(`sha256-${createHash('sha256').update(LOGO_INTRO_SCRIPT).digest('base64')}`);
 // Gemini's toolbar cell copies its prompt from the first paint, before the toolbar's module script (early-presses.ts)
 Astro.csp?.insertScriptHash(`sha256-${createHash('sha256').update(EARLY_GEMINI_SCRIPT).digest('base64')}`);
+// Which pointer is in use, from the first tap on (pointer.ts)
+Astro.csp?.insertScriptHash(`sha256-${createHash('sha256').update(POINTER_SCRIPT).digest('base64')}`);
+// Which tip was asked for last, from the first paint on (tips.ts)
+Astro.csp?.insertScriptHash(`sha256-${createHash('sha256').update(TIPS_SCRIPT).digest('base64')}`);
 ---
 
 <!doctype html>
@@ -87,6 +93,8 @@ Astro.csp?.insertScriptHash(`sha256-${createHash('sha256').update(EARLY_GEMINI_S
         meta policy only to what it parses after it. So the inline scripts that must run before anything is painted
         open the body instead: the logo intro, still ahead of the header and its mark, and a page's own (slot "early"). */}
     <script is:inline set:html={LOGO_INTRO_SCRIPT} />
+    <script is:inline set:html={POINTER_SCRIPT} />
+    <script is:inline set:html={TIPS_SCRIPT} />
     <script is:inline set:html={EARLY_GEMINI_SCRIPT} />
     <slot name="early" />
     <a class="skip-link" href="#content">{HEADER.skip}</a>

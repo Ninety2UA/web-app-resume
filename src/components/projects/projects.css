@@ -37,7 +37,7 @@
   .pj-hero__para {
     color: var(--d1-muted);
     font: 400 16px/25px var(--d1-font-sans);
-    text-wrap: pretty;
+    text-wrap: var(--wrap-pretty);
   }
   .pj-hero__computer {
     padding-top: 22px;
@@ -60,7 +60,8 @@
     width: 356px;
     margin-left: -178px;
     transform-origin: 50% 0;
-    scale: tan(atan2(min(100cqw, 356px), 356px));
+    --fit-width: min(100cqw, 356px);
+    scale: tan(atan2(var(--fit-width), 356px));
   }
   .pjh-icon {
     position: absolute;
@@ -137,10 +138,28 @@
     display: block;
     flex: none;
   }
-  .pjh-window__page,
-  .pjh-window__page img {
+  /* the live page: the variables are HeroScreen.astro's. Neither drawing's picture is the default: Firefox styles the
+     page before it knows how wide the screen is, and would load the default as well as the one it shows */
+  .pjh-window__page {
     display: block;
     flex: none;
+    width: var(--phone-w);
+    height: var(--phone-h);
+    background: 0 0 / 100% 100% no-repeat;
+    /* printed as well, as a picture would be */
+    print-color-adjust: exact;
+  }
+  @container (max-width: 565.98px) {
+    .pjh-window__page {
+      background-image: var(--phone);
+    }
+    /* a declaration with var() is never dropped as unknown, so a browser without image-set() keeps the 1x file this
+       way */
+    @supports (background-image: image-set(linear-gradient(#000, #000) 1x)) {
+      .pjh-window__page {
+        background-image: var(--phone-set);
+      }
+    }
   }
   .pjh-dock {
     display: none;
@@ -287,11 +306,6 @@
   .pj-filter__cell:active {
     scale: 0.97;
   }
-  @media (hover: hover) and (pointer: fine) {
-    .pj-filter__cell:not(.pj-filter__cell--copy):hover {
-      background: var(--d1-band);
-    }
-  }
 
   /* ---------- the columns: the index beside the rows (desktop), the rows alone (phone) ---------- */
   .pj-columns {
@@ -333,9 +347,15 @@
       color 150ms ease,
       scale 160ms cubic-bezier(0.23, 1, 0.32, 1);
   }
-  .pj-index__link:hover,
   .pj-index__link[aria-current='true'] {
     color: var(--d1-ink);
+  }
+  @media (any-hover: hover) and (any-pointer: fine) {
+    :where(:root:not([data-touch])) {
+      .pj-index__link:hover {
+        color: var(--d1-ink);
+      }
+    }
   }
   .pj-index__link[aria-current='true'] {
     font-weight: 500;
@@ -447,7 +467,7 @@
   .pjrow__tagline {
     color: var(--d1-muted);
     font: 400 14px/20px var(--d1-font-sans);
-    text-wrap: pretty;
+    text-wrap: var(--wrap-pretty);
   }
   .pjrow__metric {
     display: flex;
@@ -477,7 +497,6 @@
     border: var(--d1-frame) solid var(--d1-hair-strong);
     transition:
       border-color 150ms ease,
-      color 150ms ease,
       scale 160ms cubic-bezier(0.23, 1, 0.32, 1);
   }
   /* the link cell sits above the row button's hit area */
@@ -490,6 +509,8 @@
     scale: 0.97;
   }
   .pjrow__cell {
+    /* the press effect lifts the square above the row's hit area, so the release would miss the button */
+    pointer-events: none;
     color: var(--d1-ink);
   }
   .pjrow[data-open] .pjrow__cell {
@@ -512,15 +533,6 @@
   .pjrow__line:has(.pjrow__button:focus-visible) .pjrow__cell {
     outline: 2px solid var(--d1-ink);
     outline-offset: 2px;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .pjrow__link:hover {
-      border-color: var(--d1-ink);
-      color: var(--d1-accent-hover);
-    }
-    .pjrow__line:has(.pjrow__button:hover) .pjrow__cell {
-      border-color: var(--d1-ink);
-    }
   }
 
   /* ---------- a project's open content ---------- */
@@ -619,7 +631,7 @@
   .pj-body__description {
     color: var(--d1-ink);
     font: 400 17px/26px var(--d1-font-sans);
-    text-wrap: pretty;
+    text-wrap: var(--wrap-pretty);
   }
   .pj-bullets {
     display: flex;
@@ -675,8 +687,12 @@
     text-decoration: underline 1px;
     text-underline-position: from-font;
   }
-  .pj-link:hover {
-    color: var(--d1-accent-hover);
+  @media (any-hover: hover) and (any-pointer: fine) {
+    :where(:root:not([data-touch])) {
+      .pj-link:hover {
+        color: var(--d1-accent-hover);
+      }
+    }
   }
   /* 44 px tall to the finger, 24 px as drawn */
   .pj-link {
@@ -710,10 +726,11 @@
 
   /* ---------- desktop, 1024 px and up ---------- */
   @media (min-width: 64rem) {
+    /* the text's 464 px, then the gap to the page's centre line, where the computer starts: 48 px from 1056 px up */
     .pj-hero {
       display: flex;
       align-items: flex-start;
-      gap: 48px;
+      gap: calc(50% - 464px);
       max-width: var(--d1-column);
       margin-inline: auto;
       padding: 112px 0 0;
@@ -743,61 +760,6 @@
       padding-top: 10px;
     }
 
-    .pjh__desk {
-      left: 0;
-      width: 702px;
-      margin-left: 0;
-      scale: none;
-    }
-    .pjh-icon,
-    .pjh-icon--desk-only {
-      left: var(--x);
-      top: var(--y);
-      display: flex;
-      width: 160px;
-      gap: 4px;
-    }
-    .pjh-icon--two .pjh-icon__text {
-      line-height: 16px;
-    }
-    .pjh-window {
-      left: var(--x);
-      top: var(--y);
-      width: var(--w);
-      height: var(--h);
-    }
-    .pjh-window__bar {
-      height: 40px;
-    }
-    .pjh-dock {
-      position: absolute;
-      left: var(--x);
-      top: var(--y);
-      z-index: 1;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      height: 62px;
-      padding: 0 9px;
-      border: var(--d1-frame) solid var(--d1-ink);
-      background: var(--d1-ground);
-    }
-    .pjh-dock__item {
-      display: grid;
-      flex: none;
-      place-items: center;
-      width: 44px;
-      height: 44px;
-      border-radius: 9px;
-      background: var(--d1-band);
-    }
-    .pjh-dock__item--on {
-      background: var(--d1-ink);
-    }
-    .pjh-agent {
-      left: var(--x);
-      top: var(--y);
-    }
 
     .pj-filters {
       max-width: var(--d1-column);
@@ -912,7 +874,7 @@
       width: 328px;
     }
     .pj-bullets > li {
-      text-wrap: pretty;
+      text-wrap: var(--wrap-pretty);
     }
     .pj-body__media {
       flex: none;
@@ -920,6 +882,105 @@
       order: 0;
       width: 292px;
       padding: 4px 0 0;
+    }
+  }
+
+  /* ---------- the computer as it is drawn for the desktop ---------- */
+  /* On a desktop, and below it from a 566 px screen (a 600 px window), where the phone's desk would leave the sides
+     empty. The screen is 702 px on a desktop whatever its scale, so its own width tells them from a phone, the same
+     in every browser, beside a scrollbar too. */
+  @container (min-width: 566px) {
+    .pjh__desk {
+      left: 0;
+      width: 702px;
+      margin-left: 0;
+      scale: none;
+    }
+    .pjh-icon,
+    .pjh-icon--desk-only {
+      left: var(--x);
+      top: var(--y);
+      display: flex;
+      width: 160px;
+      gap: 4px;
+    }
+    .pjh-icon--two .pjh-icon__text {
+      line-height: 16px;
+    }
+    .pjh-window {
+      left: var(--x);
+      top: var(--y);
+      width: var(--w);
+      height: var(--h);
+    }
+    .pjh-window__bar {
+      height: 40px;
+    }
+    .pjh-window__page {
+      width: var(--desk-w);
+      height: var(--desk-h);
+      background-image: var(--desk);
+    }
+    @supports (background-image: image-set(linear-gradient(#000, #000) 1x)) {
+      .pjh-window__page {
+        background-image: var(--desk-set);
+      }
+    }
+    .pjh-dock {
+      position: absolute;
+      left: var(--x);
+      top: var(--y);
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      height: 62px;
+      padding: 0 9px;
+      border: var(--d1-frame) solid var(--d1-ink);
+      background: var(--d1-ground);
+    }
+    .pjh-dock__item {
+      display: grid;
+      flex: none;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      border-radius: 9px;
+      background: var(--d1-band);
+    }
+    .pjh-dock__item--on {
+      background: var(--d1-ink);
+    }
+    .pjh-agent {
+      left: var(--x);
+      top: var(--y);
+    }
+  }
+  /* Where Chromium's scrollbars would take room but are hidden, it first lays a page out with that room left free. A
+     page of 600 px or a little more then starts out as a phone's, and would load the phone's picture as well. In the
+     range where that can happen, the window waits until the layout is settled. Only there: elsewhere the wait would
+     just be a delay. Its size is fixed, so nothing moves. */
+  @media (min-width: 600px) and (max-width: 619.98px) {
+    .pjh-window {
+      content-visibility: auto;
+    }
+  }
+  @media not (min-width: 64rem) {
+    /* the 702 px desk fills the screen, up to 787 px wide (shell.css) */
+    @container (min-width: 566px) {
+      .pjh__desk {
+        bottom: auto;
+        left: 50%;
+        height: 446px;
+        margin-left: -351px;
+        --wide: 1;
+        --fit-width: min(100cqw, 787px);
+        scale: tan(atan2(var(--fit-width), 702px));
+      }
+      /* drawn up to 1.12 times its size, more than the 1x file has (ruling 173e) */
+      .pjh-window__page {
+        background-image: var(--desk-sharp);
+      }
     }
   }
 

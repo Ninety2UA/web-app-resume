@@ -24,6 +24,7 @@ const allowed = JSON.parse(readFileSync(allowedPath, 'utf8')) as {
     removeSummaries?: Array<{ role: string; text: string }>;
     replaceLink?: { from: { text: string; href: string }; to: { text: string; href: string } };
     replacePlace?: { role: string; from: string; to: string };
+    replaceText?: Array<{ from: string; to: string }>;
   }>;
   linkTargets: { map: Record<string, string> };
 };
@@ -58,6 +59,10 @@ function expectedFromFixture(): { text: string; hrefs: string[] } {
       if (!text.includes(from.text) || !hrefs.includes(from.href)) throw new Error('replaceLink does not match');
       text = text.replace(from.text, to.text);
       hrefs = hrefs.map((h) => (h === from.href ? to.href : h));
+    }
+    for (const { from, to } of change.replaceText ?? []) {
+      if (text.split(from).length !== 2) throw new Error(`replaceText does not match once: ${from}`);
+      text = text.replace(from, () => to);
     }
     if (change.replacePlace) {
       const { from, to } = change.replacePlace;

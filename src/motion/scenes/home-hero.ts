@@ -22,6 +22,7 @@ import {
   countUpTo,
   createWriter,
   DESKTOP,
+  drawnForDesktop,
   EASE_HOUSE,
   EASE_TRAVEL,
   EASE_UI,
@@ -241,12 +242,15 @@ export function homeHero(root: HTMLElement): Scene {
       words = splitWords(answer);
     },
     measure() {
-      phone = !win.matchMedia(DESKTOP).matches;
+      // a tablet plays the desktop's beats where it has room for the Ask button, else the phone's
+      phone = !drawnForDesktop(win, desk);
       S = phone ? PHONE : DESK;
-      rest = phone ? REST.phone : REST.desk;
       typeTimes = typingTimes(question, S.TYPE[0], S.TYPE[1]);
       typedAt = measureTyped();
       base = { x: pointer.offsetLeft, y: pointer.offsetTop };
+      // a tablet's desk is as wide as its window, so its rest is where the styles put the pointer (its tip is 1.5 px in)
+      const tablet = !win.matchMedia(DESKTOP).matches && win.getComputedStyle(desk).getPropertyValue('--tablet').trim() === '1';
+      rest = tablet ? [base.x + 1.5, base.y + 1.5] : phone ? REST.phone : REST.desk;
       const aim = (el: Element, fx: number, fy: number): [number, number] => {
         const b = boxIn(el, desk);
         return [b.x + b.w * fx, b.y + b.h * fy];

@@ -196,6 +196,17 @@ describe('content security policy', () => {
     expect(before).toEqual([]);
   });
 
+  // ruling 170a
+  it.each([...PAGES, '/404'])('%s says which pointer is in use before anything can be pressed, and its policy allows it', (path) => {
+    const file = path === '/404' ? '404.html' : fileFor(path);
+    const doc = parse(read(file));
+    const scripts = [...doc.querySelectorAll('script:not([src]):not([type])')].filter((s) => s.textContent?.includes('data-touch'));
+    expect(scripts).toHaveLength(1);
+    expect(policy(file)).toContain(`'${sha256(scripts[0].textContent!)}'`);
+    const first = doc.querySelector('a, button')!;
+    expect(scripts[0].compareDocumentPosition(first) & 4).toBe(4); // Node.DOCUMENT_POSITION_FOLLOWING
+  });
+
   it("the hash-landing script inlined in / is allowed by the hash in /'s policy", () => {
     const scripts = [...parse(read('index.html')).querySelectorAll('script:not([src]):not([type])')];
     const landing = scripts.find((s) => s.textContent?.includes('replaceState'));

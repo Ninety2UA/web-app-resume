@@ -22,7 +22,7 @@ import {
   boxIn,
   clamp01,
   createWriter,
-  DESKTOP,
+  drawnForDesktop,
   EASE_PRESS,
   EASE_TRAVEL,
   EASE_UI,
@@ -234,7 +234,7 @@ export function collabHero(root: HTMLElement): CollabScene {
       segW = thumb.offsetWidth;
       // the tip in the segment's upper part, so the Agent tag hangs over the title bar, never over the words below
       const seg = boxIn(labels, desk);
-      const tipY = seg.y + (view.matchMedia(DESKTOP).matches ? 8 : 3);
+      const tipY = seg.y + (drawnForDesktop(view, desk) ? 8 : 3);
       const join: [number, number] = [seg.x + segs[1][0] + segs[1][1] - 12, tipY];
       const projects: [number, number] = [seg.x + segs[0][0] + segs[0][1] - 12, tipY];
       /* the Agent rests where the page draws it, on "Book a call" (the board's place; the film computes its rest from

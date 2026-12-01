@@ -357,31 +357,6 @@ describe('the scroll spy', () => {
     expect(rows.active).toBe('alpha');
   });
 
-  it('marks the row the root names in data-rows-initial while the list is below the line, and the bar names it', () => {
-    $('#root').setAttribute('data-rows-initial', 'gamma');
-    rows = initRows($('#root'));
-    for (const id of ['#alpha', '#beta', '#gamma'])
-      $(id).getBoundingClientRect = () => ({ top: 500, bottom: 560, left: 0, right: 0, width: 0, height: 60, x: 0, y: 500, toJSON() {} }) as DOMRect;
-    observe!([{ target: $('#alpha'), isIntersecting: false }]);
-    expect(rows.active).toBe('gamma');
-    expect($('#index a[href="#gamma"]').getAttribute('aria-current')).toBe('true');
-    expect($('#index a[href="#alpha"]').hasAttribute('aria-current')).toBe(false);
-    expect($('#bar-label').textContent!.replace(/\s+/g, ' ').trim()).toBe('2017 Gamma');
-    // once the reader reaches the rows, the spy follows them as before
-    observe!([{ target: $('#alpha'), isIntersecting: true }]);
-    expect(rows.active).toBe('alpha');
-  });
-
-  it('falls back to the first row shown when the filter hides the row the root names', () => {
-    $('#root').setAttribute('data-rows-initial', 'gamma');
-    rows = initRows($('#root'));
-    choose('a');
-    for (const id of ['#alpha', '#beta'])
-      $(id).getBoundingClientRect = () => ({ top: 500, bottom: 560, left: 0, right: 0, width: 0, height: 60, x: 0, y: 500, toJSON() {} }) as DOMRect;
-    observe!([{ target: $('#alpha'), isIntersecting: false }]);
-    expect(rows.active).toBe('alpha');
-  });
-
   it('moves the mark to the first row shown when the filter hides the row being read, with no observer call', () => {
     rows = initRows($('#root'));
     observe!([{ target: $('#beta'), isIntersecting: true }]);

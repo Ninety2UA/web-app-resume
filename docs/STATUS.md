@@ -1,10 +1,8 @@
 # Project Status
 
-## Now (2026-11-27)
+## Now (2026-11-28)
 
-- The site is being rebuilt on Astro 7 with the Vercel adapter, React islands and Tailwind 4 (branch
-  `macbook/dbenger-website-redesign`). dbenger.com serves the old single-file site until the rebuild is landed and
-  published; landing and deploying are Dominik's.
+- dbenger.com runs on Astro 7 with the Vercel adapter, React islands and Tailwind 4, live since 2026-11-28.
 - Pages, all prerendered: `/`, `/experience`, `/projects`, `/collaboration`, `/contact`, `/blog` with a page per post
   (none at launch), `/feed.xml`, and the legal pages `/legal`, `/privacy` and `/cookies`. Each page's words are typed files in `src/content/`; the Experience text is
   generated from the frozen old Experience section through a named list of allowed changes.

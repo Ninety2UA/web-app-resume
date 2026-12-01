@@ -8,6 +8,7 @@
  */
 import { DATES_SEPARATOR } from '../../content/experience';
 import type { ExperienceEducation, ExperienceRole } from '../../content/types';
+import Keep from '../shell/Keep.astro';
 import Rich from './Rich.astro';
 import RoleBody from './RoleBody.astro';
 
@@ -58,7 +59,7 @@ const logo = entry.logo ? { ...entry.logo, ...(LOGOS[entry.logo.src] ?? { w: 20,
         role ? (
           <h2 class="xrow__title" id={titleId}>
             <button class="xrow__button" type="button" data-rows-toggle aria-controls={panelId} disabled>
-              <span data-protected>{role.title}</span>
+              <span data-protected><Keep text={role.title} together={['and Business']} /></span>
             </button>
           </h2>
         ) : (

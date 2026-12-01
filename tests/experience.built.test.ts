@@ -33,6 +33,7 @@ const allowed = JSON.parse(readFileSync(`${ROOT}/tests/fixtures/experience-allow
     removeSummaries?: Array<{ role: string; text: string }>;
     replaceLink?: { from: { text: string; href: string }; to: { text: string; href: string } };
     replacePlace?: { role: string; from: string; to: string };
+    replaceText?: Array<{ from: string; to: string }>;
   }>;
   linkTargets: { map: Record<string, string> };
 };
@@ -77,6 +78,11 @@ function expectedFromFixture(): { text: string; hrefs: string[] } {
       const { from, to } = change.replaceLink;
       text = text.replace(from.text, to.text);
       hrefs = hrefs.map((h) => (h === from.href ? to.href : h));
+    }
+    for (const { from, to } of change.replaceText ?? []) {
+      // the page's text is read with its line breaks and double spaces collapsed, and so is the fixture's
+      if (text.split(from.trim()).length !== 2) throw new Error(`replaceText does not match once: ${from}`);
+      text = text.replace(from.trim(), () => to.trim());
     }
     if (change.replacePlace) {
       // a role's place, the text after its dates' middle dot
@@ -368,7 +374,8 @@ describe('in a browser', { timeout: 60000 }, () => {
       await page.click(button);
       await settle(page);
       expect(await page.getAttribute(button, 'aria-expanded')).toBe('false');
-      expect(await page.isVisible('#business-development-manager [data-rows-panel] li')).toBe(false);
+      // on a busy machine the closing takes longer than settle waits
+      await expect.poll(() => page.isVisible('#business-development-manager [data-rows-panel] li')).toBe(false);
       await context.close();
     });
 
@@ -377,7 +384,8 @@ describe('in a browser', { timeout: 60000 }, () => {
       await page.click('[data-rows-index] a[href="#technical-apps-lead"]');
       await page.waitForTimeout(1500);
       expect(await expanded(page, 'technical-apps-lead')).toBe('true');
-      expect(await top(page, 'technical-apps-lead')).toBe(96);
+      // on a busy machine the scroll takes longer than the wait above
+      await expect.poll(() => top(page, 'technical-apps-lead')).toBe(96);
       expect(await page.evaluate(() => document.activeElement?.closest('[data-rows-item]')?.id)).toBe('technical-apps-lead');
       expect(await page.evaluate(() => location.hash)).toBe('#technical-apps-lead');
       expect(await page.getAttribute('[data-rows-index] a[href="#technical-apps-lead"]', 'aria-current')).toBe('true');

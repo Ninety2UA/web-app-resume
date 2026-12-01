@@ -4,6 +4,7 @@
  * drawing, a title and a line. A 3 x 2 grid from 1024 px; on the phone six rows with the drawing in a 72 px slot.
  */
 import { home } from '../../content/home';
+import Keep from '../shell/Keep.astro';
 
 const { now } = home;
 const LINE = '#3F3F46';
@@ -44,11 +45,12 @@ const WHITE = '#FFFFFF';
             )}
             {i === 2 && (
               <Fragment>
-                <rect x="2" y="12" width="26" height="20" fill={WHITE} stroke={LINE} stroke-width="1.2" />
-                <rect x="10" y="7" width="26" height="20" fill={WHITE} stroke={LINE} stroke-width="1.2" />
-                <rect x="18" y="2" width="26" height="20" fill={WHITE} stroke={LINE} stroke-width="1.2" />
-                <path d="M18 7H44" fill="none" stroke={LINE} stroke-width="1.2" />
-                <path d="M50 30L54 34L62 24" fill="none" stroke={LINE} stroke-width="1.2" />
+                {/* Ruling 144a: growth (a chart) and code (brackets); the filled cell is where they meet. */}
+                <rect x="2" y="2" width="36" height="24" fill={WHITE} stroke={LINE} stroke-width="1.2" />
+                <rect x="26" y="14" width="36" height="24" fill={WHITE} stroke={LINE} stroke-width="1.2" />
+                <rect x="26" y="14" width="12" height="12" fill={LINE} stroke={LINE} stroke-width="1.2" />
+                <path d="M6 21L12 14L17 17L23 8" fill="none" stroke={LINE} stroke-width="1.2" />
+                <path d="M47 22L43 26L47 30M53 22L57 26L53 30" fill="none" stroke={LINE} stroke-width="1.2" />
               </Fragment>
             )}
             {i === 3 && (
@@ -85,7 +87,7 @@ const WHITE = '#FFFFFF';
           </svg>
           <div class="home-now__words">
             <h3 class="home-now__title">{cell.title}</h3>
-            <p class="home-now__text">{cell.text}</p>
+            <p class="home-now__text"><Keep text={cell.text} together={['on user acquisition', 'that measure', 'your team can']} /></p>
           </div>
         </li>
       ))
