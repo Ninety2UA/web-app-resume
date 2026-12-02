@@ -156,7 +156,8 @@ describe('header and footer', () => {
     ]);
     const button = doc.querySelector(`button[popovertarget="${panel.id}"]`)!;
     expect(button.getAttribute('aria-controls')).toBe(panel.id);
-    expect(button.getAttribute('aria-expanded')).toBe('false');
+    // the popover names its state until the script does (round 19)
+    expect(button.hasAttribute('aria-expanded')).toBe(false);
   });
 
   it('the header carries the Gmail, LinkedIn and GitHub marks, in that order, right before "Book a call" (ruling 139i)', async () => {
@@ -657,7 +658,7 @@ describe('in a browser', () => {
     await page.close();
   });
 
-  it.each(['/', '/experience', '/projects', '/collaboration', '/blog'])('at 1440 px the close on %s is eight rows tall and sits on its board\'s lines: buttons at 303, the 40 px strip at 375', async (path) => {
+  it.each(['/', '/experience', '/projects', '/collaboration', '/blog'])('at 1440 px the close on %s is nine rows tall, its buttons at 345 and the 40 px strip at 419', async (path) => {
     const page = await browser.newPage();
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`${origin}${path}`);
@@ -671,11 +672,11 @@ describe('in a browser', () => {
       };
       return { band: band.height, button: box('.close__button')[0], strip: box('.close__strip') };
     });
-    expect(at).toEqual({ band: 512, button: 303, strip: [375, 415] });
+    expect(at).toEqual({ band: 576, button: 345, strip: [419, 459] });
     await page.close();
   });
 
-  it('the close\'s squares fill eight rows and leave the words\' box clear, the left staircase on the bottom row', async () => {
+  it('the close\'s squares fill nine rows and leave the words\' box clear, the left staircase on the bottom row', async () => {
     const page = await browser.newPage();
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`${origin}/`);
@@ -684,10 +685,10 @@ describe('in a browser', () => {
       const at = (sel: string) => [...field.querySelectorAll(sel)].map((r) => [Number(r.getAttribute('x')), Number(r.getAttribute('y'))]);
       return { outlines: at('.close__outlines rect'), ink: at('.close__ink rect'), svg: field.getAttribute('viewBox') };
     });
-    expect(svg).toBe('0 0 1408 512');
-    expect(outlines).toHaveLength(88);
-    expect(outlines.filter(([x, y]) => x + 47 > 344 && x < 1064 && y + 47 > 80 && y < 431)).toEqual([]);
-    expect(Math.max(...ink.map(([, y]) => y))).toBe(7 * 64 + 8);
+    expect(svg).toBe('0 0 1408 576');
+    expect(outlines).toHaveLength(94);
+    expect(outlines.filter(([x, y]) => x + 47 > 306 && x < 1102 && y + 47 > 100 && y < 475)).toEqual([]);
+    expect(Math.max(...ink.map(([, y]) => y))).toBe(8 * 64 + 8);
     expect(ink.at(-1)).toEqual([21 * 64 + 8, 8]);
     await page.close();
   });
@@ -702,7 +703,7 @@ describe('in a browser', () => {
         return { top: r.top, bottom: r.bottom, height: r.height };
       }),
     );
-    expect(caret.height).toBeCloseTo(133, 0);
+    expect(caret.height).toBeCloseTo(148, 0);
     expect(button.top - caret.bottom).toBeGreaterThan(24);
     expect(pointer.top - caret.bottom).toBeGreaterThan(24);
     await page.close();
@@ -929,10 +930,10 @@ describe('in a browser', () => {
   it.each([1024, 1440])('at %i px with WCAG text spacing, every Home project keeps its link inside its own cell', async (width) => {
     const page = await spaced('/', width);
     const outside = await page.evaluate(() =>
-      [...document.querySelectorAll('.home-work__cell')]
+      [...document.querySelectorAll('.home-work__cell, .home-work__system')]
         .filter((cell) => {
           const c = cell.getBoundingClientRect();
-          const link = cell.querySelector('.home-work__link')!.getBoundingClientRect();
+          const link = cell.querySelector('.home-work__link, .home-work__see')!.getBoundingClientRect();
           return link.bottom > c.bottom + 0.5 || link.top < c.top - 0.5;
         })
         .map((cell) => cell.querySelector('.home-work__name')?.textContent?.trim()),
@@ -1074,6 +1075,27 @@ describe('in a browser', () => {
       if (at) behind.push(at);
     }
     expect(behind).toEqual([]);
+    await page.close();
+  });
+
+  it('with scripting off, the menu button reads expanded while its panel is open (round 19)', async () => {
+    const page = await (browser as unknown as { newPage(o: object): Promise<Page> }).newPage({ viewport: { width: 390, height: 844 }, javaScriptEnabled: false });
+    await page.goto(`${origin}/blog`);
+    /* The browser names a popover button's state from the popover. Firefox and WebKit let an aria-expanded in the
+       markup win over it, so a fixed "false" said closed while the menu was open; Chromium's tree prefers the popover,
+       so it alone would not show that fault, and the open state is read from it while the attribute must be absent. */
+    const cdp = await page.context().newCDPSession(page);
+    const state = async () => {
+      const { result } = await cdp.send('Runtime.evaluate', { expression: 'document' });
+      const { nodes } = await cdp.send('Accessibility.queryAXTree', { objectId: result.objectId, accessibleName: 'Menu', role: 'button' });
+      return (nodes[0]?.properties ?? []).find((p: { name: string }) => p.name === 'expanded')?.value.value;
+    };
+    const attribute = () => page.locator('[data-phone-menu-button]').getAttribute('aria-expanded');
+    expect(await state()).toBe(false);
+    await page.click('[data-phone-menu-button]');
+    expect(await page.evaluate(() => document.getElementById('phone-menu')!.matches(':popover-open'))).toBe(true);
+    expect(await state()).toBe(true);
+    expect(await attribute()).toBeNull();
     await page.close();
   });
 

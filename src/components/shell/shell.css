@@ -849,7 +849,7 @@
 
   /* ---------- the close ---------- */
   /* Phone: the 358 x 486 band in a 16 px gutter, 96 px under the page (scaled down below 390 px).
-     From 1024 px: the 1440 x 544 picture, 184 px under the page, scaled as one up to 1440 px and centred beyond. */
+     From 1024 px: the 1440 x 608 picture, 184 px under the page, scaled as one up to 1440 px and centred beyond. */
   .close {
     container-type: inline-size;
   }
@@ -1101,12 +1101,12 @@
   @media (min-width: 64rem) {
     .close__fit {
       width: min(100cqw, 1440px);
-      height: calc(min(100cqw, 1440px) * 544 / 1440);
+      height: calc(min(100cqw, 1440px) * 608 / 1440);
       margin-top: calc(min(100cqw, 1440px) * 184 / 1440);
     }
     .close__stage {
       width: 1440px;
-      height: 544px;
+      height: 608px;
       --fit-width: min(100cqw, 1440px);
       scale: tan(atan2(var(--fit-width), 1440px));
     }
@@ -1134,17 +1134,20 @@
       line-height: var(--d1-text-close);
     }
     .close__caret {
-      top: 15px;
-      width: 7px;
-      height: 133px;
+      top: 17px;
+      width: 8px;
+      height: 148px;
     }
     .close__actions {
-      padding-top: 36px;
+      padding-top: 42px;
+    }
+    .close__strip {
+      margin-top: 26px;
     }
     /* at rest 236 px left of "Book a call", at 40% of its height (the motion's resting spot) */
     .close__pointer {
       left: -236px;
-      top: calc(36px + 19.2px);
+      top: calc(42px + 19.2px);
     }
     .close__tag {
       left: 14px;
@@ -1154,18 +1157,18 @@
       line-height: 18px;
     }
     .close--icons-only .close__strip {
-      margin-top: 36px;
+      margin-top: 42px;
     }
     /* the strip is 40 px tall with its frame, as the board and the still draw it: 38 px cells inside the 1 px frame */
     .close__cell {
       width: 40px;
       height: 38px;
     }
-    /* the block starts where the board starts it (the buttons 303 px and the strip 375 to 415 px under the band's top)
+    /* the block starts where the board starts it (the buttons 345 px and the strip 419 to 459 px under the band's top)
        rather than centred; Contact's icons-only close stays centred (close-every-page notes) */
     .close:not(.close--icons-only) .close__content {
       justify-content: flex-start;
-      padding-top: 96px;
+      padding-top: 116px;
     }
   }
   /* the picture shrinks with the screen and the buttons' 15 px text with it, to 10.7 px at 1024; drawn at 18 px it
@@ -1254,15 +1257,26 @@
     }
   }
   @media (min-width: 64rem) {
+    /* Every page's hero computer sits in the page's right half (its column), so it stops 16 px short of the page's
+       right edge (ruling 64). 50vw would count a classic scrollbar as page (round 19). The stage reads the computer's
+       width as a container. */
     .computer {
-      width: min(704px, 50vw - 16px);
-      height: calc(min(704px, 50vw - 16px) * 488 / 704);
+      width: min(704px, 100% - 16px);
+      height: auto;
+      aspect-ratio: 704 / 488;
+      /* the unscaled stage is 488 px tall: without this the ratio's automatic minimum keeps the computer that tall,
+         and the hero with it, while it shrinks below 1440 px (round 21) */
+      min-height: 0;
+      container-type: inline-size;
+      /* everything it draws is in the stage, which clips already; Firefox keeps the unscaled stage's 704 px as page
+         width after the window narrows (the scale follows the container's width), so the computer clips too */
+      overflow: clip;
     }
     .computer__stage {
       width: 704px;
       height: 488px;
       transform-origin: 0 0;
-      --fit-width: min(704px, 50vw - 16px);
+      --fit-width: 100cqw;
       scale: tan(atan2(var(--fit-width), 704px));
     }
     .computer__fullscreen {

@@ -635,14 +635,47 @@ describe('in a browser', () => {
   }, 30000);
 
   // the phone board stands each row's years on the team's first line, under the city, also where the team wraps
-  it('the My System picture has a link to it underneath, not a date (ruling 140e)', async () => {
+  it('My System is one card with one link, in the order it is read (ruling 185)', async () => {
     const page = await browser.newPage();
     await page.goto(`${origin}/`);
-    const shot = page.locator('.home-work__shot');
-    expect(await shot.locator('a').evaluateAll((all: HTMLAnchorElement[]) => all.map((a) => [a.textContent?.trim(), a.href]))).toEqual([
+    const card = page.locator('.home-work__group', { hasText: 'How I work' }).locator('.home-work__system');
+    expect(await card.locator('a').evaluateAll((all: HTMLAnchorElement[]) => all.map((a) => [a.textContent?.trim(), a.href]))).toEqual([
       ['See My System', 'https://my-system.dbenger.com/'],
     ]);
-    expect(await shot.textContent()).not.toContain('November');
+    expect(await card.evaluate((el: Element) => [...el.children].map((child) => [child.tagName, child.getAttribute('aria-hidden')]))).toEqual([
+      ['H4', null], ['P', null], ['DIV', 'true'], ['A', null],
+    ]);
+    expect(await page.locator('.home-work__group').last().locator('a').count()).toBe(1);
+    await page.close();
+  });
+
+  // [width, the box's space on both sides, the drawing's width]
+  it.each([[390, 20, 645.7], [820, 20, 645.7], [1024, 24, 600], [1440, 24, 600]])('at %i px the desks are in a box %i px inside the card (ruling 185)', async (width, space, drawing) => {
+    const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: 'reduce' });
+    await page.goto(`${origin}/`);
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    const at = await page.evaluate(() => {
+      const box = (el: Element) => el.getBoundingClientRect();
+      const card = document.querySelector('.home-work__system')!;
+      const [name, desks, svg, link] = ['h4', '.desks', '.desks svg', 'a'].map((s) => box(card.querySelector(s)!));
+      const beside = [...document.querySelectorAll('.home-work__group')].at(-2)!;
+      return {
+        left: desks.left - box(card).left,
+        right: box(card).right - 1 - desks.right,
+        // the words start where the box does
+        words: [name.left - desks.left, link.left - desks.left],
+        middle: [svg.left + svg.width / 2 - desks.left - desks.width / 2, svg.top + svg.height / 2 - desks.top - desks.height / 2],
+        drawing: svg.width,
+        first: name.top - box(beside.querySelector('h4')!).top,
+        last: link.bottom - box([...beside.querySelectorAll('a')].at(-1)!).bottom,
+        over: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      };
+    });
+    expect([at.left, at.right, at.drawing].map((v) => Math.round(v * 10) / 10)).toEqual([space, space, drawing]);
+    for (const off of [...at.words, ...at.middle]) expect(Math.abs(off)).toBeLessThanOrEqual(0.6);
+    expect(at.over).toBe(0);
+    // from 1024 px the name is on the line of the first projects' names, and the link on that of the last ones'
+    if (width >= 1024) for (const off of [at.first, at.last]) expect(Math.abs(off)).toBeLessThanOrEqual(1.5);
     await page.close();
   });
 
@@ -665,7 +698,7 @@ describe('in a browser', () => {
     await page.close();
   });
 
-  it.each([1024, 1440])('at %i px with WCAG text spacing the screenshot address stays whole inside its strip', async (width) => {
+  it.each([390, 1024, 1440])('at %i px with WCAG text spacing My System keeps its words, its desks and its link apart', async (width) => {
     // the override is a user stylesheet, which the page's content security policy would refuse from a page script
     const page = await browser.newPage({ viewport: { width, height: 768 }, bypassCSP: true });
     await page.goto(`${origin}/`);
@@ -673,21 +706,12 @@ describe('in a browser', () => {
     await page.addStyleTag({
       content: '* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }',
     });
-    const fit = await page.evaluate(() => {
-      const strip = document.querySelector('.home-work__url')!;
-      strip.scrollIntoView({ block: 'center' });
-      const range = document.createRange();
-      range.selectNodeContents(strip);
-      const text = range.getBoundingClientRect();
-      const box = strip.getBoundingClientRect();
-      const frame = strip.parentElement!.getBoundingClientRect();
-      return {
-        inStrip: text.top >= box.top - 0.5 && text.bottom <= box.bottom + 0.5,
-        stripInFrame: box.top >= frame.top - 0.5,
-        clipped: strip.scrollHeight > strip.clientHeight + 1,
-      };
+    const gaps = await page.evaluate(() => {
+      const card = document.querySelector('.home-work__system')!;
+      const [name, line, desks, link] = ['h4', 'p', '.desks', 'a'].map((s) => card.querySelector(s)!.getBoundingClientRect());
+      return [line.top - name.bottom, desks.top - line.bottom, link.top - desks.bottom, card.getBoundingClientRect().bottom - link.bottom, desks.height - 336];
     });
-    expect(fit).toEqual({ inStrip: true, stripInFrame: true, clipped: false });
+    for (const gap of gaps) expect(gap).toBeGreaterThanOrEqual(-0.5);
     await page.close();
   });
 

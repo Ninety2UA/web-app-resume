@@ -1,14 +1,14 @@
 /**
  * The g2 "Staircase field" behind the close, as its resting still.
  *
- * Desktop: the 1408 x 512 band holds 22 x 8 slots of 48 px cells with 16 px gaps (the mark's 6 : 2). Each slot is an
+ * Desktop: the 1408 x 576 band holds 22 x 9 slots of 48 px cells with 16 px gaps (the mark's 6 : 2). Each slot is an
  * outline cell in #D4D4D8, inset half a pixel like the mark's outline cells, whose opacity is a smoothstep from 0.70
  * to 1.15 of a superellipse distance (n = 3) from the band's centre, so the field gathers in the corners and thins
  * along the edges' midpoints; no cell sits behind the type (the type's box, padded 16 px). Ten ink cells climb in two
  * staircases on the rising diagonal and one emerald cell sits on top, top right, where the mark puts it. This is the
  * design file's generator (d1/motion/close/src/close.src.html, buildG2) with the keep-out box measured on the Home
  * close, whose word is the widest; every page uses that one field, as every board does. It had ten rows until ruling
- * 143b (round3/c-shorter-close in the design workspace).
+ * 143b (round3/c-shorter-close in the design workspace), then eight until ruling 181b.
  *
  * Phone: the 358 x 486 band with 24 px cells and 8 px gaps, as drawn in Paper (the phone close, layer "g2 Staircase
  * field, phone").
@@ -29,10 +29,10 @@ export interface Field {
 }
 
 const W = 1408;
-const H = 512;
+const H = 576;
 /** The type's box in the band on the Home close (lead, words, buttons and icon strip), measured on the built page. */
-const KEEP_OUT = { x0: 360.3, y0: 96, x1: 1047.7, y1: 415, pad: 16 };
-const STAIRS: [number, number][] = [[0, 7], [1, 7], [1, 6], [2, 6], [2, 5], [3, 5], [19, 2], [20, 2], [20, 1], [21, 1]];
+const KEEP_OUT = { x0: 322.1, y0: 116, x1: 1085.9, y1: 459, pad: 16 };
+const STAIRS: [number, number][] = [[0, 8], [1, 8], [1, 7], [2, 7], [2, 6], [3, 6], [19, 2], [20, 2], [20, 1], [21, 1]];
 const EMERALD: [number, number] = [21, 0];
 
 const smooth = (a: number, b: number, x: number) => {
@@ -51,7 +51,7 @@ const behindType = (x: number, y: number) => {
 export function desktopField(): Field {
   const outlines: FieldCell[] = [];
   for (let i = 0; i < 22; i++) {
-    for (let j = 0; j < 8; j++) {
+    for (let j = 0; j < 9; j++) {
       const x = i * 64 + 8;
       const y = j * 64 + 8;
       if (behindType(x, y)) continue;
@@ -67,7 +67,7 @@ export function desktopField(): Field {
 /**
  * Every slot outside the type's box, drawn or not, for the wave and the mouse (src/motion/scenes/close-lights.ts). The
  * still leaves the slots nearest the words empty; with all of them, the light has one even edge round the words.
- * Desktop: 104 of the 176 slots. Phone: the three rows above the words and the three below, 66 slots.
+ * Desktop: 100 of the 198 slots. Phone: the three rows above the words and the three below, 66 slots.
  */
 export function lightSlots(desktop: boolean): { cell: number; cells: [number, number][] } {
   const cells: [number, number][] = [];
@@ -76,7 +76,7 @@ export function lightSlots(desktop: boolean): { cell: number; cells: [number, nu
     return { cell: 24, cells };
   }
   for (let i = 0; i < 22; i++) {
-    for (let j = 0; j < 8; j++) {
+    for (let j = 0; j < 9; j++) {
       const x = i * 64 + 8;
       const y = j * 64 + 8;
       if (!behindType(x, y)) cells.push([x, y]);

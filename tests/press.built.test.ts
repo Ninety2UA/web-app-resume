@@ -48,7 +48,7 @@ afterAll(() => {
 
 /** The links and buttons whose whole row or card is theirs. */
 const LARGER: Record<string, string[]> = {
-  '/': ['.home-work__link'],
+  '/': ['.home-work__link', '.home-work__see'],
   '/experience': ['.xrow__button'],
   '/projects': ['.pjrow__button'],
 };
@@ -180,9 +180,10 @@ describe.each(engines)('a mouse press in %s', (engine) => {
         for (let i = 0; i < count; i++) {
           const points: [number, number][] = await page.evaluate((i: number) => {
             const el = (window as unknown as { wide: HTMLElement[] }).wide[i];
-            el.scrollIntoView({ block: 'center', behavior: 'instant' });
             // the area is the positioned box the pseudo-element fills, or the element's own when that is itself
             const holder = getComputedStyle(el).position === 'static' ? (el.offsetParent ?? el) : el;
+            // the area, not its link, in the middle: My System's link is at the foot of a tall card
+            holder.scrollIntoView({ block: 'center', behavior: 'instant' });
             const r = holder.getBoundingClientRect();
             const at = (k: number, from: number, size: number) => from + 10 + (k * Math.max(0, size - 20)) / 2;
             return [0, 1, 2]

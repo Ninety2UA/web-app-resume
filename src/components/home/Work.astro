@@ -1,13 +1,13 @@
 ---
 /**
  * "Things I built" (design inventory 2.1, section 6): the heading, its line and "See all projects", then the board:
- * four groups, each a head cell (its name and a line drawing) over its projects (name, line and link). Under "How I
- * work", the my-system.dbenger.com screenshot in a band cell. Four columns from 1024 px, the groups stacked on the
- * phone. The whole cell is the link's target; the link text says where it goes.
- * The screenshot is the board's own image (900 px square), cut to 476 px for a 238 px cell at twice its size.
+ * four groups, each a head cell (its name and a line drawing) over its projects (name, line and link). Four columns
+ * from 1024 px, the groups stacked on the phone. The whole cell is the link's target; the link text says where it goes.
+ * "How I work" has one card as tall as the other groups' three cells (ruling 185): My System, with my-system.dbenger.com's
+ * desks (desks.ts) in a box between its line and its link. The markup is the finished drawing, and the script plays it.
  */
 import { home } from '../../content/home';
-import shot from './my-system-page.webp';
+import { VIEW, desksDrawing } from './desks';
 
 const { work } = home;
 const INK = '#09090B';
@@ -98,31 +98,39 @@ const WHITE = '#FFFFFF';
               )}
             </svg>
           </div>
-          {group.items.map((item) => (
-            <div class="home-work__cell">
-              <h4 class="home-work__name">{item.name}</h4>
-              <p class="home-work__text">{item.text}</p>
-              <a class="home-work__link" href={item.link.href}>
-                {item.link.label}
-              </a>
-            </div>
-          ))}
-          {g === work.groups.length - 1 && (
-            <figure class="home-work__shot">
-              <div class="home-work__window">
-                <span class="home-work__url">{work.screenshot.url}</span>
-                <img src={shot.src} width="206" height="206" alt="" loading="lazy" decoding="async" />
+          {group.items.map((item) =>
+            item.slug === 'my-system' ? (
+              <article class="home-work__system" data-desks>
+                <h4 class="home-work__name">{item.name}</h4>
+                <p class="home-work__text">{item.text}</p>
+                <div class="desks" aria-hidden="true">
+                  <svg viewBox={`0 ${VIEW.top} ${VIEW.width} ${VIEW.height}`} focusable="false" set:html={desksDrawing()} />
+                </div>
+                <a class="home-arrow-link home-work__see" href={item.link.href}>
+                  {item.link.label}
+                  <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" focusable="false">
+                    <path d="M2 10L10 2M4 2H10V8" fill="none" stroke="currentColor" stroke-width="1.4" />
+                  </svg>
+                </a>
+              </article>
+            ) : (
+              <div class="home-work__cell">
+                <h4 class="home-work__name">{item.name}</h4>
+                <p class="home-work__text">{item.text}</p>
+                <a class="home-work__link" href={item.link.href}>
+                  {item.link.label}
+                </a>
               </div>
-              <a class="home-arrow-link" href={work.screenshot.link.href}>
-                {work.screenshot.link.label}
-                <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" focusable="false">
-                  <path d="M2 10L10 2M4 2H10V8" fill="none" stroke="currentColor" stroke-width="1.4" />
-                </svg>
-              </a>
-            </figure>
+            ),
           )}
         </div>
       ))
     }
   </div>
 </section>
+
+<script>
+  import { mountDesks } from '../../motion/scenes/desks';
+  const card = document.querySelector<HTMLElement>('[data-desks]');
+  if (card) mountDesks(card);
+</script>

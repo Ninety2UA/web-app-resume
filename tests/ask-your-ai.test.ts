@@ -66,7 +66,8 @@ describe('the toolbar carries the page prompt', () => {
     ['/collaboration', 'https://dbenger.com/collaboration.md'],
     ['/contact', 'https://dbenger.com/contact.md'],
     ['/blog', 'https://dbenger.com/blog.md'],
-    ['404', 'https://dbenger.com/index.md'],
+    // round 21: the 404 page has its own copy, which also lists every page
+    ['404', 'https://dbenger.com/404.md'],
   ])('on %s the prompt points at llms.txt and %s', async (route, markdown) => {
     const { cell, copy } = await mount({ route, size: 'footer' });
     const prompt = promptIn(cell('claude').href)!;

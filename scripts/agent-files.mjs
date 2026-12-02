@@ -56,6 +56,12 @@ export const MARKDOWN_PAGES = [
   { route: '/cookies', file: 'cookies.md', name: 'Cookie policy' },
 ];
 
+/**
+ * The 404 page's Markdown copy (round 19). It is not one of the pages: no sitemap, llms or dates entry. An address
+ * with no page, asked for as Markdown, answers with it and status 404 (notFoundRoute).
+ */
+export const NOT_FOUND_FILE = '404.md';
+
 /** The tools of the MCP server (src/lib/mcp-tools.ts), as the discovery files name them; tests hold the two equal. */
 export const MCP_TOOL_NAMES = ['get_overview', 'get_experience', 'list_projects', 'list_services', 'get_contact', 'list_posts', 'get_post'];
 const MCP_URL = `${ORIGIN}/api/mcp`;
@@ -618,6 +624,24 @@ export function tokenRoutes(files, negotiation = JSON.parse(readFileSync(VERCEL_
 }
 
 /**
+ * The adapter answers an address with no page with the 404 page and status 404, after its file lookup. Asked for as
+ * Markdown, under the same Accept conditions as vercel.json's page routes, it answers with the 404 page's copy instead,
+ * with the same status, type, Vary and token count as any Markdown answer.
+ */
+export function notFoundRoute(text, negotiation = JSON.parse(readFileSync(VERCEL_JSON, 'utf8')).routes ?? []) {
+  const page = negotiation.find((route) => route.has && route.dest === '/$1.md');
+  if (!page) throw new Error('agent-files: vercel.json has no Markdown route for the pages');
+  return {
+    src: '^/.*$',
+    has: page.has,
+    ...(page.missing ? { missing: page.missing } : {}),
+    dest: `/${NOT_FOUND_FILE}`,
+    headers: { ...page.headers, [TOKENS_HEADER]: String(markdownTokens(text)) },
+    status: 404,
+  };
+}
+
+/**
  * Writes the token routes into the adapter's routing (.vercel/output/config.json, next to the static output), just
  * before its file lookup, in place of the ones an earlier run wrote. A count changes with every change of copy, so
  * the build makes it; vercel.json holds none.
@@ -629,7 +653,16 @@ export function writeTokenRoutes(staticDir, files) {
   const kept = (config.routes ?? []).filter((route) => !(route.headers && TOKENS_HEADER in route.headers));
   const filesystem = kept.findIndex((route) => route.handle === 'filesystem');
   const at = filesystem === -1 ? kept.length : filesystem;
+  const notFound = files.find((f) => f.file === NOT_FOUND_FILE);
   config.routes = [...kept.slice(0, at), ...tokenRoutes(files), ...kept.slice(at)];
+  // the 404 page's copy just before the adapter's own 404 answer (notFoundRoute)
+  const fallback = config.routes.findIndex((route) => route.dest === '/404.html' && route.status === 404);
+  if (notFound && fallback !== -1) {
+    // the same address answers HTML or Markdown by Accept, so the HTML answer says so to caches too (round 20)
+    const page = config.routes[fallback];
+    page.headers = { ...page.headers, Vary: 'Accept' };
+    config.routes.splice(fallback, 0, notFoundRoute(notFound.text));
+  }
   writeFileSync(configPath, `${JSON.stringify(config, null, '\t')}\n`, 'utf8');
   return true;
 }
@@ -675,6 +708,7 @@ export function writeAgentFiles(staticDir = STATIC_DIR) {
     put(page.file, markdown);
     full.push(markdown);
   }
+  put(NOT_FOUND_FILE, pageMarkdown(readFileSync(resolve(staticDir, '404.html'), 'utf8'), { route: '/404' }));
   const posts = builtPosts(staticDir);
   for (const post of posts) {
     const markdown = pageMarkdown(post.html, { route: post.route });

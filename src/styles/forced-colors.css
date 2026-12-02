@@ -64,6 +64,19 @@
     .stair-mark--dark .stair-mark__cell--5 {
       fill: var(--d1-accent);
     }
+    /* Home's desks take all their colours from the card: ink and grey as the text, white as the page (ruling 185). The
+       soft shadows would be a glow on a dark page */
+    .desks {
+      --desks-white: Canvas;
+      --desks-ink: CanvasText;
+      --desks-dot: CanvasText;
+      --desks-dashes: CanvasText;
+      --desks-faint: CanvasText;
+    }
+    .desks__shade,
+    .desks__cast {
+      display: none;
+    }
     /* a picture made with image-set() would be taken away, where an <img> stays (ruling 173g) */
     .pjh-window__page {
       forced-color-adjust: none;
@@ -120,6 +133,13 @@
           forced-color-adjust: auto;
         }
       }
+    }
+
+    /* the close's big word stands right under its lead from 1024 px up, and the plate the system puts behind its letters
+       reaches above its line; the lead is drawn over it (ruling 186) */
+    .close__lead {
+      position: relative;
+      z-index: 1;
     }
 
     /* ---------- small filled boxes: marks, bullets, typing cursors, and the phone drawing's lines (ruling 174a) ----------

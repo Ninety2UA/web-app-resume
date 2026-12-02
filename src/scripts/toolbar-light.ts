@@ -590,6 +590,9 @@ export function toolbarLight(root: HTMLElement, options: { lap?: boolean; win?: 
 
   const over = (e: PointerEvent) => {
     if (e.pointerType !== 'mouse') return;
+    /* Chromium follows a pen's hover with a mouse pointerover while pointer.ts still marks the pen (data-touch): not the
+       mouse (round 19). A real mouse move clears the mark first (pointer.ts listens in the capture phase), so it aims. */
+    if (e.type === 'pointerover' && doc.documentElement.hasAttribute('data-touch')) return;
     endLap(); // also over words that have a row of their own, where there is nothing to aim at
     const at = { x: e.clientX, y: e.clientY };
     const next = cellOf(e.target);

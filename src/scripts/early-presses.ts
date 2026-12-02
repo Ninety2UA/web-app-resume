@@ -197,7 +197,9 @@ export function earlyToolbar(): void {
     if (root?.hasAttribute('data-bound')) return kinds.forEach((kind) => document.removeEventListener(kind, onUse));
     const target = event.target as Element | null;
     if (!root?.querySelector('.ai-toolbar__bar')?.contains(target)) return;
-    if (event.type === 'pointerover' && (event as PointerEvent).pointerType !== 'mouse') return;
+    /* a pen's hover is not a use; Chromium follows it with a mouse pointerover while pointer.ts still marks the pen
+       (data-touch), and that is not the mouse either: a real mouse moves or presses first, which clears the mark */
+    if (event.type === 'pointerover' && ((event as PointerEvent).pointerType !== 'mouse' || document.documentElement.hasAttribute('data-touch'))) return;
     if (event.type !== 'focusin' || target?.matches(':focus-visible')) root.setAttribute('data-used', '');
   };
   for (const kind of kinds) document.addEventListener(kind, onUse);

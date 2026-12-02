@@ -155,7 +155,7 @@ describe.each(ENGINES)('a real mouse in %s', (engine) => {
   it.each([1024, 1100, 1280, 1440, 1920])('outlines the square closest to it at %i px', async (width) => {
     const { page, context, problems } = await open('/', width, { engine });
     const band = await bandOf(page);
-    for (const [x, y] of [[20, 20], [300, 40], [1380, 40], [1395, 260], [1090, 300], [350, 490], [200, 330], [130, 170], [300, 226]]) {
+    for (const [x, y] of [[20, 20], [300, 40], [1380, 40], [1395, 260], [1154, 300], [350, 554], [200, 330], [130, 170], [236, 226]]) {
       await aim(page, Math.round(band.x + x * band.k), Math.round(band.y + y * band.k));
       await turn(page);
       const seen = await outlined(page);
@@ -389,7 +389,7 @@ describe('the words', () => {
       for (const width of [1440, 1100, 1024, 390, 320]) {
         const { page, context } = await open(path, width, { engine });
         const all = await squares(page);
-        expect(all.length, `${path} at ${width}`).toBe(width < 1024 ? 66 : 104);
+        expect(all.length, `${path} at ${width}`).toBe(width < 1024 ? 66 : 100);
         expect(all.filter((s) => s.covered).length, `${path} at ${width}`).toBe(0);
         await context.close();
       }
@@ -408,7 +408,7 @@ describe('the words', () => {
         }
         return [lights.length, most.filter((v) => v < 0.02).length];
       }, width >= 1024);
-      expect(dark).toEqual([width >= 1024 ? 104 : 66, 0]);
+      expect(dark).toEqual([width >= 1024 ? 100 : 66, 0]);
       await context.close();
     },
     60_000,

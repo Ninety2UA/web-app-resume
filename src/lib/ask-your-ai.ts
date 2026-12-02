@@ -5,9 +5,10 @@
 import { ASK_AI } from '../content/shell';
 import { SITE_URL, type RoutePath } from './seo';
 
-/** The page's Markdown copy: /index.md for home, /<page>.md for the others. Any other address reads home's. */
+/** The page's Markdown copy: /index.md for home, /404.md for the 404 page (round 21), /<page>.md for the others. */
 export function markdownUrl(route: RoutePath | '404'): string {
-  return route === '/' || route === '404' ? `${SITE_URL}/index.md` : `${SITE_URL}${route}.md`;
+  if (route === '/') return `${SITE_URL}/index.md`;
+  return route === '404' ? `${SITE_URL}/404.md` : `${SITE_URL}${route}.md`;
 }
 
 export function promptFor(route: RoutePath | '404'): string {

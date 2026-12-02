@@ -18,6 +18,7 @@ interface Route {
   continue?: boolean;
   handle?: string;
   headers?: Record<string, string>;
+  has?: unknown[];
 }
 
 const fileFor = (path: string) => (path === '/' ? 'index.html' : `${path.slice(1)}/index.html`);
@@ -95,7 +96,8 @@ describe('an unknown address', () => {
       expect(r.continue && r.dest === undefined && r.status === undefined, JSON.stringify(r)).toBe(true);
     }
     // no file answers it, so the first matching route after the lookup decides
-    const decided = routes.slice(filesystem + 1).find((r) => r.handle === undefined && matches(r) && !r.continue);
+    // (a browser's request: the 404 page's Markdown copy answers only an agent that asks for it)
+    const decided = routes.slice(filesystem + 1).find((r) => r.handle === undefined && matches(r) && !r.continue && !r.has);
     expect(decided).toMatchObject({ dest: '/404.html', status: 404 });
     expect(existsSync(`${STATIC}no-such-page/index.html`)).toBe(false);
     expect(parse(read('404.html')).title).toBe(NOT_FOUND.title);
@@ -200,7 +202,8 @@ describe('content security policy', () => {
   it.each([...PAGES, '/404'])('%s says which pointer is in use before anything can be pressed, and its policy allows it', (path) => {
     const file = path === '/404' ? '404.html' : fileFor(path);
     const doc = parse(read(file));
-    const scripts = [...doc.querySelectorAll('script:not([src]):not([type])')].filter((s) => s.textContent?.includes('data-touch'));
+    // the one that sets data-touch (pointer.ts); the toolbar's early script only reads it
+    const scripts = [...doc.querySelectorAll('script:not([src]):not([type])')].filter((s) => s.textContent?.includes('toggleAttribute("data-touch"'));
     expect(scripts).toHaveLength(1);
     expect(policy(file)).toContain(`'${sha256(scripts[0].textContent!)}'`);
     const first = doc.querySelector('a, button')!;

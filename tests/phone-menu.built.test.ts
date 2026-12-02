@@ -73,10 +73,12 @@ describe('the phone menu in the built pages', () => {
     );
   });
 
-  it.each(ROUTES)('%s: the menu button names itself, starts collapsed and controls the panel', (path) => {
+  it.each(ROUTES)('%s: the menu button names itself and controls the panel, its state left to the popover', (path) => {
     const button = load(path).querySelector('header button[data-phone-menu-button]')!;
     expect(button.getAttribute('aria-label')).toBe('Menu');
-    expect(button.getAttribute('aria-expanded')).toBe('false');
+    // round 19: a fixed aria-expanded="false" stayed false while the popover was open with scripting off; the browser
+    // names the state of a popovertarget button itself, and the script names it once it runs
+    expect(button.hasAttribute('aria-expanded')).toBe(false);
     expect(button.getAttribute('popovertarget')).toBe('phone-menu');
     expect(button.getAttribute('aria-controls')).toBe('phone-menu');
   });
@@ -189,6 +191,8 @@ describe('the phone menu in a browser', () => {
 
   it('the button opens the panel under the bar, moves focus to its first link, and closes it again', async () => {
     const { page, errors } = await visit('/projects');
+    // the script names the closed state as soon as it runs
+    await expect.poll(expanded(page)).toBe('false');
     const panel = page.locator('#phone-menu');
     expect(await page.locator(BUTTON).isVisible()).toBe(true);
     expect(await panel.isVisible()).toBe(false);

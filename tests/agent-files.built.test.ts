@@ -528,15 +528,20 @@ describe.skipIf(!hasBuild)('the structured data', () => {
     expect(blog.blogPost).toEqual([]);
   });
 
-  it('every page links its Markdown copy and the AI catalogue in its head; the 404 page has neither copy nor JSON-LD', () => {
+  it('every page links its Markdown copy and the AI catalogue in its head; the 404 page links its copy and has no JSON-LD', () => {
     for (const page of MARKDOWN_PAGES) {
       const head = parse(built(pageFile(page.route))).head;
       expect(head.querySelector('link[rel="alternate"][type="text/markdown"]')?.getAttribute('href'), page.route).toBe(`/${page.file}`);
       expect(head.querySelector('link[rel="ai-catalog"]')?.getAttribute('href')).toBe('/.well-known/ai-catalog.json');
     }
+    // round 19: the 404 page has a copy too, outside the page list (no sitemap, llms or dates entry)
     const notFound = parse(built('404.html'));
-    expect(notFound.querySelector('link[rel="alternate"][type="text/markdown"]')).toBeNull();
+    expect(notFound.querySelector('link[rel="alternate"][type="text/markdown"]')?.getAttribute('href')).toBe('/404.md');
     expect(notFound.querySelector('script[type="application/ld+json"]')).toBeNull();
+    const words = mainMarkdown(built('404.html'), '/404');
+    expect(built('404.md')).toMatch(/^---\ntitle: /);
+    expect(built('404.md')).toContain(words);
+    expect(built('llms-full.txt')).not.toContain(words);
   });
 });
 

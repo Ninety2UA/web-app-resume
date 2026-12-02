@@ -716,6 +716,28 @@ describe.each(ENGINES)('in %s, the toolbar used before its script arrives', (eng
     ['nobody uses it: the lap plays', async () => {}, { lap: 1, frame: 0, fill: 0 }],
     ['a pen is held over it: the lap plays', pen('pointerover'), { lap: 1, frame: 0, fill: 0 }],
     ['a pen presses it: no lap', pen('pointerdown'), { lap: 0, frame: 0, fill: 0 }],
+    /* round 19: Chromium follows a pen's hover with a mouse pointerover while the page still marks the pen (pointer.ts);
+       that over is not the mouse, before the script or after it */
+    [
+      'a pen is held over it and Chromium sends a mouse over after it: the lap plays',
+      (page: Any) =>
+        page.evaluate((s: string) => {
+          const label = document.querySelector(`${s} .ai-toolbar__label`)!;
+          const send = (kind: string, pointerType: string) => label.dispatchEvent(new PointerEvent(kind, { bubbles: true, pointerType }));
+          send('pointerover', 'pen');
+          send('pointermove', 'pen');
+          send('pointerover', 'mouse');
+          const root = document.querySelector(s)!;
+          new MutationObserver((_, watch) => {
+            if (!root.hasAttribute('data-bound')) return;
+            watch.disconnect();
+            send('pointerover', 'mouse');
+          }).observe(root, { attributes: true, attributeFilter: ['data-bound'] });
+          // and once the light's own handlers listen too
+          setTimeout(() => send('pointerover', 'mouse'), 600);
+        }, HERO),
+      { lap: 1, frame: 0, fill: 0 },
+    ],
     ['the mouse is on an icon: its frame and its fill show, and no lap', mouse, { lap: 0, frame: 1, fill: 1 }],
     ["an icon has a key's focus: its frame shows, and no lap", key, { lap: 0, frame: 1, fill: 0 }],
     [

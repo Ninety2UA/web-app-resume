@@ -335,27 +335,38 @@ describe('beside a scrollbar that is always shown', () => {
   it.each(['/', '/experience', '/projects', '/collaboration', '/contact', '/blog'])(
     '%s never scrolls sideways, and the computer starts on the centre line',
     async (path) => {
-      const page = await browser.newPage();
-      await page.emulateMedia({ reducedMotion: 'reduce' });
-      for (const width of [1024, 1040, 1056, 1280, 1600]) {
-        await page.setViewportSize({ width, height: 900 });
-        await page.goto(`${origin}${path}`);
-        const at = await page.evaluate(() => {
-          const root = document.documentElement;
-          const box = document.querySelector('.computer')?.getBoundingClientRect();
-          return {
-            bar: innerWidth - root.clientWidth,
-            over: root.scrollWidth - root.clientWidth,
-            off: box ? Math.abs(box.left - root.clientWidth / 2) : 0,
-            right: box ? root.clientWidth - box.right : 1,
-          };
-        });
-        expect(at.bar, 'the scrollbar takes room').toBeGreaterThan(0);
-        expect(at.over, `${path} at ${width}`).toBe(0);
-        expect(at.off, `${path} at ${width}`).toBeLessThan(1);
-        expect(at.right, `${path} at ${width}`).toBeGreaterThan(0);
+      // with JavaScript and without: the layout alone keeps the margin (round 20)
+      for (const javaScriptEnabled of [true, false]) {
+        const page = await browser.newPage({ javaScriptEnabled });
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        for (const width of [1024, 1040, 1056, 1280, 1440, 1600]) {
+          await page.setViewportSize({ width, height: 900 });
+          await page.goto(`${origin}${path}`);
+          const at = await page.evaluate(() => {
+            const root = document.documentElement;
+            const box = document.querySelector('.computer')?.getBoundingClientRect();
+            return {
+              bar: innerWidth - root.clientWidth,
+              over: root.scrollWidth - root.clientWidth,
+              off: box ? Math.abs(box.left - root.clientWidth / 2) : 0,
+              right: box ? root.clientWidth - box.right : 1,
+              page: box ? root.clientWidth : 0,
+              // how far the computer's height is from its width's 704 x 488 (round 21: it kept 488 px below 1440)
+              ratio: box ? Math.abs(box.height - (box.width * 488) / 704) : 0,
+            };
+          });
+          expect(at.bar, 'the scrollbar takes room').toBeGreaterThan(0);
+          expect(at.over, `${path} at ${width}`).toBe(0);
+          expect(at.off, `${path} at ${width}`).toBeLessThan(1);
+          expect(at.right, `${path} at ${width}`).toBeGreaterThan(0);
+          expect(at.ratio, `${path} at ${width}: the computer's height follows its width`).toBeLessThan(1);
+          // round 19: 16 px short of the page's right edge beside the scrollbar too (ruling 64), until the computer
+          // reaches its 704 px
+          if (at.page && at.page <= 1440) expect(at.right, `${path} at ${width}, scripts ${javaScriptEnabled}`).toBeCloseTo(16, 0);
+          else if (at.page) expect(at.right, `${path} at ${width}`).toBeGreaterThanOrEqual(16);
+        }
+        await page.close();
       }
-      await page.close();
     },
     60_000,
   );

@@ -378,16 +378,21 @@ export function boxIn(el: Element, ancestor: Element): Box {
 export interface Writer {
   /** Sets a style property (kebab-case), only when its value changes. */
   css(el: Element, property: string, value: string): void;
+  /** Sets an attribute, or takes it away with null, only when it changes. */
+  attr(el: Element, name: string, value: string | null): void;
   /** Sets a node's text, only when it changes. */
   text(node: Node, value: string): void;
-  /** Puts back every style and text the writer changed: the markup's still. */
+  /** Puts back every style, attribute and text the writer changed: the markup's still. */
   restore(): void;
 }
 
 export function createWriter(): Writer {
   const current = new Map<Element, Map<string, string>>();
   const original = new Map<Element, Map<string, string>>();
+  const attributes = new Map<Element, Map<string, { now: string | null; original: string | null }>>();
   const texts = new Map<Node, { now: string; original: string }>();
+  const setAttribute = (el: Element, name: string, value: string | null) =>
+    value === null ? el.removeAttribute(name) : el.setAttribute(name, value);
   return {
     css(el, property, value) {
       let now = current.get(el);
@@ -403,6 +408,18 @@ export function createWriter(): Writer {
       now.set(property, value);
       style.setProperty(property, value);
     },
+    attr(el, name, value) {
+      let known = attributes.get(el);
+      if (!known) attributes.set(el, (known = new Map()));
+      let entry = known.get(name);
+      if (!entry) {
+        const was = el.getAttribute(name);
+        known.set(name, (entry = { now: was, original: was }));
+      }
+      if (entry.now === value) return;
+      entry.now = value;
+      setAttribute(el, name, value);
+    },
     text(node, value) {
       let entry = texts.get(node);
       if (!entry) {
@@ -416,7 +433,9 @@ export function createWriter(): Writer {
     },
     restore() {
       for (const [el, props] of original) for (const [property, value] of props) (el as HTMLElement).style.setProperty(property, value);
+      for (const [el, known] of attributes) for (const [name, entry] of known) setAttribute(el, name, entry.original);
       for (const [node, entry] of texts) node.textContent = entry.original;
+      attributes.clear();
       current.clear();
       original.clear();
       texts.clear();

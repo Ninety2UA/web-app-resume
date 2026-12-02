@@ -32,13 +32,13 @@ async function open(route: Route = '/', { desktop = true, k = 1 } = {}) {
   const s = await stage(await container.renderToString(Close, { props: { route } }), { desktop });
   const section = s.doc.querySelector<HTMLElement>('[data-close]')!;
   const band = section.querySelector<HTMLElement>('.close__band')!;
-  const size = desktop ? { w: 1408, h: 512 } : { w: 358, h: 486 };
+  const size = desktop ? { w: 1408, h: 576 } : { w: 358, h: 486 };
   const place = (el: Element | null, x: number, y: number, w: number, h: number) => {
     if (el) for (const [name, value] of Object.entries({ offsetLeft: x, offsetTop: y, offsetWidth: w, offsetHeight: h })) Object.defineProperty(el, name, { configurable: true, value });
   };
   place(band, 0, 0, size.w, size.h);
-  place(section.querySelector('.close__button'), 582, 303, 122, 48);
-  place(section.querySelector('[data-close-word]'), 379, 133, 650, 171);
+  place(section.querySelector('.close__button'), 582, 345, 122, 48);
+  place(section.querySelector('[data-close-word]'), 342, 180, 724, 160);
   band.getBoundingClientRect = () => ({ left: 16, top: 200, width: size.w * k, height: size.h * k }) as DOMRect;
   const still = section.outerHTML;
   const ticks = new Set<(dt: number) => void>();
@@ -65,15 +65,15 @@ const lightAt = (lights: Element[], x: number, y: number) => lights.find((l) => 
 const ringed = (rings: Element[]) => rings.filter((r) => opacity(r) === 1).map((r) => r.getAttribute('transform'));
 
 describe('the slots that can light up', () => {
-  it('are every slot outside the words on desktop, the 88 drawn ones and the 16 empty ones among them', () => {
+  it('are every slot outside the words on desktop, the 94 drawn ones and the 6 empty ones among them', () => {
     const { cell, cells } = lightSlots(true);
     const keys = new Set(cells.map(String));
-    expect([cell, cells.length, keys.size]).toEqual([48, 104, 104]);
+    expect([cell, cells.length, keys.size]).toEqual([48, 100, 100]);
     const field = desktopField();
-    expect(field.outlines.length).toBe(88);
+    expect(field.outlines.length).toBe(94);
     for (const c of [...field.outlines, ...field.ink, field.emerald]) expect(keys.has(`${c.x},${c.y}`)).toBe(true);
     // the words' box with its 16 px of clear space stays empty
-    for (const [x, y] of cells) expect(x + 48 < 344.3 || x > 1063.7 || y + 48 < 80 || y > 431).toBe(true);
+    for (const [x, y] of cells) expect(x + 48 < 306.1 || x > 1101.9 || y + 48 < 100 || y > 475).toBe(true);
   });
 
   it('are the three rows above and below the words on the phone', () => {
@@ -97,7 +97,7 @@ describe('the wave', () => {
       const buttons = pages.buttons.length > 0;
       // the button is fully down 0.075 s after the click at 3.62 s; Contact's wave follows its last character (1.75 s)
       const start = (buttons ? 3.695 : 1.75 + 0.3) + shift;
-      const from = buttons ? [643, 327] : [704, 218.5];
+      const from = buttons ? [643, 369] : [704, 260];
       const emerald = section.querySelector(`.close__field--${desktop ? 'desktop' : 'phone'} .close__emerald`)!;
       const answer = section.querySelector('.close__answer')!;
       const half = desktop ? 24 : 12;
@@ -141,7 +141,7 @@ describe('the wave', () => {
   it('plays in every later loop too, but not in the opening that waits for the visitor', async () => {
     const { scene, section, band, measured, win } = await open();
     // below the screen as the page loads: the opening starts at 6.89 s
-    band.getBoundingClientRect = () => ({ left: 16, top: 5000, bottom: 5512, width: 1408, height: 512 }) as DOMRect;
+    band.getBoundingClientRect = () => ({ left: 16, top: 5000, bottom: 5576, width: 1408, height: 576 }) as DOMRect;
     Object.defineProperty(win, 'innerHeight', { configurable: true, value: 900 });
     const { lights } = measured();
     expect(scene.start!()).toBeCloseTo(6.89, 5);
@@ -162,7 +162,7 @@ describe('the mouse', () => {
   it.each([1, 0.8889, 0.7111])('outlines the square closest to it at scale %d, on the next frame', async (k) => {
     const { measured, move, turn } = await open('/', { k });
     const { lights, rings } = measured();
-    for (const [x, y, cx, cy] of [[100, 60, 96, 32], [300, 250, 288, 224], [1390, 500, 1376, 480], [700, 20, 672, 32], [1380, 10, 1376, 32]]) {
+    for (const [x, y, cx, cy] of [[100, 60, 96, 32], [236, 250, 224, 224], [1390, 564, 1376, 544], [700, 20, 672, 32], [1380, 10, 1376, 32]]) {
       move(x, y);
       turn();
       // the one before may still be at full strength on the first frame after a rest
@@ -346,7 +346,7 @@ describe('off screen, hidden and reduced', () => {
     await wait(2.11 + 4.2);
     const built = () => section.querySelectorAll('.close__light, .close__edge, .close__near, .close__answer, .close__lift').length;
     expect([...section.querySelectorAll('.close__light')].some((l) => opacity(l) > 0)).toBe(true);
-    expect(built()).toBe(104 * 2 + 4 + 2);
+    expect(built()).toBe(100 * 2 + 4 + 2);
     const off = vi.spyOn(s.win, 'removeEventListener');
     reduce = true;
     heard.forEach((run) => run());
@@ -359,7 +359,7 @@ describe('off screen, hidden and reduced', () => {
     reduce = false;
     heard.forEach((run) => run());
     await wait(0.1);
-    expect(built()).toBe(104 * 2 + 4 + 2);
+    expect(built()).toBe(100 * 2 + 4 + 2);
   });
 
   it('switching between the desktop and the phone layout builds the other one', async () => {

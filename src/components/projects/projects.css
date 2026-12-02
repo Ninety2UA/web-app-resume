@@ -727,17 +727,17 @@
   /* ---------- desktop, 1024 px and up ---------- */
   @media (min-width: 64rem) {
     /* the text's 464 px, then the gap to the page's centre line, where the computer starts: 48 px from 1056 px up */
+    /* the text on the column's left edge, the computer in the page's right half: its left edge on the page's centre
+       line, its width from that half (shell.css), so a classic scrollbar is not counted (round 20; Contact's layout) */
     .pj-hero {
       display: flex;
       align-items: flex-start;
-      gap: calc(50% - 464px);
-      max-width: var(--d1-column);
-      margin-inline: auto;
       padding: 112px 0 0;
     }
     .pj-hero__text {
       flex: none;
       width: 464px;
+      margin-left: max(var(--d1-gutter-phone), calc((100% - var(--d1-container)) / 2));
     }
     .pj-hero__title {
       font-size: var(--d1-text-hero);
@@ -756,7 +756,8 @@
       line-height: 28px;
     }
     .pj-hero__computer {
-      flex: none;
+      flex: 0 0 50%;
+      margin-left: auto;
       padding-top: 10px;
     }
 

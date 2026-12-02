@@ -770,6 +770,10 @@ describe("a key's focus under the mouse", () => {
             // a row, a card or a field can have the ring of what is in it
             let near: Element = box;
             for (let up = 0; up < 3 && near.parentElement!.offsetHeight < 400; up++) near = near.parentElement!;
+            // and a link that covers its whole card has it round the card, however tall that is
+            const cover = getComputedStyle(e, '::after');
+            const covers = cover.content !== 'none' && cover.position === 'absolute' && cover.top === '0px' && cover.bottom === '0px';
+            if (covers && getComputedStyle(e).position === 'static' && e.offsetParent?.contains(near)) near = e.offsetParent;
             const r = box.getClientRects()[0];
             const n = near.getBoundingClientRect();
             const [left, top] = [Math.max(0, Math.min(r.left, n.left) - 8), Math.max(0, Math.min(r.top, n.top) - 8)];

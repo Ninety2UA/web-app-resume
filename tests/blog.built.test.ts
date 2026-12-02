@@ -35,6 +35,7 @@ interface Route {
   continue?: boolean;
   handle?: string;
   headers?: Record<string, string>;
+  has?: unknown[];
 }
 
 /** The route a request for `path` ends on when no file answers it: header rules that continue are passed over. */
@@ -42,7 +43,8 @@ function routeWithoutFile(routes: Route[], path: string) {
   const matches = (r: Route) => r.src !== undefined && new RegExp(r.src).test(path);
   const filesystem = routes.findIndex((r) => r.handle === 'filesystem');
   const before = routes.slice(0, filesystem).filter(matches);
-  const after = routes.slice(filesystem + 1).find((r) => r.handle === undefined && matches(r) && !r.continue);
+  // a browser's request: a route that needs a header (the 404 page's Markdown copy, for an agent) does not apply
+  const after = routes.slice(filesystem + 1).find((r) => r.handle === undefined && matches(r) && !r.continue && !r.has);
   return { before, after };
 }
 

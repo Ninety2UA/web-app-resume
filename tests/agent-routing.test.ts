@@ -319,8 +319,11 @@ describe.skipIf(!hasBuild)('the built output behind those routes', () => {
   it('every Markdown file of the build carries its estimated token count in the adapter\'s routing', () => {
     const adapter: Route[] = JSON.parse(readFileSync(`${ROOT}/.vercel/output/config.json`, 'utf8')).routes;
     const filesystem = adapter.findIndex((route) => route.handle === 'filesystem');
-    const counted = adapter.filter((route) => route.headers?.[TOKENS_HEADER]);
-    // every token route sits before the file lookup and lets the walk go on
+    // the 404 page's copy answers after the file lookup, just before the adapter's own 404 answer (round 19)
+    const notFound = adapter.findIndex((route) => route.dest === '/404.md');
+    expect(adapter[notFound + 1]).toMatchObject({ dest: '/404.html', status: 404 });
+    const counted = adapter.filter((route) => route.headers?.[TOKENS_HEADER] && route.dest !== '/404.md');
+    // every other token route sits before the file lookup and lets the walk go on
     for (const route of counted) {
       expect(adapter.indexOf(route), route.src).toBeLessThan(filesystem);
       expect(route.continue, route.src).toBe(true);
@@ -357,5 +360,21 @@ describe.skipIf(!hasBuild)('the built output behind those routes', () => {
   it('an address with no page answers 404, its Markdown address too', async () => {
     expect((await fetch(`${origin}/nothing-here.md`)).status).toBe(404);
     expect((await fetch(`${origin}/blog/no-such-post`, { headers: AGENT })).status).toBe(404);
+  });
+
+  // round 19: asked for as Markdown, an address with no page answers with the 404 page's copy, still with 404
+  it.each(['/no-such-page', '/blog/no-such-post'])("%s asked for as Markdown answers 404 with the 404 page's copy", async (path) => {
+    const copy = readFileSync(`${STATIC}/404.md`, 'utf8');
+    const agent = await fetch(origin + path, { headers: AGENT });
+    expect(agent.status).toBe(404);
+    expect(agent.headers.get('content-type')).toBe(MARKDOWN);
+    expect(varies(agent.headers.get('vary') ?? undefined)).toContain('Accept');
+    expect(agent.headers.get(TOKENS_HEADER)).toBe(String(markdownTokens(copy)));
+    expect(await agent.text()).toBe(copy);
+    const browser = await fetch(origin + path, { headers: BROWSER });
+    expect(browser.status).toBe(404);
+    expect(browser.headers.get('content-type')).toMatch(/^text\/html/);
+    // round 20: the HTML answer varies by Accept too, so a cache keeps the two apart
+    expect(varies(browser.headers.get('vary') ?? undefined)).toContain('Accept');
   });
 });

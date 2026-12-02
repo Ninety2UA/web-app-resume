@@ -79,8 +79,6 @@ export interface HomePage {
       readonly subtitle: string | null;
       readonly items: readonly HomeWorkItem[];
     }[];
-    /** The my-system.dbenger.com screenshot under "How I work", with the link under it (ruling 140e). */
-    readonly screenshot: { readonly url: string; readonly link: { readonly label: string; readonly href: string } };
   };
   readonly career: {
     readonly heading: string;
@@ -273,13 +271,9 @@ export const home: HomePage = {
       {
         title: 'How I work',
         subtitle: null,
-        items: [item('my-system', 'My System', 'How my agentic system works.', 'Live site')],
+        items: [item('my-system', 'My System', 'How my agentic system works.', 'See My System')],
       },
     ],
-    screenshot: {
-      url: 'my-system.dbenger.com',
-      link: { label: 'See My System', href: PROJECT_LINKS['my-system'] },
-    },
   },
   career: {
     heading: 'Before this, Google',

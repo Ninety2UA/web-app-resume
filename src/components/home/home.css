@@ -856,7 +856,7 @@
   }
   .home-work__head-cell,
   .home-work__cell,
-  .home-work__shot {
+  .home-work__system {
     border-right: var(--d1-frame) solid var(--d1-hair);
     border-bottom: var(--d1-frame) solid var(--d1-hair);
   }
@@ -910,55 +910,182 @@
     text-underline-position: from-font;
   }
   /* the whole cell is the link's target; its focus ring draws round the cell */
-  .home-work__link::after {
+  .home-work__link::after,
+  .home-work__see::after {
     content: '';
     position: absolute;
     inset: 0;
   }
-  .home-work__link:focus-visible {
+  .home-work__link:focus-visible,
+  .home-work__see:focus-visible {
     outline: none;
   }
-  .home-work__link:focus-visible::after {
+  .home-work__link:focus-visible::after,
+  .home-work__see:focus-visible::after {
     outline: 2px solid var(--d1-accent);
     outline-offset: -2px;
   }
-  .home-work__shot {
+  /* the desks' box is as wide as the words, with white space round it (ruling 185) */
+  .home-work__system {
+    position: relative;
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    margin: 0;
     padding: 20px;
-    background: var(--d1-band);
   }
-  .home-work__window {
-    display: flex;
-    flex-direction: column;
-    width: 240px;
-    overflow: clip;
-    border: var(--d1-frame) solid var(--d1-hair-strong);
-    background: var(--d1-ground);
+  .home-work__system .home-work__text {
+    flex: none;
+    padding-top: 8px;
   }
-  /* 26 px as drawn, and taller when its address wraps (larger text spacing, WCAG 1.4.12) */
-  .home-work__url {
-    display: flex;
-    flex-shrink: 0;
-    align-items: center;
-    min-height: 26px;
-    padding: 4px 10px;
-    border-bottom: var(--d1-frame) solid var(--d1-hair);
-    color: var(--d1-muted);
-    font: 500 13px/16px var(--d1-font-sans);
-  }
-  .home-work__window img {
-    display: block;
-    width: 238px;
-    height: 238px;
-    object-fit: cover;
-  }
-  .home-work__shot .home-arrow-link {
+  /* the ring is round the card, so a key that comes from below brings the card's top into view as well. A short window
+     keeps the link in view instead */
+  .home-work__see {
+    scroll-margin-top: min(500px, 100svh - 160px);
     align-self: flex-start;
     font-size: 15px;
     line-height: 20px;
+  }
+  .desks {
+    --desks-white: #ffffff;
+    --desks-ink: #18181b;
+    --desks-dot: #52525b;
+    --desks-dashes: #71717a;
+    --desks-faint: #a1a1aa;
+    --desks-emerald: #047857;
+    position: relative;
+    height: 352px;
+    margin-block: 16px;
+    overflow: clip;
+    border: var(--d1-frame) solid var(--d1-hair);
+    background: var(--d1-band);
+  }
+  /* one scale on phones and tablets: a wider box shows more of the drawing, up to all three desks */
+  .desks svg {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    display: block;
+    width: 645.7px;
+    max-width: none;
+    height: auto;
+    overflow: visible;
+    translate: -50% -50%;
+  }
+  /* the light comes from the right: a left face has lines, a top has dots */
+  .desks__left,
+  .desks__right,
+  .desks__top,
+  .desks__plane,
+  .desks__rim {
+    fill: var(--desks-white);
+    stroke: var(--desks-ink);
+    stroke-width: 1;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .desks__hatch {
+    fill: none;
+    stroke: var(--desks-ink);
+    stroke-width: 0.85;
+    opacity: 0.62;
+  }
+  .desks__stipple {
+    fill: none;
+    stroke: var(--desks-ink);
+    stroke-width: 1.25;
+    stroke-linecap: round;
+    opacity: 0.6;
+  }
+  .desks__stipple--side {
+    opacity: 0.5;
+  }
+  .desks__joint,
+  .desks__shade {
+    fill: var(--desks-ink);
+  }
+  .desks__shade {
+    opacity: 0.15;
+  }
+  .desks__soft-in {
+    stop-color: var(--desks-ink);
+    stop-opacity: 0.2;
+  }
+  .desks__soft-out {
+    stop-color: var(--desks-ink);
+    stop-opacity: 0;
+  }
+  /* a desk's rim is emerald while its job is in hand, and the middle one's in the finished drawing */
+  .desks__rim {
+    fill: var(--desks-emerald);
+    opacity: 0;
+  }
+  .desks__rim--lit {
+    opacity: 1;
+  }
+  .desks__cell--key {
+    .desks__left,
+    .desks__right,
+    .desks__top {
+      fill: var(--desks-emerald);
+    }
+    .desks__hatch {
+      opacity: 0.5;
+    }
+    .desks__stipple {
+      stroke: var(--desks-white);
+      opacity: 0.28;
+    }
+  }
+  .desks__ghost {
+    fill: none;
+    stroke: var(--desks-dashes);
+    stroke-width: 0.9;
+    stroke-dasharray: 3 3;
+    stroke-linejoin: round;
+  }
+  .desks__plan {
+    fill: var(--desks-white);
+    stroke: var(--desks-faint);
+    stroke-width: 0.8;
+  }
+  .desks__plan--cell {
+    fill: none;
+    stroke-dasharray: 2.5 2.5;
+  }
+  .desks__dots {
+    fill: var(--desks-dot);
+  }
+  .desks__wire,
+  .desks__way,
+  .desks__tail,
+  .desks__ripple {
+    fill: none;
+    stroke: var(--desks-emerald);
+  }
+  .desks__wire {
+    stroke-width: 0.8;
+    stroke-dasharray: 3 4;
+    opacity: 0.5;
+  }
+  .desks__way {
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+  }
+  .desks__stop,
+  .desks__head {
+    fill: var(--desks-emerald);
+  }
+  .desks__stop {
+    stroke: var(--desks-emerald);
+    stroke-width: 1.2;
+  }
+  /* drawn only while it plays */
+  .desks__head,
+  .desks__tail,
+  .desks__ripple {
+    opacity: 0;
+  }
+  .desks__ripple {
+    stroke-width: 1.2;
   }
 
   /* ---------- Before this, Google ---------- */
@@ -1598,17 +1725,23 @@
     .home-work__text {
       flex: 1 1 0;
     }
-    .home-work__shot {
-      justify-content: space-between;
-      min-height: 352px;
+    /* as tall as the other groups' three cells. My System's name is on their first row's line and its link on their
+       last row's, and the box takes what is left */
+    .home-work__group:has(> .home-work__system) {
+      display: flex;
+      flex-direction: column;
+    }
+    .home-work__system {
+      flex: 1;
+      min-height: 528px;
       padding: 24px;
     }
-    .home-work__window {
-      width: auto;
+    .desks {
+      flex: 1 0 336px;
+      height: auto;
     }
-    .home-work__window img {
-      width: 100%;
-      height: 206px;
+    .desks svg {
+      width: 600px;
     }
 
     .home-career {

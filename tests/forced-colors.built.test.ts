@@ -328,6 +328,19 @@ describe.each(ENGINES)('forced colours in %s', (engine) => {
     }, { width: 820, motion: true });
   }, 30_000);
 
+  // ruling 186
+  it.skipIf(engine === 'webkit').each(schemes.flatMap((scheme) => [390, 1024, 1440].flatMap((width) => ['/', '/contact'].map((path) => [path, width, scheme] as const))))(
+    "the close's lead is not under its big word (%s, %i px, %s)",
+    async (path, width, scheme) => {
+      await onPage(engine, path, async (page) => {
+        // its letters cover 4.5 to 7.2% of its box in the text's colour; under the word's plate, none
+        const { share } = await colours(page, '.close__lead');
+        expect(share.CanvasText).toBeGreaterThan(0.02);
+      }, { scheme, width });
+    },
+    30_000,
+  );
+
   it('the marks that are small filled boxes are still there', async () => {
     for (const [path, selector, pseudo] of [
       ['/experience', '.xp-index__rule', null],
@@ -488,6 +501,7 @@ describe.each(ENGINES)('forced colours in %s', (engine) => {
     ['/', '.home-station__frame svg', 0.02],
     ['/', '.home-now__drawing', 0.01],
     ['/', '.home-work__drawing', 0.01],
+    ['/', '.desks svg', 0.01],
     ['/', '.home-method__drawing', 0.001],
     ['/', '.close__field', 0.02],
     ['/experience', '.xh-icon__tile svg', 0.02],
