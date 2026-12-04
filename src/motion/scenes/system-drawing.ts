@@ -17,6 +17,7 @@
  *   height does, such as with a visitor's own text spacing (checked at each look).
  */
 import { mountScene, prog, type MountOptions, type Scene, type SceneHandle } from '../scene';
+import { coveredEdges } from '../below-header';
 import { MOVE, createScore, designed, extra, lineOf, stretched, type Longer, type Point, type Rect, type Score } from './system-drawing-score';
 
 /** A round: its length, when its last part has gone, and where the job works, from the top of the drawing. */
@@ -392,12 +393,13 @@ function drawingScene(name: string, root: Element, build: (root: Element) => Rou
     if (Math.abs(box.width - width) > 0.5 || Math.abs(box.height - height) > 0.5) measure();
     if (!round) return;
     const { loop, end, stations, score } = round;
-    // the part of the drawing between the bars that cover the top of the screen (the menu bar and, on phones, the
-    // section bar under it) and the bottom of the screen, in the drawing's own pixels
-    const bars = [...root.ownerDocument.querySelectorAll('.site-header, [data-rows-bar][data-shown]')];
-    const covered = Math.max(0, ...bars.map((bar) => bar.getBoundingClientRect().bottom));
-    const top = ((covered - box.top) * round.height) / box.height;
-    const bottom = ((win.innerHeight - box.top) * round.height) / box.height;
+    /* the part of the drawing between what covers the top of the screen (the menu bar, on phones the section bar and
+       an open menu, from 1024 px Collaboration's stuck tab row: Astra, round 38) and what covers its foot (an open
+       section sheet), in the drawing's own pixels: the job behind the open menu or the sheet is out of sight too
+       (Astra, round 39) */
+    const covered = coveredEdges(root.ownerDocument, win);
+    const top = ((covered.top - box.top) * round.height) / box.height;
+    const bottom = ((covered.bottom - box.top) * round.height) / box.height;
 
     /** The move the job is on; one that carries into the next lasts until that one starts. */
     const legAt = (t: number) => score.legs.find((leg, i) => t >= leg.at && t < (leg.carry && score.legs[i + 1] ? score.legs[i + 1].at : leg.end));

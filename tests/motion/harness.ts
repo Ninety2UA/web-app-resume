@@ -46,6 +46,11 @@ export async function stage(markup: string, { reduce = false, desktop = true } =
       for (const o of observers.filter((o) => o.targets.includes(el)))
         o.cb([{ target: el, isIntersecting: ratio > 0, intersectionRatio: ratio }]);
     },
+    /** Tells every observer of `el` a whole entry: how much is on screen, how tall the screen is and how tall `el` is. */
+    report(el: Element, ratio: number, screen: number, tall: number) {
+      for (const o of observers.filter((o) => o.targets.includes(el)))
+        o.cb([{ target: el, isIntersecting: ratio > 0, intersectionRatio: ratio, rootBounds: { height: screen }, boundingClientRect: { height: tall } }]);
+    },
     /** Hides or shows the tab. */
     tab(visible: boolean) {
       hidden = !visible;

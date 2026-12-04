@@ -124,6 +124,26 @@ describe('the built Home', () => {
   it('lets the question field hold what the Ask route reads, 500 characters, and no more', () => {
     expect(doc.getElementById('ask-question')?.getAttribute('maxlength')).toBe('500');
   });
+  it('moves the demo sign-in from the Google Ads health head to a line under each Health link (ruling 198)', () => {
+    // no group head has a second line any more
+    for (const name of doc.querySelectorAll('.home-work__group-name'))
+      expect([...name.children].map((el) => el.tagName)).toEqual(['H3']);
+    const heads = [...doc.querySelectorAll('.home-work__head-cell')];
+    expect(heads.filter((head) => /sign in/i.test(text(head)))).toEqual([]);
+    const lines = [...doc.querySelectorAll('.home-work__signin')];
+    expect(lines.map((line) => line.closest('.home-work__cell')?.querySelector('h4')?.textContent)).toEqual([
+      'Creative Health', 'Campaign Health', 'Geo Health',
+    ]);
+    for (const line of lines) {
+      expect(line.tagName).toBe('P');
+      expect(text(line)).toBe('Sign in with demo@three-dots.dev');
+      expect(line.querySelector('span')?.textContent).toBe('demo@three-dots.dev');
+      // under the cell's link, and outside it, so the link keeps its name "Live demo"
+      expect(line.previousElementSibling?.matches('a.home-work__link')).toBe(true);
+      expect(text(line.previousElementSibling)).toBe('Live demo');
+    }
+    expect(text(doc.querySelector('.home-work__board')).match(/demo@three-dots\.dev/g)).toHaveLength(3);
+  });
 });
 
 describe('in a browser', () => {
@@ -389,6 +409,69 @@ describe('in a browser', () => {
     expect(await page.inputValue('#ask-question')).toBe('Hello');
     await page.close();
   }, 30000);
+
+  // Fable, round 34: in Chrome a key typed partway through the glide landed the page up to 200 px past Ask, the focused
+  // field off a short window and Ask's heading under the header; the first key now lands it twice, a frame apart, where
+  // the glide was going
+  it.each([
+    [320, 256],
+    [390, 844],
+  ])('typing partway through the glide begun by Enter on the workstation lands where the glide was going (%i by %i px)', async (width, height) => {
+    const page = await browser.newPage({ viewport: { width, height } });
+    const jump = async (type: number | null) => {
+      await page.goto(`${origin}/`);
+      await page.evaluate(() => document.fonts.ready);
+      await page.focus('a[data-station-link]');
+      await page.keyboard.press('Enter');
+      if (type !== null) {
+        await page.waitForTimeout(type);
+        await page.keyboard.type('Hello');
+      }
+      await page.waitForTimeout(1500);
+      return page.evaluate(() => scrollY);
+    };
+    const resting = await jump(null);
+    const landed: number[] = [];
+    for (const type of [150, 180, 210, 240, 270]) landed.push(await jump(type));
+    expect(landed.map((y) => Math.round(y - resting))).toEqual([0, 0, 0, 0, 0]);
+    const seen = await page.evaluate(() => {
+      const inView = (r: DOMRect) => r.top >= 0 && r.bottom <= innerHeight + 1;
+      return {
+        field: inView(document.getElementById('ask-question')!.getBoundingClientRect()),
+        button: inView(document.querySelector('.home-ask__go')!.getBoundingClientRect()),
+      };
+    });
+    expect(seen).toEqual({ field: true, button: true });
+    await page.close();
+  }, 60000);
+
+  // Sol, round 36: Tab pressed twice during the glide reached the link in Ask's example answer, and Chrome's last glide
+  // step left it wholly behind the sticky header (5 of 8 tries)
+  it.each([
+    [390, 256],
+    [422, 195],
+  ])('Tab twice during the glide begun by Enter on the workstation leaves the focused control clear of the header (%i by %i px)', async (width, height) => {
+    const page = await browser.newPage({ viewport: { width, height } });
+    const covered: string[] = [];
+    for (let round = 0; round < 6; round++) {
+      await page.goto(`${origin}/`);
+      await page.evaluate(() => document.fonts.ready);
+      await page.focus('a[data-station-link]');
+      await page.keyboard.press('Enter');
+      await page.waitForTimeout(180 + 10 * round);
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Tab');
+      await page.waitForTimeout(1200);
+      const seen = await page.evaluate(() => {
+        const box = document.activeElement!.getBoundingClientRect();
+        const header = document.querySelector('header')!.getBoundingClientRect().bottom;
+        return { clear: box.top >= header - 1 && box.bottom <= innerHeight + 1, top: Math.round(box.top) };
+      });
+      if (!seen.clear) covered.push(`try ${round + 1}: top ${seen.top}`);
+    }
+    expect(covered).toEqual([]);
+    await page.close();
+  }, 60000);
 
   // a slow phone can report the end of the scroll that brought the workstation on screen only after it is pressed
   it('the end of an earlier scroll, reported after the press, still lets the first key land the jump', async () => {
@@ -712,6 +795,117 @@ describe('in a browser', () => {
       return [line.top - name.bottom, desks.top - line.bottom, link.top - desks.bottom, card.getBoundingClientRect().bottom - link.bottom, desks.height - 336];
     });
     for (const gap of gaps) expect(gap).toBeGreaterThanOrEqual(-0.5);
+    await page.close();
+  });
+
+  it.each([1024, 1280, 1440])('at %i px the four group heads line up and every project cell is as tall as the others (ruling 198)', async (width) => {
+    const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: 'reduce' });
+    await page.goto(`${origin}/`);
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    const at = await page.evaluate(() => {
+      const box = (el: Element) => el.getBoundingClientRect();
+      const heads = [...document.querySelectorAll('.home-work__head-cell')].map(box);
+      const cells = [...document.querySelectorAll('.home-work__cell')].map(box);
+      const system = box(document.querySelector('.home-work__system')!);
+      const rows = [0, 1, 2].map((r) => [0, 1, 2].map((g) => cells[g * 3 + r]));
+      return {
+        tops: heads.map((h) => h.top),
+        bottoms: heads.map((h) => h.bottom),
+        heights: cells.map((c) => c.height),
+        rows: rows.map((row) => row.map((c) => c.top)),
+        system: [system.top - cells[0].top, system.bottom - cells[2].bottom],
+        // the drawings sit on one line too
+        drawings: [...document.querySelectorAll('.home-work__drawing')].map((el) => box(el).top),
+        // every cell inside its group's column, none over the next group
+        overlap: Math.max(
+          ...[...document.querySelectorAll('.home-work__group > *')].map((el) => {
+            const [c, g] = [box(el), box(el.parentElement!)];
+            return Math.max(g.left - c.left, c.right - g.right);
+          }),
+        ),
+        over: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      };
+    });
+    expect(at.overlap).toBeLessThanOrEqual(0.5);
+    const spread = (v: number[]) => Math.max(...v) - Math.min(...v);
+    expect(spread(at.tops)).toBeLessThanOrEqual(0.5);
+    expect(spread(at.bottoms)).toBeLessThanOrEqual(0.5);
+    expect(spread(at.drawings)).toBeLessThanOrEqual(0.5);
+    expect(spread(at.heights)).toBeLessThanOrEqual(0.5);
+    for (const row of at.rows) expect(spread(row)).toBeLessThanOrEqual(0.5);
+    for (const off of at.system) expect(Math.abs(off)).toBeLessThanOrEqual(0.5);
+    expect(at.over).toBe(0);
+    await page.close();
+  });
+
+  it.each([320, 390, 1024, 1440])('at %i px the sign-in line is above the cell link, as wide as its words, and its address can be selected', async (width) => {
+    const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: 'reduce' });
+    await page.goto(`${origin}/`);
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    const lines = page.locator('.home-work__signin');
+    expect(await lines.count()).toBe(3);
+    for (let i = 0; i < 3; i++) {
+      const line = lines.nth(i);
+      await line.scrollIntoViewIfNeeded();
+      const at = await line.evaluate((el: HTMLElement) => {
+        const cell = el.closest('.home-work__cell')!;
+        const link = cell.querySelector('a')!;
+        const span = el.querySelector('span')!;
+        const [b, s, c, l] = [el, span, cell, link].map((x) => x.getBoundingClientRect());
+        const css = getComputedStyle(el);
+        // what a press finds: on the address, the address; beside the line, in the cell's padding, the link (its ::after)
+        const onAddress = document.elementFromPoint(s.left + s.width / 2, s.top + s.height / 2);
+        const onCell = document.elementFromPoint(c.right - 8, b.top + b.height / 2);
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const words = range.getBoundingClientRect();
+        return {
+          position: css.position,
+          z: css.zIndex,
+          select: getComputedStyle(span).userSelect,
+          onAddress: onAddress === span,
+          onCell: onCell?.closest('a') === link,
+          inside: b.left >= c.left && b.right <= c.right + 0.5 && b.bottom <= c.bottom,
+          // on one line it ends with its words; where the address wraps to a line of its own (1024 px), the box is the
+          // column's width, inside the cell's padding
+          snug: b.height < 20 ? Math.abs(b.right - words.right) <= 1 : b.right <= c.right - parseFloat(getComputedStyle(cell).paddingRight) + 0.5,
+          under: b.top - l.bottom,
+        };
+      });
+      expect(at).toEqual({ position: 'relative', z: '1', select: 'all', onAddress: true, onCell: true, inside: true, snug: true, under: expect.any(Number) });
+      expect(at.under).toBeGreaterThanOrEqual(0);
+      expect(at.under).toBeLessThanOrEqual(6);
+    }
+    // a click on the address selects all of it, to copy
+    const span = lines.first().locator('span');
+    await span.click();
+    expect(await page.evaluate(() => String(getSelection()))).toBe('demo@three-dots.dev');
+    expect(page.url()).toBe(`${origin}/`);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+    await page.close();
+  });
+
+  it('a key on a Health link draws the ring round the whole cell, the sign-in line inside it and uncovered', async () => {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+    await page.goto(`${origin}/`);
+    const link = page.locator('.home-work__signin').first().locator('xpath=preceding-sibling::a');
+    await link.focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    const at = await link.evaluate((a: HTMLAnchorElement) => {
+      const ring = getComputedStyle(a, '::after');
+      const cell = a.closest('.home-work__cell')!.getBoundingClientRect();
+      const line = a.nextElementSibling!.getBoundingClientRect();
+      const span = a.nextElementSibling!.querySelector('span')!;
+      const s = span.getBoundingClientRect();
+      return {
+        focused: a.matches(':focus-visible'),
+        ring: ring.outlineStyle,
+        inside: line.top > cell.top && line.bottom < cell.bottom,
+        uncovered: document.elementFromPoint(s.left + 2, s.top + s.height / 2) === span,
+      };
+    });
+    expect(at).toEqual({ focused: true, ring: 'solid', inside: true, uncovered: true });
     await page.close();
   });
 

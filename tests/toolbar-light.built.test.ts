@@ -403,6 +403,78 @@ describe("Home's lap", () => {
     await close();
   }, 30_000);
 
+  // Astra, round 28: the lap played under the open phone menu
+  it('at 390 px the lap holds while the open phone menu covers the toolbar, and goes on once it closes', async () => {
+    const { page, close, problems } = await open({ width: 390, height: 844 });
+    await page.evaluate((s: string) => {
+      const el = document.querySelector(s)!;
+      window.scrollTo(0, scrollY + el.getBoundingClientRect().top - 190);
+    }, HERO);
+    await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
+    // pressed from inside the page, so the page does not scroll to the header's button
+    await page.evaluate(() => document.querySelector<HTMLElement>('[data-phone-menu-button]')!.click());
+    await page.waitForTimeout(400);
+    const covered = await page.evaluate((s: string) => {
+      const b = document.querySelector(s)!.getBoundingClientRect();
+      const menu = document.querySelector('[data-phone-menu-panel]')!.getBoundingClientRect();
+      return b.top >= menu.top && b.bottom <= menu.bottom;
+    }, HERO);
+    expect(covered).toBe(true);
+    const held = (await light(page)).lap;
+    await turn(page, 1);
+    expect((await light(page)).lap).toEqual(held);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(400);
+    await turn(page, 0.3);
+    expect((await light(page)).lap).not.toEqual(held);
+    expect(problems).toEqual([]);
+    await close();
+  }, 30_000);
+
+  // Astra and Neon, round 29: the lap went on while the closing menu's roll still covered the toolbar
+  it('at 390 px the lap holds while the closing menu still covers the toolbar, and goes on once it has rolled up', async () => {
+    const { page, close, problems } = await open({ width: 390, height: 844 });
+    await page.evaluate((s: string) => {
+      const el = document.querySelector(s)!;
+      window.scrollTo(0, scrollY + el.getBoundingClientRect().top - 190);
+    }, HERO);
+    await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
+    await page.evaluate(() => document.querySelector<HTMLElement>('[data-phone-menu-button]')!.click());
+    await page.waitForTimeout(400);
+    // the menu starts to roll up and its roll is stopped at its first frame, the toolbar still under it
+    await page.evaluate(() => {
+      const panel = document.querySelector<HTMLElement>('[data-phone-menu-panel]')!;
+      panel.hidePopover();
+      for (const el of [panel, ...panel.querySelectorAll('*')]) getComputedStyle(el).transform;
+      for (const el of [panel, ...panel.querySelectorAll('*')])
+        for (const a of el.getAnimations()) {
+          a.pause();
+          a.currentTime = 0;
+        }
+    });
+    await page.waitForTimeout(200);
+    // drawn over it (a closing panel takes no pointer, so this is read from the frame's drawn edge, not a hit test)
+    const covered = await page.evaluate((s: string) => {
+      const b = document.querySelector(s)!.getBoundingClientRect();
+      const panel = document.querySelector<HTMLElement>('[data-phone-menu-panel]')!;
+      const frame = document.querySelector('[data-phone-menu-frame]')!.getBoundingClientRect();
+      return !panel.matches(':popover-open') && panel.getClientRects().length > 0 && b.top >= frame.top && b.bottom <= frame.bottom;
+    }, HERO);
+    expect(covered).toBe(true);
+    const held = (await light(page)).lap;
+    await turn(page, 1);
+    expect((await light(page)).lap).toEqual(held);
+    await page.evaluate(() => {
+      const panel = document.querySelector<HTMLElement>('[data-phone-menu-panel]')!;
+      for (const el of [panel, ...panel.querySelectorAll('*')]) el.getAnimations().forEach((a) => a.finish());
+    });
+    await page.waitForTimeout(300);
+    await turn(page, 0.3);
+    expect((await light(page)).lap).not.toEqual(held);
+    expect(problems).toEqual([]);
+    await close();
+  }, 30_000);
+
   it('only Home has it: no footer does, and no Blog post', async () => {
     for (const [path, toolbar] of [['/', FOOTER], ['/experience', FOOTER], ['/blog', FOOTER], ['/blog/fixture-post', POST]]) {
       const { page, close } = await open({ path, toolbar });

@@ -83,6 +83,61 @@ describe('the logo intro', () => {
     expect(doc.documentElement.hasAttribute('data-logo-intro')).toBe(true);
   });
 
+  // Sol, round 23 (carried from round 22): the mark kept data-logo-intro after its climb, so switching reduced motion
+  // on and off replayed the climb without a page load.
+  it('takes its mark off the document once the climb is over, so a later motion switch cannot replay it', () => {
+    const { window } = new JSDOM('<!doctype html><html><body><svg class="mark"></svg></body></html>', {
+      url: 'https://dbenger.com/',
+      pretendToBeVisual: true,
+    });
+    const doc = window.document;
+    const cell = { playState: 'running', pause: vi.fn(), play: vi.fn() };
+    Object.assign(doc.querySelector('.mark')!, { getAnimations: () => (cell.playState === 'finished' ? [] : [cell]) });
+    logoIntro({ document: doc, matchMedia: () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }) } as unknown as Window);
+    const root = doc.documentElement;
+    expect(root.hasAttribute('data-logo-intro')).toBe(true);
+    doc.dispatchEvent(new window.Event('animationend'));
+    expect(root.hasAttribute('data-logo-intro')).toBe(true);
+    cell.playState = 'finished';
+    doc.dispatchEvent(new window.Event('animationend'));
+    expect(root.hasAttribute('data-logo-intro')).toBe(false);
+  });
+
+  // Astra, round 25: a page loaded in a background tab with reduced motion switched on before it was shown climbed
+  // later, when reduced motion was switched off again
+  it('a page opened in the background never climbs if reduced motion is on when it is first shown', () => {
+    const { window } = new JSDOM('<!doctype html><html><body><svg class="mark"></svg></body></html>', { url: 'https://dbenger.com/' });
+    const doc = window.document;
+    let hidden = true;
+    Object.defineProperty(doc, 'hidden', { configurable: true, get: () => hidden });
+    const media = new window.EventTarget() as EventTarget & { matches: boolean };
+    media.matches = false;
+    logoIntro({ document: doc, matchMedia: () => media } as unknown as Window);
+    media.matches = true;
+    hidden = false;
+    doc.dispatchEvent(new window.Event('visibilitychange'));
+    expect(doc.documentElement.hasAttribute('data-logo-intro')).toBe(false);
+    media.matches = false;
+    media.dispatchEvent(new window.Event('change'));
+    doc.dispatchEvent(new window.Event('visibilitychange'));
+    expect(doc.documentElement.hasAttribute('data-logo-intro')).toBe(false);
+  });
+
+  it('takes its mark off the document when reduced motion is switched on during the climb', () => {
+    const { window } = new JSDOM('<!doctype html><html><body><svg class="mark"></svg></body></html>', {
+      url: 'https://dbenger.com/',
+      pretendToBeVisual: true,
+    });
+    const doc = window.document;
+    const media = new window.EventTarget() as EventTarget & { matches: boolean };
+    media.matches = false;
+    logoIntro({ document: doc, matchMedia: () => media } as unknown as Window);
+    expect(doc.documentElement.hasAttribute('data-logo-intro')).toBe(true);
+    media.matches = true;
+    media.dispatchEvent(new window.Event('change'));
+    expect(doc.documentElement.hasAttribute('data-logo-intro')).toBe(false);
+  });
+
   it('holds the climb while its tab is hidden, lets it go on when shown, and stops listening once it is over', () => {
     const { window } = new JSDOM('<!doctype html><html><body><svg class="mark"></svg></body></html>', {
       url: 'https://dbenger.com/',

@@ -15,6 +15,8 @@ export interface HomeWorkItem {
   readonly name: string;
   readonly text: string;
   readonly link: Link;
+  /** The demo's sign-in, a muted line under the link with the address in ink (the Health demos, ruling 198), or null. */
+  readonly signIn: { readonly text: string; readonly address: string } | null;
 }
 
 export interface HomePage {
@@ -73,12 +75,7 @@ export interface HomePage {
     readonly heading: string;
     readonly note: string;
     readonly all: Link;
-    readonly groups: readonly {
-      readonly title: string;
-      /** A second head line (the Health demos' sign-in), or null. */
-      readonly subtitle: string | null;
-      readonly items: readonly HomeWorkItem[];
-    }[];
+    readonly groups: readonly { readonly title: string; readonly items: readonly HomeWorkItem[] }[];
   };
   readonly career: {
     readonly heading: string;
@@ -101,12 +98,16 @@ export interface HomePage {
   readonly method: { readonly heading: string; readonly stages: readonly Stage[] };
 }
 
-const item = (slug: ProjectSlug, name: string, text: string, label: string): HomeWorkItem => ({
+const item = (slug: ProjectSlug, name: string, text: string, label: string, signIn: HomeWorkItem['signIn'] = null): HomeWorkItem => ({
   slug,
   name,
   text,
   link: { label, href: PROJECT_LINKS[slug] },
+  signIn,
 });
+
+/** The Health demos' shared login, under each demo's link on Home (ruling 198). */
+const DEMO_SIGN_IN = { text: 'Sign in with', address: 'demo@three-dots.dev' } as const;
 
 /** The three stages as Home, the Collaboration hero window and the Collaboration close name them. */
 export const STAGES: readonly Stage[] = [
@@ -203,7 +204,6 @@ export const home: HomePage = {
     groups: [
       {
         title: 'Agent systems',
-        subtitle: null,
         items: [
           item(
             'agent-blueprint',
@@ -222,31 +222,32 @@ export const home: HomePage = {
       },
       {
         title: 'Google Ads health',
-        subtitle: 'Sign in with demo@three-dots.dev',
         items: [
           item(
             'creative-health',
             'Creative Health',
             'Every ad creative scored, given a verdict and its next move by AI.',
             'Live demo',
+            DEMO_SIGN_IN,
           ),
           item(
             'campaign-health',
             'Campaign Health',
             "Each campaign's true performance against target, and its next move by AI.",
             'Live demo',
+            DEMO_SIGN_IN,
           ),
           item(
             'geo-health',
             'Geo Health',
             'Which markets to scale, hold or cut, judged by AI on matured cohorts.',
             'Live demo',
+            DEMO_SIGN_IN,
           ),
         ],
       },
       {
         title: 'Apps and tools',
-        subtitle: null,
         items: [
           item(
             'concept-sandbox',
@@ -270,7 +271,6 @@ export const home: HomePage = {
       },
       {
         title: 'How I work',
-        subtitle: null,
         items: [item('my-system', 'My System', 'How my agentic system works.', 'See My System')],
       },
     ],

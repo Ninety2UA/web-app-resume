@@ -1159,6 +1159,20 @@
       display: block !important;
       content-visibility: visible !important;
     }
+    /* a row caught opening or closing prints whole: its fold's height and clip, and its text's fade, are the screen's
+       (Astra, round 32: printed mid-open, Technical Apps Lead kept 2 of 26 phrases) */
+    [data-rows-panel] {
+      height: auto !important;
+      overflow: visible !important;
+    }
+    [data-rows-panel] > * {
+      opacity: 1 !important;
+      transform: none !important;
+    }
+    /* and the list caught inside a filter's fade prints at full strength (Astra, round 33: a blank page) */
+    [data-rows-list] {
+      opacity: 1 !important;
+    }
     .xp-columns__index,
     [data-rows-index],
     [data-rows-filter],

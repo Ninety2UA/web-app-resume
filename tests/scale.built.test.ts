@@ -139,23 +139,27 @@ describe('Home as it arrives in Firefox', () => {
     try {
       const context = await browser.newContext({ viewport: { width: 1024, height: 900 } });
       const page = await context.newPage();
+      // watched from the page's first frame, not from the end of its load (Astra, round 23: a module that loaded late
+      // could end the rise before a watcher started after goto, and the test failed a page that was right)
+      await page.addInitScript(() => {
+        const seen = { over: 0, rose: false, done: false };
+        (window as unknown as { arrival: typeof seen }).arrival = seen;
+        const start = performance.now();
+        const frame = () => {
+          const root = document.documentElement;
+          if (root) seen.over = Math.max(seen.over, root.scrollWidth - root.clientWidth);
+          seen.rose ||= document.getAnimations().some((a) => (a as CSSAnimation).animationName === 'home-rise');
+          if (performance.now() - start < 4000) requestAnimationFrame(frame);
+          else seen.done = true;
+        };
+        requestAnimationFrame(frame);
+      });
       await page.goto(`${origin}/`);
-      const seen = await page.evaluate(
-        () =>
-          new Promise<{ over: number; rose: boolean }>((done) => {
-            const root = document.documentElement;
-            const start = performance.now();
-            let over = 0;
-            let rose = false;
-            const frame = () => {
-              over = Math.max(over, root.scrollWidth - root.clientWidth);
-              rose ||= document.getAnimations().some((a) => (a as CSSAnimation).animationName === 'home-rise');
-              if (performance.now() - start < 4000) requestAnimationFrame(frame);
-              else done({ over, rose });
-            };
-            frame();
-          }),
-      );
+      type Arrival = { over: number; rose: boolean; done: boolean };
+      const arrival = () => page.evaluate(() => (window as unknown as { arrival: Arrival }).arrival);
+      await expect.poll(async () => (await arrival()).done, { timeout: 10_000 }).toBe(true);
+      const { over, rose } = await arrival();
+      const seen = { over, rose };
       // the rows above it did rise, so the arrival was seen
       expect(seen).toEqual({ over: 0, rose: true });
     } finally {
@@ -648,6 +652,45 @@ describe('paragraphs', () => {
         expect(hero(width)).toEqual(['Product, analytics and AI. I', 'build agents, data products', 'and automation, from the', 'growth team to the back office.']);
       for (const engine of Object.keys(lines))
         for (const [key, ends] of Object.entries(lines[engine])) expect(ends, `${engine} ${key}`).toEqual(lines.chromium[key]);
+    } finally {
+      server.close();
+    }
+  }, 240_000);
+
+  // Sol and Astra, round 27: Geist is an optional font, so a first visit may keep its stand-in for the whole page
+  it("with Geist's stand-in, Home's sentence ends its phone lines at the drawn words in every engine", async () => {
+    const { server, origin } = await serve();
+    try {
+      for (const engine of all) {
+        const browser = await load()[engine].launch();
+        const page = await browser.newPage({ viewport: { width: 480, height: 900 }, reducedMotion: 'reduce' });
+        await page.route('**/*.woff2', (route: { abort: () => Promise<void> }) => route.abort());
+        await page.goto(origin);
+        await page.evaluate(() => document.fonts.ready.then(() => undefined));
+        expect(await page.evaluate(() => [...document.fonts].some((f) => f.family.includes('Geist') && !f.family.includes('Fallback') && f.status === 'loaded'))).toBe(false);
+        for (const width of [480, 430, 412, 390, 375, 360, 340, 320]) {
+          await page.setViewportSize({ width, height: 900 });
+          const ends: string[] = await page.evaluate(() => {
+            const el = document.querySelector('.home-hero__sentence')!;
+            const ends: string[] = [];
+            let last: number | null = null;
+            const texts = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+            while (texts.nextNode())
+              for (const word of (texts.currentNode as Text).data.matchAll(/\S+/g)) {
+                const range = document.createRange();
+                range.setStart(texts.currentNode, word.index);
+                range.setEnd(texts.currentNode, word.index + word[0].length);
+                const { top } = range.getBoundingClientRect();
+                if (last === null || Math.abs(top - last) > 6) ends.push(word[0]);
+                else ends[ends.length - 1] = word[0];
+                last = top;
+              }
+            return ends;
+          });
+          expect(ends, `${engine} at ${width} px`).toEqual(width >= 354 ? ['agents,', 'from', 'office.'] : ['I', 'products', 'the', 'office.']);
+        }
+        await browser.close();
+      }
     } finally {
       server.close();
     }

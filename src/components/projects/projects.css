@@ -554,16 +554,9 @@
     width: 100%;
     height: auto;
   }
+  /* 1 px lines at any width; the loops scale their traced dashes to match (projects-panel.ts) */
   .pj-full :is(path, rect, ellipse) {
     vector-effect: non-scaling-stroke;
-  }
-  /* a row drawing shown at full size: 1 px strokes, its accent in emerald */
-  .pj-full--scaled :is(path, rect, ellipse) {
-    stroke-width: 1px;
-  }
-  .pj-full--scaled .pj-accent {
-    fill: var(--d1-accent);
-    stroke: var(--d1-accent);
   }
   .pj-window {
     display: flex;
@@ -877,9 +870,10 @@
     .pj-bullets > li {
       text-wrap: var(--wrap-pretty);
     }
+    /* the window 48 px under the drawing (ruling 203) */
     .pj-body__media {
       flex: none;
-      gap: 20px;
+      gap: 48px;
       order: 0;
       width: 292px;
       padding: 4px 0 0;
@@ -1026,6 +1020,20 @@
     [data-rows-panel][hidden] {
       display: block !important;
       content-visibility: visible !important;
+    }
+    /* a row caught opening or closing prints whole: its fold's height and clip, and its text's fade, are the screen's
+       (Astra, round 32: printed mid-open, Technical Apps Lead kept 2 of 26 phrases) */
+    [data-rows-panel] {
+      height: auto !important;
+      overflow: visible !important;
+    }
+    [data-rows-panel] > * {
+      opacity: 1 !important;
+      transform: none !important;
+    }
+    /* and the list caught inside a filter's fade prints at full strength (Astra, round 33: a blank page) */
+    [data-rows-list] {
+      opacity: 1 !important;
     }
     .pj-columns__index,
     [data-rows-index],

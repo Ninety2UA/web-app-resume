@@ -85,6 +85,11 @@ Astro.csp?.insertStyleHash(`sha256-${createHash('sha256').update(ROWS_NOSCRIPT_C
 </Base>
 
 <script>
+  import { mountPanelLoops } from '../motion/scenes/projects-panel';
+  import { mountProjectRows } from '../motion/scenes/projects-rows';
   import { initAllRows } from '../scripts/rows';
   initAllRows();
+  // the row drawings play once as they come into view, an open panel's drawing loops (rulings 190a, 193c and 201)
+  mountProjectRows();
+  mountPanelLoops();
 </script>

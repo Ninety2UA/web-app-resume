@@ -391,6 +391,179 @@ describe('in a browser', { timeout: 90000 }, () => {
       await context.close();
     });
 
+    // Sol, round 37: with the row stuck, the reading line sat behind the header, so Data stayed marked while Growth was
+    // the only section on screen under the row
+    it('desktop: with the tab row stuck, the tab marked is the section on screen under it', async () => {
+      const { page, context, errors } = await open(engine);
+      const current = () => page.evaluate(() => document.querySelector('main nav[data-rows-index] a[aria-current="true"]')?.getAttribute('href'));
+      for (const id of ['growth', 'strategy', 'tools']) {
+        // the section's top 8 px under the row's bottom edge (64 + 49): the one before it is wholly out of sight
+        await page.evaluate((s: string) => window.scrollTo({ top: scrollY + document.getElementById(s)!.getBoundingClientRect().top - 121, behavior: 'instant' }), id);
+        await expect.poll(current, { timeout: 2000 }).toBe(`#${id}`);
+      }
+      expect(errors).toEqual([]);
+      await context.close();
+    });
+
+    // Astra and Fable, round 37: inside "Working style", which has no tab, Workshops was marked coming from above and
+    // Tools coming from below, and none after a reload there
+    it('desktop: inside Working style the tab marked is Workshops, whichever way the reader came and after a reload', async () => {
+      const { page, context, errors } = await open(engine);
+      const current = () => page.evaluate(() => document.querySelector('main nav[data-rows-index] a[aria-current="true"]')?.getAttribute('href') ?? null);
+      // the section's top 10 px from the window's: it spans the reading line, and Tools, under it, is below the band
+      // the spy watches (its top 30% of the window)
+      const into = () =>
+        page.evaluate(() => {
+          const section = document.getElementById('co-style-title')!.closest('section')!;
+          window.scrollTo({ top: scrollY + section.getBoundingClientRect().top - 10, behavior: 'instant' });
+        });
+      const seen: (string | null)[] = [];
+      await page.evaluate(() => window.scrollTo({ top: document.getElementById('workshops')!.getBoundingClientRect().top + scrollY - 200, behavior: 'instant' }));
+      await page.waitForTimeout(300);
+      await into();
+      await page.waitForTimeout(400);
+      seen.push(await current());
+      await page.evaluate(() => window.scrollTo({ top: document.getElementById('tools')!.getBoundingClientRect().top + scrollY + 300, behavior: 'instant' }));
+      await page.waitForTimeout(300);
+      await into();
+      await page.waitForTimeout(400);
+      seen.push(await current());
+      await page.reload();
+      await page.evaluate(() => document.fonts.ready);
+      await into();
+      await page.waitForTimeout(600);
+      seen.push(await current());
+      expect(seen).toEqual(['#workshops', '#workshops', '#workshops']);
+      expect(errors).toEqual([]);
+      await context.close();
+    });
+
+    // Astra, Sol and Fable, round 38: Tools was marked as soon as its top came into the band the spy watches, with
+    // Working style's cards still at the reading line
+    it('desktop: Tools is marked only once the reading line leaves Working style', async () => {
+      const { page, context, errors } = await open(engine);
+      const current = () => page.evaluate(() => document.querySelector('main nav[data-rows-index] a[aria-current="true"]')?.getAttribute('href') ?? null);
+      const seen: [number, string | null][] = [];
+      // the reading line is 145 px down (64 + 49 + 32); Working style's bottom 120, 60 and 10 px under it, then Tools'
+      // heading at the line
+      for (const under of [120, 60, 10]) {
+        await page.evaluate((u: number) => {
+          const section = document.getElementById('co-style-title')!.closest('section')!;
+          window.scrollTo({ top: scrollY + section.getBoundingClientRect().bottom - 145 - u, behavior: 'instant' });
+        }, under);
+        await page.waitForTimeout(400);
+        seen.push([under, await current()]);
+      }
+      // Tools' heading at the line: its section's top 104 px above it
+      await page.evaluate(() => window.scrollTo({ top: scrollY + document.getElementById('tools')!.getBoundingClientRect().top - 41, behavior: 'instant' }));
+      await page.waitForTimeout(400);
+      seen.push([0, await current()]);
+      expect(seen).toEqual([[120, '#workshops'], [60, '#workshops'], [10, '#workshops'], [0, '#tools']]);
+      expect(errors).toEqual([]);
+      await context.close();
+    });
+
+    // Fable, round 38: with the row stuck, Space and Page Down paged by the screen under the header alone, so the
+    // lines that had been just under the row went by unread. Chrome and Firefox page by the window less its scroll
+    // padding; WebKit pages by the window less 40 px whatever the padding, so no page can change it there
+    it.skipIf(engine === 'webkit')('desktop: with the row stuck, Page Down and Space page by what shows under the row', async () => {
+      const { page, context, errors } = await open(engine);
+      for (const key of ['PageDown', ' ']) {
+        await page.evaluate(() => window.scrollTo({ top: document.getElementById('ai-and-automation')!.getBoundingClientRect().top + scrollY + 200, behavior: 'instant' }));
+        await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+        await page.waitForTimeout(200);
+        const before: number = await page.evaluate(() => scrollY);
+        await page.keyboard.press(key);
+        await expect.poll(async () => {
+          const a: number = await page.evaluate(() => scrollY);
+          await page.waitForTimeout(150);
+          return a === (await page.evaluate(() => scrollY)) && a !== before;
+        }, { timeout: 3000 }).toBe(true);
+        const moved = (await page.evaluate(() => scrollY)) - before;
+        const shown: number = await page.evaluate(() => innerHeight - document.querySelector('.co-tabs')!.getBoundingClientRect().bottom);
+        // what was at the window's foot is still on screen under the row
+        expect(moved, key).toBeLessThanOrEqual(shown);
+        expect(moved, key).toBeGreaterThan(shown * 0.6);
+      }
+      expect(errors).toEqual([]);
+      await context.close();
+    });
+
+    // Fable, round 37: the stuck row lay inside the page's scroll padding, so in Chrome each Tab onto one of its tabs
+    // scrolled the page half a screen up, and two took the row out from under the header
+    it('desktop: Shift+Tab from a section onto the stuck row moves the page nowhere', async () => {
+      const { page, context, errors } = await open(engine);
+      await page.focus('main nav[data-rows-index] a[href="#ai-and-automation"]');
+      await page.keyboard.press('Enter');
+      await page.waitForTimeout(1500);
+      const before: number = await page.evaluate(() => scrollY);
+      const steps: { y: number; inRow: boolean }[] = [];
+      // WebKit, as Safari, reaches links with the Option key held
+      for (let i = 0; i < 2; i++) {
+        await page.keyboard.press(engine === 'webkit' ? 'Alt+Shift+Tab' : 'Shift+Tab');
+        await page.waitForTimeout(400);
+        steps.push(await page.evaluate(() => ({ y: Math.round(scrollY), inRow: !!document.activeElement?.closest('.co-tabs') })));
+      }
+      expect(steps).toEqual([
+        { y: Math.round(before), inRow: true },
+        { y: Math.round(before), inRow: true },
+      ]);
+      expect(errors).toEqual([]);
+      await context.close();
+    });
+
+    // Astra and Fable, round 37: the system drawing kept playing with 11% of it on screen under the stuck row; it plays
+    // only with 15% on screen, and the row covers what is under it as the header does
+    it('desktop: the system drawing stands still with 11% of it showing under the stuck row', async () => {
+      const { page, context, errors } = await open(engine);
+      const drawing = '[data-s1="desk"]';
+      await page.evaluate((s: string) => {
+        const b = document.querySelector(s)!.getBoundingClientRect();
+        window.scrollTo({ top: scrollY + b.bottom - 113 - b.height * 0.11, behavior: 'instant' });
+      }, drawing);
+      await page.waitForTimeout(600);
+      expect(await page.evaluate(() => Math.round(document.querySelector('.co-tabs')!.getBoundingClientRect().bottom))).toBe(113);
+      const state = () =>
+        page.evaluate((s: string) =>
+          [...document.querySelector(s)!.querySelectorAll<HTMLElement>('[data-s1-part]')].map((el) => el.style.cssText).join('|'),
+        drawing);
+      const first = await state();
+      const changed: number[] = [];
+      for (let i = 1; i <= 14; i++) {
+        await page.waitForTimeout(250);
+        if ((await state()) !== first) changed.push(i * 250);
+      }
+      expect(changed).toEqual([]);
+      expect(errors).toEqual([]);
+      await context.close();
+    });
+
+    // Sol, round 39: the screen tracker rounded the stuck row's 113 px edge to 116 px, so the drawing still stood with
+    // 15.1% of it showing under the row; a scene starts at 15% on screen
+    it.each([1024, 1440])('desktop at %i px: the system drawing plays with just over 15% of it showing under the stuck row', async (width) => {
+      const { page, context, errors } = await open(engine, { width, height: 900 });
+      const drawing = '[data-s1="desk"]';
+      await page.evaluate((s: string) => {
+        const b = document.querySelector(s)!.getBoundingClientRect();
+        window.scrollTo({ top: Math.round(scrollY + b.bottom - 113 - b.height * 0.153), behavior: 'instant' });
+      }, drawing);
+      await page.waitForTimeout(600);
+      const shown: number = await page.evaluate((s: string) => {
+        const b = document.querySelector(s)!.getBoundingClientRect();
+        return (b.bottom - document.querySelector('.co-tabs')!.getBoundingClientRect().bottom) / b.height;
+      }, drawing);
+      expect(shown).toBeGreaterThan(0.15);
+      expect(shown).toBeLessThan(0.156);
+      const state = () =>
+        page.evaluate((s: string) =>
+          [...document.querySelector(s)!.querySelectorAll<HTMLElement>('[data-s1-part]')].map((el) => el.style.cssText).join('|'),
+        drawing);
+      const first = await state();
+      await expect.poll(state, { timeout: 4000 }).not.toBe(first);
+      expect(errors).toEqual([]);
+      await context.close();
+    });
+
     it('desktop: each tab lands on its section, marks itself, writes the address and moves focus into the section', async () => {
       const { page, context, errors } = await open(engine);
       for (const id of IDS) {
@@ -398,7 +571,8 @@ describe('in a browser', { timeout: 90000 }, () => {
         await page.waitForTimeout(100);
         await page.click(`main nav[data-rows-index] a[href="#${id}"]`);
         await page.waitForTimeout(1400);
-        expect(await headingTop(page, id), id).toBe(96);
+        // 32 px under the tab row, which stays under the 64 px header from 1024 px (ruling 210: 64 + 49 + 32)
+        expect(await headingTop(page, id), id).toBe(145);
         expect(await page.evaluate(() => location.hash)).toBe(`#${id}`);
         expect(await page.getAttribute(`main nav[data-rows-index] a[href="#${id}"]`, 'aria-current'), id).toBe('true');
         expect(await page.evaluate(() => document.activeElement?.closest('[data-rows-item]')?.id), id).toBe(id);

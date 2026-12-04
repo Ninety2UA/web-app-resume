@@ -85,17 +85,28 @@ async function open(width: number, { engine = 'chromium', reduce = false, script
   return { page, context, problems };
 }
 
-/** Turns the clock until the job shows, so the scene is known to be on screen, then on to `t` seconds in. */
+/** Turns the clock until the job shows, so the scene is known to be on screen, then on to `t` seconds in. The scene is
+ * first waited for on its own (its first frame leaves the "motion:method" mark), with a wall-clock limit that a busy
+ * machine stays well inside; the clock is then turned inside the page, so the time reached never depends on how fast a
+ * round trip is (Astra, round 27: Firefox ran out of its one second at 50 ms of scene time per trip). */
 async function turnTo(page: Any, t: number) {
   await expect
-    .poll(() =>
-      page.evaluate(() => {
-        (window as Any).__turn(0.05);
-        return Number((document.querySelector('.home-method__job:last-child') as HTMLElement | null)?.style.opacity ?? 0) > 0;
-      }),
+    .poll(
+      () =>
+        page.evaluate(() => {
+          (window as Any).__turn(0.05);
+          return performance.getEntriesByName('motion:method').length > 0;
+        }),
+      { timeout: 15_000, interval: 50 },
     )
     .toBe(true);
   // the job starts to fade in at 0.40 s, so it first shows at 0.45 s
+  const shown: boolean = await page.evaluate(() => {
+    const job = () => Number((document.querySelector('.home-method__job:last-child') as HTMLElement | null)?.style.opacity ?? 0) > 0;
+    for (let i = 0; i < 40 && !job(); i++) (window as Any).__turn(0.05);
+    return job();
+  });
+  expect(shown).toBe(true);
   await page.evaluate((more: number) => {
     for (let i = 0; i < Math.round(more / 0.05); i++) (window as Any).__turn(0.05);
   }, t - 0.45);

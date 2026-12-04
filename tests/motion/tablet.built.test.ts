@@ -131,6 +131,8 @@ describe.each(ENGINES)("Home's computer on a tablet, %s", (engine) => {
       // both sides of every width at which something changes, and the ones in between
       for (const at of [width, ...(width === 1023 ? [600, 601, 719, 720, 768, 799, 800, 820] : [])]) {
         await page.setViewportSize({ width: at, height: 1180 });
+        // two frames, so the page's own resize work has run before anything is measured
+        await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
         const seen = await home(page);
         expect(seen, `${at} px`).toMatchObject({
           left: ['blueprint', 'triforge', 'pmos', 'ask', 'resume'],
@@ -149,8 +151,24 @@ describe.each(ENGINES)("Home's computer on a tablet, %s", (engine) => {
       }
     }
     await page.close();
-  }, 90_000);
+  }, 180_000);
 });
+
+// Before Geist arrives, or if it never does, the labels are set in its stand-in: Firefox sets the widest a pixel wider
+// (Astra, round 26), and it still keeps more than 6 px from the screen's edge.
+it.each(ENGINES)("with Geist's stand-in the tablet labels keep clear of the screen's edge, %s", async (engine) => {
+  const page = await browsers[engine].newPage({ viewport: { width: 1023, height: 1180 }, reducedMotion: 'reduce' });
+  await page.route('**/*.woff2', (route: Any) => route.abort());
+  await page.goto(`${origin}/`);
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  expect(await page.evaluate(() => [...document.fonts].some((f) => f.family.includes('Geist') && !f.family.includes('Fallback') && f.status === 'loaded'))).toBe(false);
+  for (const at of [720, 768, 820, 1023]) {
+    await page.setViewportSize({ width: at, height: 1180 });
+    await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
+    expect((await home(page)).edges, `${at} px`).toBeGreaterThan(6);
+  }
+  await page.close();
+}, 120_000);
 
 // Safari cuts each line's height down to a whole pixel (Playwright's WebKit does not), so the text's must be whole.
 it.each(ENGINES)("every line of text on a tablet's computers is a whole number of pixels tall, %s", async (engine) => {

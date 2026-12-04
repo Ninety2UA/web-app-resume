@@ -11,7 +11,7 @@
  *
  * The panel waits with hidden="until-found", so find in page reaches it; Agent Blueprint is open as drawn. Its text
  * column (328) sits beside the drawing and the live page (292) on the desktop; on the phone the drawing and the live
- * page come first.
+ * page come first. Both drawings are the stills of their motion (drawings.ts); the page's script plays them.
  */
 import type { ProjectRow } from '../../content/projects';
 import Keep from '../shell/Keep.astro';
@@ -30,7 +30,6 @@ const { panel } = row;
 const titleId = `${row.slug}-title`;
 const panelId = `${row.slug}-panel`;
 const tabName = (name: string) => newTab.replace('{name}', name);
-const full = FULL_DRAWINGS[row.slug];
 const shot = row.slug === 'my-system' ? null : ROW_SHOTS[row.slug];
 // the Health demos' sign-in line breaks after its first sentence when the column is narrow
 const noteBreak = panel?.note ? panel.note.indexOf('. ') + 2 : -1;
@@ -39,7 +38,7 @@ const noteBreak = panel?.note ? panel.note.indexOf('. ') + 2 : -1;
 <div class="pjrow" id={row.slug} data-rows-item data-rows-tags={row.group} data-open={open ? '' : undefined}>
   <div class="pjrow__line" data-row-line>
     <span class="pjrow__drawing" aria-hidden="true">
-      <svg width="96" height="40" viewBox="0 0 96 40" focusable="false" set:html={ROW_DRAWINGS[row.slug]} />
+      <svg width="96" height="40" viewBox="0 0 96 40" focusable="false" data-row-drawing={row.slug} set:html={ROW_DRAWINGS[row.slug]} />
     </span>
     <div class="pjrow__main">
       <h2 class="pjrow__name" id={titleId}>
@@ -116,20 +115,7 @@ const noteBreak = panel?.note ? panel.note.indexOf('. ') + 2 : -1;
             </div>
           </div>
           <div class="pj-body__media" data-panel-media aria-hidden="true">
-            {full ? (
-              <svg class="pj-full" data-panel-drawing width="292" height="104" viewBox="0 0 292 104" focusable="false" set:html={full} />
-            ) : (
-              <svg
-                class="pj-full pj-full--scaled"
-                data-panel-drawing
-                width="292"
-                height="104"
-                viewBox="0 0 96 40"
-                preserveAspectRatio="xMidYMid meet"
-                focusable="false"
-                set:html={ROW_DRAWINGS[row.slug]}
-              />
-            )}
+            <svg class="pj-full" data-panel-drawing={row.slug} width="292" height="104" viewBox="0 0 292 104" focusable="false" set:html={FULL_DRAWINGS[row.slug as keyof typeof FULL_DRAWINGS]} />
             <figure class="pj-window">
               <div class="pj-window__frame">
                 <div class="pj-window__bar">
@@ -140,6 +126,7 @@ const noteBreak = panel?.note ? panel.note.indexOf('. ') + 2 : -1;
                     class="pj-window__page"
                     src={shot.src}
                     srcset={shot.srcset}
+                    sizes={shot.sizes}
                     width={shot.width}
                     height={shot.height}
                     alt=""

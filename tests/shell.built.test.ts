@@ -22,6 +22,20 @@ import Footer from '../src/components/shell/Footer.astro';
 import Header from '../src/components/shell/Header.astro';
 import { fillClocks } from '../src/components/shell/clock';
 
+/* Reduced motion switched on, then two frames once the page reports it: a page under load can take more than a fixed
+   60 ms to hear the change (Fable, round 36), and what it does on hearing it is done by the second frame. */
+type Calmable = {
+  emulateMedia(o: object): Promise<unknown>;
+  waitForFunction(f: () => boolean): Promise<unknown>;
+  evaluate(f: () => Promise<unknown>): Promise<unknown>;
+};
+async function calm(page: Calmable): Promise<void> {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.waitForFunction(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
+  await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
+}
+
+
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const STATIC = `${ROOT}/.vercel/output/static/`;
 const PAGES = ['/', '/experience', '/projects', '/collaboration', '/contact', '/blog'] as const;
@@ -1157,10 +1171,28 @@ describe('in a browser', () => {
         if (sheet.hasAttribute('data-closing') && sheet.contains(e.target as Node)) w.inside.push((e.target as HTMLElement).textContent?.trim() ?? '');
       });
     });
+    // the exit is held at its first frame while the keys arrive, so they land during it however slow the machine is
+    // (Sol, round 27: a key after a 200 ms exit reached the chevron and opened the sheet again), then it runs on
+    await page.evaluate(() => {
+      const w = window as unknown as { held: Animation[] };
+      w.held = [];
+      const animate = Element.prototype.animate;
+      Element.prototype.animate = function (this: Element, ...args: Parameters<Element['animate']>) {
+        const run = animate.apply(this, args);
+        if (this.matches('[data-rows-sheet]')) {
+          run.pause();
+          w.held.push(run);
+        }
+        return run;
+      };
+    });
     await page.keyboard.press('Escape');
     await page.keyboard.press('Tab');
     await page.keyboard.press('Tab');
     await page.keyboard.press('Enter');
+    expect(await page.evaluate(() => (window as unknown as { held: Animation[] }).held.length)).toBe(1);
+    expect(await page.evaluate(() => document.querySelector<HTMLDialogElement>('[data-rows-sheet]')!.open)).toBe(true);
+    await page.evaluate(() => (window as unknown as { held: Animation[] }).held.forEach((run) => run.play()));
     await expect.poll(() => page.evaluate(() => document.querySelector<HTMLDialogElement>('[data-rows-sheet]')!.open)).toBe(false);
     await page.waitForTimeout(200);
     expect(await page.evaluate(() => (window as unknown as { inside: string[] }).inside)).toEqual([]);
@@ -1168,6 +1200,403 @@ describe('in a browser', () => {
     expect(await page.evaluate(() => document.activeElement?.hasAttribute('data-rows-sheet-open'))).toBe(true);
     await page.close();
   });
+
+  // Sol and Astra, round 31: under reduced motion "every scroll is an instant jump" (the XIa notes); switched on while a
+  // jump through the index glides, the page lands on the row at once
+  it.each(['/experience', '/projects'])('at 1440 px on %s, reduced motion switched on during an index jump lands it at once', async (path) => {
+    const page = await browser.newPage();
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`${origin}${path}`);
+    await page.waitForTimeout(300);
+    const id: string = await page.evaluate(() => {
+      const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-rows-index] a[href^="#"]')].filter((a) => a.offsetParent);
+      const last = links[links.length - 1];
+      last.click();
+      return decodeURIComponent(last.hash.slice(1));
+    });
+    await page.waitForTimeout(75);
+    const moving: number = await page.evaluate(() => scrollY);
+    await calm(page);
+    const landed: number = await page.evaluate(() => scrollY);
+    await page.waitForTimeout(500);
+    expect(moving).toBeGreaterThan(0);
+    // nothing more moves once the preference has arrived, and the page stands where the row lands
+    expect(await page.evaluate(() => scrollY)).toBe(landed);
+    // where the same jump lands with reduced motion on from the start
+    const still = await browser.newPage();
+    await still.setViewportSize({ width: 1440, height: 900 });
+    await still.emulateMedia({ reducedMotion: 'reduce' });
+    await still.goto(`${origin}${path}`);
+    await still.waitForTimeout(300);
+    await still.evaluate((id: string) => document.querySelector<HTMLAnchorElement>(`[data-rows-index] a[href="#${CSS.escape(id)}"]`)!.click(), id);
+    await still.waitForTimeout(300);
+    expect(Math.abs(landed - (await still.evaluate(() => scrollY)))).toBeLessThan(2);
+    await still.close();
+    await page.close();
+  }, 30000);
+
+  // Sol, round 32: an earlier wheel scroll's scrollend, arriving once the jump had begun, let it glide on
+  it.each(['/experience', '/projects'])('at 1440 px on %s, a jump begun right after a wheel scroll lands at once too', async (path) => {
+    const page = await browser.newPage();
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`${origin}${path}`);
+    await page.waitForTimeout(300);
+    await page.mouse.move(900, 450);
+    await page.mouse.wheel(0, 200);
+    await page.evaluate(() => {
+      const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-rows-index] a[href^="#"]')].filter((a) => a.offsetParent);
+      links[links.length - 1].click();
+    });
+    await page.waitForTimeout(100);
+    await calm(page);
+    const landed: number = await page.evaluate(() => scrollY);
+    await page.waitForTimeout(500);
+    expect(await page.evaluate(() => scrollY)).toBe(landed);
+    await page.close();
+  }, 30000);
+
+  // Sol and Astra, round 33: Shift pressed during a jump counted as the visitor taking the scroll over
+  it.each(['/experience', '/projects'])('at 1440 px on %s, Shift pressed during an index jump does not stop it landing under reduced motion', async (path) => {
+    const page = await browser.newPage();
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`${origin}${path}`);
+    await page.waitForTimeout(300);
+    await page.evaluate(() => {
+      const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-rows-index] a[href^="#"]')].filter((a) => a.offsetParent);
+      links[links.length - 1].click();
+    });
+    await page.waitForTimeout(50);
+    await page.keyboard.down('Shift');
+    await page.keyboard.up('Shift');
+    await page.waitForTimeout(40);
+    await calm(page);
+    const landed: number = await page.evaluate(() => scrollY);
+    await page.waitForTimeout(500);
+    expect(await page.evaluate(() => scrollY)).toBe(landed);
+    await page.close();
+  }, 30000);
+
+  // Astra and Sol, round 34: a press on the page's margin, a sideways wheel and Space held on the row's own button counted
+  // as taking the scroll over, though the browser's glide ran on; reduced motion then let it glide up to 2,823 px more
+  it.each([
+    ['/experience', 'margin'],
+    ['/experience', 'sideways'],
+    ['/experience', 'space'],
+    ['/projects', 'margin'],
+    ['/projects', 'sideways'],
+    ['/projects', 'space'],
+  ] as const)('at 1440 px on %s, an index jump still lands at once under reduced motion after input that does not scroll (%s)', async (path, how) => {
+    const page = await browser.newPage();
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`${origin}${path}`);
+    await page.waitForTimeout(300);
+    // the last row the index reaches that opens by a button, which the jump gives focus
+    const id: string = await page.evaluate(() => {
+      const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-rows-index] a[href^="#"]')].filter(
+        (a) => a.offsetParent && document.getElementById(decodeURIComponent(a.hash.slice(1)))?.querySelector('[data-rows-toggle]'),
+      );
+      const last = links[links.length - 1];
+      last.click();
+      return decodeURIComponent(last.hash.slice(1));
+    });
+    await page.waitForTimeout(50);
+    if (how === 'margin') await page.mouse.click(2, 450);
+    else if (how === 'sideways') {
+      await page.mouse.move(700, 450);
+      await page.mouse.wheel(200, 0);
+    } else {
+      expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('BUTTON');
+      await page.keyboard.down(' ');
+    }
+    await page.waitForTimeout(40);
+    await calm(page);
+    const landed: number = await page.evaluate(() => scrollY);
+    await page.waitForTimeout(500);
+    expect(await page.evaluate(() => scrollY)).toBe(landed);
+    // where the same jump lands with reduced motion on from the start
+    const still = await browser.newPage();
+    await still.setViewportSize({ width: 1440, height: 900 });
+    await still.emulateMedia({ reducedMotion: 'reduce' });
+    await still.goto(`${origin}${path}`);
+    await still.waitForTimeout(300);
+    await still.evaluate((id: string) => document.querySelector<HTMLAnchorElement>(`[data-rows-index] a[href="#${CSS.escape(id)}"]`)!.click(), id);
+    await still.waitForTimeout(300);
+    expect(Math.abs(landed - (await still.evaluate(() => scrollY)))).toBeLessThan(2);
+    await still.close();
+    await page.close();
+  }, 30000);
+
+  // Astra, round 35: a middle-button press on the margin counted as taking the scroll over, though the glide ran on;
+  // reduced motion then let it glide 6,515 px more on Collaboration
+  it.each(['/experience', '/projects', '/collaboration'])('at 1440 px on %s, an index jump still lands at once under reduced motion after a middle-button press on the margin', async (path) => {
+    const page = await browser.newPage();
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`${origin}${path}`);
+    await page.waitForTimeout(300);
+    const id: string = await page.evaluate(() => {
+      const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-rows-index] a[href^="#"]')].filter((a) => a.offsetParent);
+      const last = links[links.length - 1];
+      last.click();
+      return decodeURIComponent(last.hash.slice(1));
+    });
+    await page.waitForTimeout(50);
+    await page.mouse.click(2, 450, { button: 'middle' });
+    await page.waitForTimeout(40);
+    await calm(page);
+    const landed: number = await page.evaluate(() => scrollY);
+    await page.waitForTimeout(500);
+    expect(await page.evaluate(() => scrollY)).toBe(landed);
+    const still = await browser.newPage();
+    await still.setViewportSize({ width: 1440, height: 900 });
+    await still.emulateMedia({ reducedMotion: 'reduce' });
+    await still.goto(`${origin}${path}`);
+    await still.waitForTimeout(300);
+    await still.evaluate((id: string) => {
+      const links = [...document.querySelectorAll<HTMLAnchorElement>(`[data-rows-index] a[href="#${CSS.escape(id)}"]`)].filter((a) => a.offsetParent);
+      links[0].click();
+    }, id);
+    await still.waitForTimeout(300);
+    expect(Math.abs(landed - (await still.evaluate(() => scrollY)))).toBeLessThan(2);
+    await still.close();
+    await page.close();
+  }, 30000);
+
+  // ruling 210: from 1024 px the tab row stays under the header as the page is read, centred on the page's line as the
+  // main navigation is; a tab lands its heading under the row, and the row marks the section being read
+  it.each([1024, 1440])('at %i px on /collaboration, the tab row is centred, stays under the header and lands each heading clear of it', async (width) => {
+    const page = await browser.newPage();
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`${origin}/collaboration`);
+    await page.waitForTimeout(300);
+    const row = () =>
+      page.evaluate(() => {
+        const list = document.querySelector('.co-index--page .co-index__list')!;
+        const links = [...list.querySelectorAll('a')].map((a) => a.getBoundingClientRect());
+        const header = document.querySelector('header')!.getBoundingClientRect();
+        return {
+          centre: Math.round((links[0].left + links[links.length - 1].right) / 2 - innerWidth / 2),
+          fits: list.scrollWidth <= list.clientWidth && links.every((r) => Math.round(r.top) === Math.round(links[0].top)),
+          below: Math.round(list.getBoundingClientRect().bottom - header.bottom),
+          current: document.querySelector('.co-index--page [aria-current="true"]')?.getAttribute('href'),
+        };
+      });
+    // centred at the top of the section too
+    expect(Math.abs((await row()).centre)).toBeLessThanOrEqual(1);
+    for (const href of ['#data', '#tools', '#ai']) {
+      const link = page.locator(`.co-index--page a[href="${href}"]`);
+      if (!(await link.count())) continue;
+      await link.click();
+      await page.waitForTimeout(1600);
+      const seen = await row();
+      expect(seen.fits).toBe(true);
+      expect(Math.abs(seen.centre)).toBeLessThanOrEqual(1);
+      // stuck 49 px under the header
+      expect(seen.below).toBe(49);
+      expect(seen.current).toBe(href);
+      const heading = await page.evaluate((id: string) => document.getElementById(id)!.querySelector('h2')!.getBoundingClientRect().top, href.slice(1));
+      expect(Math.round(heading)).toBe(64 + 49 + 32);
+    }
+    await page.close();
+  }, 30000);
+
+  // Astra, round 36: a sideways swipe counted as taking the scroll over, so reduced motion let a phone's jump run on
+  // (614 to 7,260 px)
+  it.each(['/experience', '/collaboration'])('at 390 px on %s, a jump still lands at once under reduced motion after a sideways swipe', async (path) => {
+    const context = await (browser as unknown as { newContext(o: object): Promise<{ newPage(): Promise<Page>; newCDPSession(p: Page): Promise<{ send(m: string, o: object): Promise<unknown> }>; close(): Promise<void> }> }).newContext({
+      viewport: { width: 390, height: 844 },
+      hasTouch: true,
+    });
+    const page = await context.newPage();
+    await page.goto(`${origin}${path}`);
+    await page.waitForTimeout(300);
+    await page.evaluate(() => {
+      const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-rows-index] a[href^="#"]')];
+      links[links.length - 1].click();
+    });
+    await page.waitForTimeout(60);
+    const cdp = await context.newCDPSession(page);
+    const point = (x: number) => [{ x, y: 360, id: 1 }];
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: point(75) });
+    for (let x = 90; x <= 148; x += 15) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: point(x) });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await calm(page);
+    const landed: number = await page.evaluate(() => scrollY);
+    await page.waitForTimeout(500);
+    expect(landed).toBeGreaterThan(0);
+    expect(await page.evaluate(() => scrollY)).toBe(landed);
+    await context.close();
+  }, 30000);
+
+  // ruling 209: Collaboration's tabs answer the mouse with ruling 166's emerald line, as Blog's do; the current tab keeps
+  // its ink line
+  it('at 1440 px on /collaboration, a tab that is not the current one draws the emerald line under its words on hover', async () => {
+    const page = await browser.newPage();
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`${origin}/collaboration`);
+    await page.waitForTimeout(300);
+    const tab = page.locator('.co-index--page .co-index__link:not([aria-current="true"])').nth(2);
+    const line = () =>
+      tab.evaluate((el: Element) => {
+        const after = getComputedStyle(el, '::before');
+        const box = el.getBoundingClientRect();
+        return { content: after.content, opacity: after.opacity, transform: after.transform, height: after.height, width: Math.round(box.width) };
+      });
+    const before = await line();
+    expect(before.opacity).toBe('0');
+    await tab.hover();
+    await page.waitForTimeout(400);
+    const over = await line();
+    expect(over.content).toBe('""');
+    expect(over.opacity).toBe('1');
+    expect(over.transform).toBe('none');
+    expect(over.height).toBe('2px');
+    // its colour is the hover token, emerald
+    expect(await tab.evaluate((el: Element) => getComputedStyle(el, '::before').backgroundColor)).toBe(
+      await page.evaluate(() => {
+        const probe = document.createElement('i');
+        probe.style.color = 'var(--hover)';
+        document.body.append(probe);
+        const c = getComputedStyle(probe).color;
+        probe.remove();
+        return c;
+      }),
+    );
+    // the tab keeps the width of its bold label
+    expect(over.width).toBe(before.width);
+    // the current tab has no hover line of its own
+    expect(await page.locator('.co-index--page .co-index__link[aria-current="true"]').first().evaluate((el: Element) => getComputedStyle(el, '::before').content)).toBe('none');
+    await page.close();
+  }, 30000);
+
+  // Astra, round 34: switched on inside the filter's fade out, reduced motion showed the choice but left the list 455 px
+  // above the screen; the change now finishes there, the list's top 24 px under the screen's top
+  it.each(['/experience', '/projects'])('at 1440 px on %s, reduced motion switched on inside a filter\'s fade out lands the list on screen', async (path) => {
+    const page = await browser.newPage();
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`${origin}${path}`);
+    await page.waitForTimeout(300);
+    await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+    await page.waitForTimeout(100);
+    const value: string = await page.evaluate(() => {
+      const radio = [...document.querySelectorAll<HTMLInputElement>('[data-rows-filter] input[type="radio"]')].find((r) => !r.checked)!;
+      radio.click();
+      return radio.value;
+    });
+    await page.waitForTimeout(30);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.waitForTimeout(100);
+    expect(await page.evaluate(() => document.querySelector('[data-rows-list]')!.getAnimations().length)).toBe(0);
+    expect(await page.evaluate(() => document.querySelector<HTMLInputElement>('[data-rows-filter] input:checked')!.value)).toBe(value);
+    expect(Math.abs((await page.evaluate(() => document.querySelector('[data-rows-list]')!.getBoundingClientRect().top)) - 24)).toBeLessThan(2);
+    await page.close();
+  }, 30000);
+
+  // Fable, round 33: once a jump has arrived, a visitor who scrolls away is not pulled back by reduced motion, even by a
+  // scroll the page hears no input for
+  it('at 1440 px on /projects, reduced motion switched on after a jump has arrived and the page was scrolled away moves nothing', async () => {
+    const page = await browser.newPage();
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`${origin}/projects`);
+    await page.waitForTimeout(300);
+    await page.evaluate(() => {
+      const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-rows-index] a[href^="#"]')].filter((a) => a.offsetParent);
+      links[links.length - 1].click();
+    });
+    await page.waitForTimeout(1500);
+    await page.evaluate(() => window.scrollBy({ top: -600, behavior: 'instant' }));
+    await page.waitForTimeout(300);
+    const away: number = await page.evaluate(() => scrollY);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => scrollY)).toBe(away);
+    await page.close();
+  }, 30000);
+
+  // Astra, round 33: printed inside a filter's fade, the list printed blank
+  it.each(['/experience', '/projects'])('at 1440 px the list on %s printed inside a filter\'s fade prints at full strength', async (path) => {
+    const page = await browser.newPage();
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`${origin}${path}`);
+    await page.waitForTimeout(300);
+    await page.evaluate(() => [...document.querySelectorAll<HTMLInputElement>('[data-rows-filter] input[type="radio"]')].find((r) => !r.checked)!.click());
+    await page.waitForTimeout(30);
+    await page.evaluate(() => document.querySelector('[data-rows-list]')!.getAnimations().forEach((a) => (a.pause(), (a.currentTime = 80))));
+    expect(Number(await page.evaluate(() => getComputedStyle(document.querySelector('[data-rows-list]')!).opacity))).toBeLessThan(0.5);
+    await page.emulateMedia({ media: 'print' });
+    expect(await page.evaluate(() => getComputedStyle(document.querySelector('[data-rows-list]')!).opacity)).toBe('1');
+    await page.close();
+  }, 30000);
+
+  // Neon, round 32: the filter's way back up to the list glided on once reduced motion was switched on
+  it.each(['/experience', '/projects'])('at 1440 px on %s, reduced motion switched on while a filter scrolls back to the list lands it at once', async (path) => {
+    const page = await browser.newPage();
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`${origin}${path}`);
+    await page.waitForTimeout(300);
+    await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+    await page.waitForTimeout(100);
+    await page.evaluate(() => {
+      const radios = [...document.querySelectorAll<HTMLInputElement>('[data-rows-filter] input[type="radio"]')];
+      radios.find((r) => !r.checked)!.click();
+    });
+    // the 100 ms fade out, then the glide begins
+    await page.waitForTimeout(220);
+    await calm(page);
+    const landed: number = await page.evaluate(() => scrollY);
+    await page.waitForTimeout(500);
+    expect(await page.evaluate(() => scrollY)).toBe(landed);
+    // the list's top 24 px under the screen's top, where the glide was going
+    expect(Math.abs((await page.evaluate(() => document.querySelector('[data-rows-list]')!.getBoundingClientRect().top)) - 24)).toBeLessThan(2);
+    await page.close();
+  }, 30000);
+
+  // Astra, round 32: print opens every row and hides the index (plan U5); the open phone menu printed over the page
+  it.each([true, false])('at 390 px the open phone menu stays off the printed Experience page (script: %s)', async (script) => {
+    const context = await (browser as unknown as { newContext(o: object): Promise<Page> }).newContext({ viewport: { width: 390, height: 844 }, javaScriptEnabled: script });
+    const page = await context.newPage();
+    await page.goto(`${origin}/experience`);
+    await page.evaluate(() => document.querySelector<HTMLElement>('[data-phone-menu-button]')!.click());
+    await page.waitForTimeout(400);
+    expect(await page.evaluate(() => document.querySelector('[data-phone-menu-panel]')!.matches(':popover-open'))).toBe(true);
+    await page.emulateMedia({ media: 'print' });
+    const seen = await page.evaluate(() => ({
+      panel: getComputedStyle(document.querySelector('[data-phone-menu-panel]')!).display,
+      veil: getComputedStyle(document.querySelector('[data-phone-menu-veil]')!).display,
+      main: getComputedStyle(document.querySelector('main')!).visibility,
+      // the header's menu button, its close cross included (Fable, round 33)
+      button: getComputedStyle(document.querySelector('[data-phone-menu-root]')!).display,
+    }));
+    expect(seen).toEqual({ panel: 'none', veil: 'none', main: 'visible', button: 'none' });
+    await context.close();
+  }, 30000);
+
+  // Astra, round 32: a row printed while it opened kept its fold's height, clip and fade
+  it.each(['/experience', '/projects'])('at 1440 px a row on %s printed while it opens prints whole', async (path) => {
+    const page = await browser.newPage();
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`${origin}${path}`);
+    await page.waitForTimeout(300);
+    const id: string = await page.evaluate(() => {
+      const item = [...document.querySelectorAll<HTMLElement>('[data-rows-item][id]')].find((i) => !i.hasAttribute('data-open') && i.querySelector('[data-rows-toggle]'))!;
+      item.scrollIntoView({ block: 'center', behavior: 'instant' });
+      item.querySelector<HTMLElement>('[data-rows-toggle]')!.click();
+      return item.id;
+    });
+    // the fold held a few frames in
+    await page.waitForTimeout(40);
+    await page.evaluate((id: string) => {
+      const panel = document.getElementById(id)!.querySelector('[data-rows-panel]')!;
+      for (const el of [panel, ...panel.querySelectorAll('*')]) for (const a of el.getAnimations()) (a.pause(), (a.currentTime = 30));
+    }, id);
+    await page.emulateMedia({ media: 'print' });
+    const seen = await page.evaluate((id: string) => {
+      const panel = document.getElementById(id)!.querySelector<HTMLElement>('[data-rows-panel]')!;
+      return { short: panel.scrollHeight - panel.getBoundingClientRect().height, opacity: getComputedStyle(panel.firstElementChild!).opacity };
+    }, id);
+    expect(seen.short).toBeLessThan(1);
+    expect(seen.opacity).toBe('1');
+    await page.close();
+  }, 30000);
 
   // reduced motion shows the close's designed still: the pointer at rest, not on "Book a call" (design inventory M4, M4b)
   it.each(['/', '/experience', '/projects', '/collaboration', '/blog'])('at 390 px under reduced motion the close on %s rests its pointer clear of "Book a call"', async (path) => {
@@ -1234,6 +1663,129 @@ describe('in a browser', () => {
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [tapAt] });
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
       expect(springing).toBe(1);
+      await expect.poll(() => isOpen(page), { timeout: 2000 }).toBe(false);
+      await context.close();
+    }, 30000);
+
+    // Astra, round 31: print opens every row and hides the index (plan U5), the open sheet and its backdrop too
+    it('printed while open, the sheet is not on the page', async () => {
+      const { page, context } = await openSheet();
+      await page.emulateMedia({ media: 'print' });
+      expect(await page.evaluate(() => getComputedStyle(document.querySelector('[data-rows-sheet]')!).display)).toBe('none');
+      await context.close();
+    }, 30000);
+
+    // Astra, round 30: reduced motion switched on while the sheet slides out or springs back ends the slide at once
+    it('reduced motion switched on during its exit closes it at once', async () => {
+      const { page, context } = await openSheet();
+      await page.keyboard.press('Escape');
+      // the exit held at its first frame, the sheet still in place
+      await page.evaluate(() => document.querySelector('[data-rows-sheet]')!.getAnimations().forEach((a) => (a.pause(), (a.currentTime = 0))));
+      expect(await isOpen(page)).toBe(true);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await expect.poll(() => isOpen(page), { timeout: 1000 }).toBe(false);
+      await context.close();
+    }, 30000);
+
+    it('reduced motion switched on during a spring-back puts it in place at once', async () => {
+      const { page, context } = await openSheet({ hasTouch: true });
+      // at rest: its opening slide over
+      await page.evaluate(() => Promise.all(document.querySelector('[data-rows-sheet]')!.getAnimations().map((a) => a.finished)));
+      const rest: number = await page.evaluate(() => document.querySelector('[data-rows-sheet]')!.getBoundingClientRect().top);
+      const grab = await page.locator('[data-rows-sheet-grab]').boundingBox();
+      const x = grab.x + 40;
+      const y = grab.y + grab.height / 2;
+      const cdp = await (context as unknown as { newCDPSession(p: Page): Promise<Page> }).newCDPSession(page);
+      const touch = (type: string, dy: number) =>
+        cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: y + dy }] });
+      await touch('touchStart', 0);
+      for (const dy of [10, 20, 30, 40]) await touch('touchMove', dy);
+      await page.waitForTimeout(250);
+      await touch('touchEnd', 40);
+      // the spring-back held at its first frame, 40 px down
+      await page.evaluate(() => document.querySelector('[data-rows-sheet]')!.getAnimations().forEach((a) => (a.pause(), (a.currentTime = 0))));
+      expect(await page.evaluate(() => document.querySelector('[data-rows-sheet]')!.getBoundingClientRect().top)).toBeGreaterThan(rest + 20);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.waitForTimeout(100);
+      const now = await page.evaluate(() => ({
+        top: document.querySelector('[data-rows-sheet]')!.getBoundingClientRect().top,
+        moving: document.querySelector('[data-rows-sheet]')!.getAnimations().filter((a) => a.playState !== 'finished').length,
+      }));
+      expect(now.moving).toBe(0);
+      expect(Math.abs(now.top - rest)).toBeLessThan(1);
+      expect(await isOpen(page)).toBe(true);
+      await context.close();
+    }, 30000);
+
+    // Astra, round 30: a fade left running from an earlier choice showed its own choice under the one now checked, and a
+    // fade began after reduced motion was switched on
+    const agrees = (page: Page) =>
+      page.evaluate(() => {
+        const value = [...document.querySelectorAll<HTMLInputElement>('[data-rows-filter] input[type="radio"]')].find((r) => r.checked)?.value ?? 'all';
+        const wrong = [...document.querySelectorAll<HTMLElement>('[data-rows-item][id]')].filter((item) => {
+          const shown = value === 'all' || (item.dataset.rowsTags ?? '').split(/\s+/).includes(value);
+          return item.hidden === shown;
+        });
+        return { value, wrong: wrong.map((item) => item.id) };
+      });
+    const holdFade = (page: Page) =>
+      page.evaluate(() => document.querySelector('[data-rows-list]')!.getAnimations().forEach((a) => a.pause()));
+    const playFades = (page: Page) =>
+      page.evaluate(() => document.querySelector('[data-rows-list]')!.getAnimations().forEach((a) => a.play()));
+
+    it('the filter: reduced motion switched on between two choices leaves the rows of the choice now checked', async () => {
+      const page = await browser.newPage();
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto(`${origin}${path}`);
+      await page.focus('[data-rows-filter] input[type="radio"]:checked');
+      await page.keyboard.press('ArrowRight');
+      await holdFade(page);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.keyboard.press('ArrowRight');
+      await playFades(page);
+      await page.waitForTimeout(400);
+      const seen = await agrees(page);
+      expect(seen.value).not.toBe('all');
+      expect(seen.wrong).toEqual([]);
+      await page.close();
+    }, 30000);
+
+    it('the filter: reduced motion switched on during its fade shows the choice at once, with no fade in', async () => {
+      const page = await browser.newPage();
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto(`${origin}${path}`);
+      await page.focus('[data-rows-filter] input[type="radio"]:checked');
+      await page.keyboard.press('ArrowRight');
+      await holdFade(page);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await playFades(page);
+      await page.waitForTimeout(150);
+      const fades = await page.evaluate(() => document.querySelector('[data-rows-list]')!.getAnimations().length);
+      expect(fades).toBe(0);
+      expect(await page.evaluate(() => getComputedStyle(document.querySelector('[data-rows-list]')!).opacity)).toBe('1');
+      expect((await agrees(page)).wrong).toEqual([]);
+      await page.close();
+    }, 30000);
+
+    // Fable, round 29: a touch drag ends with no click, so the flag meant for the drag's own click ate the next key press
+    it('after a finger\'s short drag springs back, Enter on its close cell closes it at the first press', async () => {
+      const { page, context } = await openSheet({ hasTouch: true });
+      const grab = await page.locator('[data-rows-sheet-grab]').boundingBox();
+      const x = grab.x + 40;
+      const y = grab.y + grab.height / 2;
+      const cdp = await (context as unknown as { newCDPSession(p: Page): Promise<Page> }).newCDPSession(page);
+      const touch = (type: string, dy: number) =>
+        cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: y + dy }] });
+      // 40 px, past the touch slop, and slow, so it springs back
+      await touch('touchStart', 0);
+      for (const dy of [10, 20, 30, 40]) await touch('touchMove', dy);
+      await page.waitForTimeout(250);
+      await touch('touchEnd', 40);
+      // the spring-back is over, the sheet open and at rest
+      await page.waitForTimeout(400);
+      expect(await isOpen(page)).toBe(true);
+      await page.focus('[data-rows-sheet-close]');
+      await page.keyboard.press('Enter');
       await expect.poll(() => isOpen(page), { timeout: 2000 }).toBe(false);
       await context.close();
     }, 30000);

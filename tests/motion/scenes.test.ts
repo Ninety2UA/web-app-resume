@@ -73,6 +73,26 @@ describe('a scene on the shared clock', () => {
     expect(s.raf.mock.calls.length - before).toBeLessThanOrEqual(1);
   });
 
+  // Neon, round 28: on a phone turned on its side the open menu covers the whole screen below the header, and the
+  // observer reports a screen 0 px tall
+  it('a screen covered whole arms nothing: a scene with a higher arming share still waits for it', async () => {
+    const s = await stage('<div id="scene"></div>');
+    const root = s.doc.getElementById('scene')!;
+    const { scene, times } = recorder();
+    mountScene(root, scene, { win: s.win, threshold: 0.15, armAt: 0.5 });
+    // the menu open over a screen 0 px tall, the scene off it
+    s.report(root, 0, 0, 600);
+    await wait(0.5);
+    // then 20% of it on a whole screen: under its arming share, so it waits
+    s.report(root, 0.2, 800, 600);
+    await wait(1);
+    expect(new Set(times)).toEqual(new Set([0]));
+    // half of it on screen arms it
+    s.report(root, 0.5, 800, 600);
+    await wait(0.5);
+    expect(times.at(-1)!).toBeGreaterThan(0.3);
+  });
+
   it('a scene that plays once rests on its end and asks for no more frames', async () => {
     const s = await stage('<div id="scene"></div>');
     const root = s.doc.getElementById('scene')!;

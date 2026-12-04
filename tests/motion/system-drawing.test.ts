@@ -357,6 +357,69 @@ describe('what the job does out of sight', () => {
     p.turn(2.2);
     expect(lit(p, 'M1 144L')).toBe(false);
   });
+
+  // Astra, round 38: behind Collaboration's tab row, stuck under the header from 1024 px, the job moved on for 1.9 s
+  it('counts a box behind a row stuck under the menu bar as out of sight, and the row only while it is stuck there', async () => {
+    // the row is 49 px tall: stuck, it covers 64 to 113 px, over the rest of Requests (10 to 105 px down the screen)
+    for (const [position, at, skips] of [
+      ['sticky', 64, true],
+      ['sticky', 300, false], // not yet at the header: what is under the header's edge shows
+      ['static', 64, false], // on phones the row scrolls with the page
+    ] as const) {
+      const p = await page('desk', { top: -66 });
+      p.doc.body.insertAdjacentHTML('afterbegin', `<div data-stuck-row style="position: ${position}"></div>`);
+      const box = p.win.Element.prototype.getBoundingClientRect;
+      p.win.Element.prototype.getBoundingClientRect = function (this: Element) {
+        if (this.matches('[data-stuck-row]')) return { x: 0, y: at, width: 1440, height: 49, left: 0, top: at, right: 1440, bottom: at + 49 } as DOMRect;
+        return box.call(this);
+      };
+      p.show(p.root, 0.9);
+      p.turn(2.2);
+      expect(lit(p, 'M1 144L'), `${position} row at ${at}`).toBe(!skips);
+    }
+  });
+});
+
+describe('what the job does behind the phone menu and the index sheet', () => {
+  const lit = (p: Awaited<ReturnType<typeof page>>, start: string) =>
+    [...p.root.querySelectorAll('.s1-run')].some((run) => run.getAttribute('d')!.startsWith(start) && style(run, 'opacity') === '1');
+  /** Gives `selector`'s element the box from `top` to `bottom` down the screen. */
+  const place = (p: Awaited<ReturnType<typeof page>>, selector: string, top: number, bottom: number) => {
+    const box = p.win.Element.prototype.getBoundingClientRect;
+    p.win.Element.prototype.getBoundingClientRect = function (this: Element) {
+      if (this.matches(selector)) return { x: 0, y: top, width: 1440, height: bottom - top, left: 0, top, right: 1440, bottom } as DOMRect;
+      return box.call(this);
+    };
+  };
+
+  // Astra, round 39: with the phone menu or the index sheet open, the job went on behind them for seconds while what
+  // showed of the drawing stood still
+  it('counts a box behind the open menu as out of sight, and one under a closed menu as in sight', async () => {
+    // Requests is 10 to 105 px down the screen; the open menu's panel reaches 140 px
+    for (const open of [false, true]) {
+      const p = await page('desk', { top: -66 });
+      p.doc.body.insertAdjacentHTML('afterbegin', '<div data-phone-menu-panel><div data-phone-menu-frame></div></div>');
+      const panel = p.doc.querySelector<HTMLElement>('[data-phone-menu-panel]')!;
+      const matches = p.win.Element.prototype.matches;
+      panel.matches = (query: string) => (query === ':popover-open' ? open : matches.call(panel, query));
+      place(p, '[data-phone-menu-panel], [data-phone-menu-frame]', 0, 140);
+      p.show(p.root, 0.9);
+      p.turn(2.2);
+      expect(lit(p, 'M1 144L'), `menu open: ${open}`).toBe(!open);
+    }
+  });
+
+  it('counts a box under the open index sheet as out of sight', async () => {
+    // Requests is 176 to 271 px down the screen; the open sheet's top edge is at 200 px
+    for (const open of [false, true]) {
+      const p = await page('desk', { top: 100 });
+      p.doc.body.insertAdjacentHTML('beforeend', `<dialog data-rows-sheet${open ? ' open' : ''}></dialog>`);
+      place(p, '[data-rows-sheet]', 200, 900);
+      p.show(p.root, 1);
+      p.turn(2.2);
+      expect(lit(p, 'M1 144L'), `sheet open: ${open}`).toBe(!open);
+    }
+  });
 });
 
 describe('a move that takes longer on a wider drawing', () => {

@@ -5,6 +5,8 @@
  * from 1024 px, the groups stacked on the phone. The whole cell is the link's target; the link text says where it goes.
  * "How I work" has one card as tall as the other groups' three cells (ruling 185): My System, with my-system.dbenger.com's
  * desks (desks.ts) in a box between its line and its link. The markup is the finished drawing, and the script plays it.
+ * The group heads' drawings play a short story each (home-work.ts, ruling 194); data-part names the parts a story
+ * moves. Each Health demo carries its sign-in under its link (ruling 198).
  */
 import { home } from '../../content/home';
 import { VIEW, desksDrawing } from './desks';
@@ -34,66 +36,60 @@ const WHITE = '#FFFFFF';
           <div class="home-work__head-cell">
             <div class="home-work__group-name">
               <h3>{group.title}</h3>
-              {group.subtitle && (
-                <p>
-                  {group.subtitle.slice(0, group.subtitle.lastIndexOf(' ') + 1)}
-                  <span>{group.subtitle.slice(group.subtitle.lastIndexOf(' ') + 1)}</span>
-                </p>
-              )}
             </div>
             <svg class="home-work__drawing" viewBox="0 0 208 88" width="208" height="88" aria-hidden="true">
               {g === 0 && (
                 <Fragment>
                   <rect x="0.6" y="10.6" width="56" height="40" fill="none" stroke={INK} stroke-width="1.2" />
                   <path d="M0.6 20.6H56.6" fill="none" stroke={INK} stroke-width="1.2" />
-                  <path d="M8 32L13 36L8 40M17 40H28" fill="none" stroke={INK} stroke-width="1.2" />
+                  <path data-part="p1" d="M8 32L13 36L8 40M17 40H28" fill="none" stroke={INK} stroke-width="1.2" />
                   <rect x="72.6" y="10.6" width="56" height="40" fill="none" stroke={INK} stroke-width="1.2" />
                   <path d="M72.6 20.6H128.6" fill="none" stroke={INK} stroke-width="1.2" />
-                  <path d="M80 32L85 36L80 40M89 40H100" fill="none" stroke={INK} stroke-width="1.2" />
+                  <path data-part="p2" d="M80 32L85 36L80 40M89 40H100" fill="none" stroke={INK} stroke-width="1.2" />
                   <rect x="144.6" y="10.6" width="56" height="40" fill={INK} stroke={INK} stroke-width="1.2" />
                   <path d="M144.6 20.6H200.6" fill="none" stroke={WHITE} stroke-width="1.2" />
-                  <path d="M152 32L157 36L152 40M161 40H172" fill="none" stroke={WHITE} stroke-width="1.2" />
-                  <path d="M28.6 50.6V72.6H172.6V50.6M100.6 50.6V72.6" fill="none" stroke={INK} stroke-width="1.2" stroke-dasharray="3 3" />
-                  <rect x="94.6" y="68.6" width="12" height="12" fill={WHITE} stroke={INK} stroke-width="1.2" />
-                  <path d="M97.5 74.5L99.8 76.8L104 72.5" fill="none" stroke={INK} stroke-width="1.2" />
+                  <path data-part="p3" d="M152 32L157 36L152 40M161 40H172" fill="none" stroke={WHITE} stroke-width="1.2" />
+                  <path data-part="dash" d="M28.6 50.6V72.6H172.6V50.6M100.6 50.6V72.6" fill="none" stroke={INK} stroke-width="1.2" stroke-dasharray="3 3" />
+                  <rect data-part="box" x="94.6" y="68.6" width="12" height="12" fill={WHITE} stroke={INK} stroke-width="1.2" />
+                  <path data-part="check" d="M97.5 74.5L99.8 76.8L104 72.5" fill="none" stroke={INK} stroke-width="1.2" />
                 </Fragment>
               )}
               {g === 1 && (
                 <Fragment>
                   <rect x="0.6" y="4.6" width="206" height="82" fill="none" stroke={INK} stroke-width="1.2" />
                   <path d="M0.6 30.6H206.6" fill="none" stroke={INK} stroke-width="1.2" stroke-dasharray="3 3" />
-                  <path d="M0.6 62L24 58L40 66L58 44L76 50L94 22L112 38L130 34L148 60L166 52L184 56L206.6 48" fill="none" stroke={INK} stroke-width="1.2" />
-                  <rect x="90" y="18" width="8" height="8" fill={INK} stroke={INK} stroke-width="1.2" />
-                  <rect x="144" y="56" width="8" height="8" fill={WHITE} stroke={INK} stroke-width="1.2" />
+                  <path data-part="spend" d="M0.6 62L24 58L40 66L58 44L76 50L94 22L112 38L130 34L148 60L166 52L184 56L206.6 48" fill="none" stroke={INK} stroke-width="1.2" />
+                  <rect data-part="m1" x="90" y="18" width="8" height="8" fill={INK} stroke={INK} stroke-width="1.2" />
+                  <rect data-part="m2" x="144" y="56" width="8" height="8" fill={WHITE} stroke={INK} stroke-width="1.2" />
                 </Fragment>
               )}
               {g === 2 && (
                 <Fragment>
                   <rect x="0.6" y="26.6" width="48" height="36" fill="none" stroke={INK} stroke-width="1.2" />
                   <path d="M8 38H40M8 46H32M8 54H36" fill="none" stroke={INK} stroke-width="1.2" />
-                  <path d="M48.6 44.6H80.6" fill="none" stroke={INK} stroke-width="1.2" stroke-dasharray="3 3" />
-                  <path d="M76 40L81 44.6L76 49" fill="none" stroke={INK} stroke-width="1.2" />
-                  <path d="M86.6 24.6L106.6 12.6L126.6 24.6L106.6 36.6Z" fill="none" stroke={INK} stroke-width="1.2" />
+                  <path data-part="a1" d="M48.6 44.6H80.6" fill="none" stroke={INK} stroke-width="1.2" stroke-dasharray="3 3" />
+                  <path data-part="h1" d="M76 40L81 44.6L76 49" fill="none" stroke={INK} stroke-width="1.2" />
+                  <path data-part="lid" d="M86.6 24.6L106.6 12.6L126.6 24.6L106.6 36.6Z" fill="none" stroke={INK} stroke-width="1.2" />
                   <path d="M86.6 24.6V60.6L106.6 72.6V36.6M126.6 24.6V60.6L106.6 72.6" fill="none" stroke={INK} stroke-width="1.2" />
-                  <path d="M126.6 44.6H150.6" fill="none" stroke={INK} stroke-width="1.2" stroke-dasharray="3 3" />
-                  <path d="M146 40L151 44.6L146 49" fill="none" stroke={INK} stroke-width="1.2" />
+                  <path data-part="a2" d="M126.6 44.6H150.6" fill="none" stroke={INK} stroke-width="1.2" stroke-dasharray="3 3" />
+                  <path data-part="h2" d="M146 40L151 44.6L146 49" fill="none" stroke={INK} stroke-width="1.2" />
                   <rect x="156.6" y="20.6" width="44" height="52" fill={WHITE} stroke={INK} stroke-width="1.2" />
-                  <rect x="162.6" y="14.6" width="44" height="52" fill={WHITE} stroke={INK} stroke-width="1.2" />
-                  <path d="M170 26H198M170 34H192M170 42H198M170 50H186" fill="none" stroke={INK} stroke-width="1.2" />
+                  <rect data-part="front" x="162.6" y="14.6" width="44" height="52" fill={WHITE} stroke={INK} stroke-width="1.2" />
+                  <path data-part="lines" d="M170 26H198M170 34H192M170 42H198M170 50H186" fill="none" stroke={INK} stroke-width="1.2" />
                 </Fragment>
               )}
               {g === 3 && (
                 <Fragment>
                   <rect x="4.6" y="8.6" width="52" height="32" fill="none" stroke={INK} stroke-width="1.2" />
                   <path d="M0.6 44.6H60.6" fill="none" stroke={INK} stroke-width="1.2" />
-                  <rect x="78.6" y="18.6" width="40" height="22" fill={INK} stroke={INK} stroke-width="1.2" />
+                  <rect data-part="desk" x="78.6" y="18.6" width="40" height="22" fill={INK} stroke={INK} stroke-width="1.2" />
                   <path d="M140.6 10.6H200.6V40.6H140.6Z" fill="none" stroke={INK} stroke-width="1.2" />
                   <path d="M140.6 20.6H200.6M140.6 30.6H200.6" fill="none" stroke={INK} stroke-width="1.2" />
-                  <circle cx="194" cy="15.6" r="1.6" fill={INK} stroke={INK} stroke-width="1.2" />
-                  <circle cx="194" cy="25.6" r="1.6" fill={INK} stroke={INK} stroke-width="1.2" />
+                  <circle data-part="l1" cx="194" cy="15.6" r="1.6" fill={INK} stroke={INK} stroke-width="1.2" />
+                  <circle data-part="l2" cx="194" cy="25.6" r="1.6" fill={INK} stroke={INK} stroke-width="1.2" />
                   <rect x="92.6" y="56.6" width="22" height="30" fill="none" stroke={INK} stroke-width="1.2" />
                   <path d="M100 82H107" fill="none" stroke={INK} stroke-width="1.2" />
-                  <path d="M30.6 44.6V70.6H92.6M114.6 70.6H170.6V40.6M98.6 40.6V56.6" fill="none" stroke={INK} stroke-width="1.2" stroke-dasharray="3 3" />
+                  <path data-part="dash" d="M30.6 44.6V70.6H92.6M114.6 70.6H170.6V40.6M98.6 40.6V56.6" fill="none" stroke={INK} stroke-width="1.2" stroke-dasharray="3 3" />
                 </Fragment>
               )}
             </svg>
@@ -120,6 +116,11 @@ const WHITE = '#FFFFFF';
                 <a class="home-work__link" href={item.link.href}>
                   {item.link.label}
                 </a>
+                {item.signIn && (
+                  <p class="home-work__signin">
+                    {item.signIn.text} <span>{item.signIn.address}</span>
+                  </p>
+                )}
               </div>
             ),
           )}
@@ -131,6 +132,9 @@ const WHITE = '#FFFFFF';
 
 <script>
   import { mountDesks } from '../../motion/scenes/desks';
+  import { mountWorkDrawings } from '../../motion/scenes/home-work';
   const card = document.querySelector<HTMLElement>('[data-desks]');
   if (card) mountDesks(card);
+  const board = document.querySelector<HTMLElement>('.home-work__board');
+  if (board) mountWorkDrawings(board);
 </script>

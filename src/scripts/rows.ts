@@ -62,6 +62,9 @@ const FOLD = { duration: 280, easing: 'cubic-bezier(0.25, 0.5, 0.25, 1)' };
 const DEFAULT_SPY_MARGIN = '-96px 0px -70% 0px';
 /** How long the scroll spy defers to an index click while the page scrolls to the chosen row. */
 const PIN_MS = 1200;
+/** Sent from a row the index (or a link to it) jumps to, before the page scrolls there; `detail.ms` is how long the
+ * jump may take. */
+export const JUMP_EVENT = 'rows:jump';
 
 export const ROWS_NOSCRIPT_CSS =
   '[data-rows-panel][hidden]{display:block!important;content-visibility:visible!important}' +
@@ -225,6 +228,72 @@ export function initRows(root: HTMLElement): Rows {
     height.finished.then(done, () => {});
   }
 
+  /* A smooth scroll the page starts (an index jump, the filter's way back to the list) lands at once when reduced motion
+     is switched on while it glides (Sol, Astra and Neon, rounds 31 and 32). It is forgotten once it has arrived (the
+     page has not scrolled for 200 ms), once the visitor takes the scroll over (see takesOver), or after 3 s; never on
+     scrollend, which an earlier scroll can send after the glide has begun (Sol, round 32). A visitor who scrolls away
+     once it has arrived is not pulled back (Fable, round 33). */
+  const SCROLL_KEYS = ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ', 'Spacebar'];
+  /* Input that takes the scroll over from a glide: a wheel turned up or down (not sideways, not a pinch), a finger
+     dragging, a press on the page's scrollbar, and a key that scrolls the page where focus stands. A press on the page
+     or its margin (the middle button's too, which leaves the glide running: Astra, round 35), a sideways wheel, Shift,
+     and Space on a button leave the browser's glide running, so the glide still lands under reduced motion (Sol and
+     Astra, rounds 33 to 35). */
+  let touchFrom: { x: number; y: number } | null = null;
+  on(win, 'touchstart', (e) => {
+    const at = (e as TouchEvent).touches?.[0];
+    touchFrom = at ? { x: at.clientX, y: at.clientY } : null;
+  }, { passive: true, capture: true });
+  const takesOver = (e: Event): boolean => {
+    if (e.type === 'wheel') return (e as WheelEvent).deltaY !== 0 && !(e as WheelEvent).ctrlKey;
+    // a finger counts once it has moved mostly up or down: a sideways swipe leaves the glide running (Astra, round 36)
+    if (e.type === 'touchmove') {
+      const at = (e as TouchEvent).touches?.[0];
+      if (!at || !touchFrom) return false;
+      const dy = Math.abs(at.clientY - touchFrom.y);
+      return dy > 10 && dy > Math.abs(at.clientX - touchFrom.x);
+    }
+    if (e.type === 'pointerdown') {
+      const press = e as PointerEvent;
+      const root = doc.documentElement;
+      return press.pointerType !== 'touch' && (press.clientX >= root.clientWidth || press.clientY >= root.clientHeight);
+    }
+    const key = (e as KeyboardEvent).key;
+    if (!SCROLL_KEYS.includes(key)) return false;
+    const at = e.target instanceof Element ? e.target : null;
+    if (at?.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')) return false;
+    return !((key === ' ' || key === 'Spacebar') && at?.closest('button, a[href], summary, [role="button"], [role="checkbox"], [role="radio"], [role="switch"], [role="tab"]'));
+  };
+  let gliding: ((behavior: ScrollBehavior) => void) | null = null;
+  let glideFrom = 0;
+  let glideTimer = 0;
+  let glideStill = 0;
+  const forget = () => {
+    gliding = null;
+    win.clearTimeout(glideTimer);
+    win.clearTimeout(glideStill);
+  };
+  const glide = (go: (behavior: ScrollBehavior) => void) => {
+    if (reduced()) return go('auto');
+    go('smooth');
+    gliding = go;
+    glideFrom = win.performance.now();
+    win.clearTimeout(glideTimer);
+    glideTimer = win.setTimeout(forget, 3000);
+    // a glide that never moves (already where it goes) is over too
+    win.clearTimeout(glideStill);
+    glideStill = win.setTimeout(forget, 300);
+  };
+  on(win, 'scroll', () => {
+    if (!gliding) return;
+    win.clearTimeout(glideStill);
+    glideStill = win.setTimeout(forget, 200);
+  }, { passive: true });
+  // input made after the glide began; a wheel turned before it can be delivered after it, and is not counted
+  for (const type of ['wheel', 'touchmove', 'keydown', 'pointerdown'])
+    on(win, type, (e) => {
+      if (gliding && e.timeStamp > glideFrom && takesOver(e)) forget();
+    }, { passive: true, capture: true });
   // reduced motion switched on partway: every fold is done at once (ruling 171e)
   const calm = win.matchMedia?.(REDUCED);
   if (calm)
@@ -234,6 +303,15 @@ export function initRows(root: HTMLElement): Rows {
         const panel = panelOf(item);
         for (const el of [panel?.firstElementChild, panel]) for (const a of (el && running.get(el)) ?? []) a.finish();
       }
+      // the sheet's exit or spring-back ends where it was going, and its own ending runs (Astra, round 30: it kept
+      // sliding)
+      if (sheet) for (const a of [...(running.get(sheet) ?? [])]) a.finish();
+      // a filter's fade stops and the list shows the choice now checked, with no fade in (Astra, round 30)
+      settleFilter();
+      // a scroll still gliding lands at once (Sol and Astra, round 31: the page went on scrolling)
+      const land = gliding;
+      forget();
+      land?.('auto');
     });
 
   for (const item of items) {
@@ -253,12 +331,19 @@ export function initRows(root: HTMLElement): Rows {
   let pinnedUntil = 0;
   let pinTimer = 0;
   const intersecting = new Set<Element>();
+  const gaps = [...root.querySelectorAll<HTMLElement>('[data-rows-gap]')];
   /* The reading line is where an opened row lands: the page's scroll padding (the sticky header) plus the row's own
      scroll margin, read from the CSS, unless the root sets its own margin. It moves at the breakpoint, where the
      observer is built again. */
+  /* A row that stays under the header (Collaboration's tabs from 1024 px, ruling 210): the root names its height in
+     --rows-under-header, and the page's scroll padding takes it with the header's. */
+  const underHeader = () => parseFloat(win.getComputedStyle?.(root).getPropertyValue('--rows-under-header') ?? '') || 0;
   const spyMarginNow = () => {
     if (root.dataset.rowsSpyMargin) return root.dataset.rowsSpyMargin;
     const pad = parseFloat(win.getComputedStyle?.(doc.documentElement).scrollPaddingTop ?? '') || 0;
+    // under such a row the line is where a heading lands, 32 px under it: the section being read is the one there
+    // (Sol and Astra, round 37: at the row's top edge, behind the header, the line read the section above)
+    if (underHeader() > 0) return keepBand(Math.round(pad + 32));
     const margin = items[0] ? parseFloat(win.getComputedStyle?.(items[0]).scrollMarginTop ?? '') : NaN;
     const line = pad + margin;
     return Number.isFinite(line) && line > 0 ? keepBand(Math.round(line)) : keepBand(96);
@@ -311,7 +396,20 @@ export function initRows(root: HTMLElement): Rows {
     // the observer counts a row whose bottom only touches the line as crossing it; the row under the line wins
     const crossing = items.filter((item) => intersecting.has(item) && !item.hidden);
     const reading = crossing.find((item) => item.getBoundingClientRect().bottom > readingLine + 1) ?? crossing[0];
+    const shown = items.filter((item) => !item.hidden);
+    const next = shown.findIndex((item) => item.getBoundingClientRect().top > readingLine);
+    /* While the line crosses a part with no entry (Collaboration's "Working style", marked data-rows-gap), the row above
+       it stays current, whichever way the reader came and after a reload there too (Astra and Fable, round 37), until
+       the line reaches the next row: that row entering the band early does not take it (Astra, Sol and Fable, round
+       38: Tools was marked with Working style's cards still at the line) */
+    const gap = gaps.find((part) => {
+      const box = part.getBoundingClientRect();
+      return box.top <= readingLine && box.bottom > readingLine;
+    });
+    if (gap && next > 0) return setActive(shown[next - 1].id);
     if (reading) return setActive(reading.id);
+    // between two rows, the row above the line stays current
+    if (next > 0) return setActive(shown[next - 1].id);
     // above the list, the first entry shown is current
     const first = firstShown();
     if (first && first.getBoundingClientRect().top > readingLine) setActive(first.id);
@@ -337,6 +435,7 @@ export function initRows(root: HTMLElement): Rows {
       { rootMargin: spyMargin },
     );
     for (const item of items) observer.observe(item);
+    for (const gap of gaps) observer.observe(gap);
   }
   observeSpy();
   // the line moves at the breakpoint, and the band with the window's height
@@ -390,10 +489,25 @@ export function initRows(root: HTMLElement): Rows {
     filterSet?.style.setProperty('--rows-choice', String(Math.max(0, index)));
   }
 
+  /* A filter change waiting for its fade out to end: what the change still has to do (show the choice, say it, bring
+     the list back on screen). */
+  let filterPending: (() => void) | null = null;
+
+  /** Ends a filter's fade at once (reduced motion switched on mid-fade). Inside the fade out the change is finished
+   * now, the list landing where it was going (Astra, round 34: it was left 455 px above the screen); inside the fade in
+   * the choice is already shown. */
+  function settleFilter() {
+    const finish = filterPending;
+    filterPending = null;
+    list?.getAnimations?.().forEach((a) => a.cancel());
+    finish?.();
+  }
+
   function setFilter(value: string) {
     // A fade still running from an earlier change would apply its own value when it ends and undo this one (a row
     // revealed under a filter that hid it would be hidden again); cancelling it drops that value, as a second change does.
     list.getAnimations?.().forEach((a) => a.cancel());
+    filterPending = null;
     for (const r of radios) r.checked = r.value === value;
     markChoice(value);
     applyFilter(value);
@@ -405,18 +519,26 @@ export function initRows(root: HTMLElement): Rows {
     on(filterSet, 'change', () => {
       const value = chosen();
       markChoice(value);
+      // a fade from an earlier choice ends here, whichever way this one goes: left running, its end would show its own
+      // choice under this one (Astra, round 30: reduced motion switched on between two choices)
+      list.getAnimations?.().forEach((a) => a.cancel());
       const swap = !reduced() && typeof list.animate === 'function';
       const after = () => {
-        applyFilter(value);
+        filterPending = null;
+        applyFilter(chosen());
         announceFilter();
         const top = list.getBoundingClientRect().top;
-        if (top < 0) win.scrollBy({ top: top - 24, behavior: reduced() ? 'auto' : 'smooth' });
-        if (swap) list.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: EASE_OUT });
+        if (top < 0) {
+          const to = win.scrollY + top - 24;
+          glide((behavior) => win.scrollTo({ top: to, behavior }));
+        }
+        if (!reduced() && typeof list.animate === 'function') list.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: EASE_OUT });
       };
       if (!swap) return after();
-      list.getAnimations().forEach((a) => a.cancel());
+      filterPending = after;
       list.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 100, easing: EASE_OUT, fill: 'forwards' }).finished.then(
         (a) => {
+          if (filterPending !== after) return;
           after();
           a.cancel();
         },
@@ -439,7 +561,10 @@ export function initRows(root: HTMLElement): Rows {
     pinTimer = win.setTimeout(spy, PIN_MS + 50);
     setActive(id);
     if (writeHash) win.history.replaceState(win.history.state, '', `#${id}`);
-    item.scrollIntoView?.({ block: 'start', behavior: smooth && !reduced() ? 'smooth' : 'auto' });
+    // the rows the page passes on its way are skipped, not seen: Projects' row drawings leave them still
+    item.dispatchEvent(new CustomEvent(JUMP_EVENT, { bubbles: true, detail: { ms: PIN_MS } }));
+    if (smooth) glide((behavior) => item.scrollIntoView?.({ block: 'start', behavior }));
+    else item.scrollIntoView?.({ block: 'start', behavior: 'auto' });
     if (focus) (toggleOf(item) ?? headingOf(item))?.focus({ preventScroll: true });
   }
 
@@ -693,7 +818,10 @@ export function initRows(root: HTMLElement): Rows {
       pointer = null;
       if (!dragging) return;
       dragging = false;
+      // the click a mouse drag ends with comes before any timer; a touch drag sends none, and a flag left standing
+      // would eat the next tap or key press (Fable, round 29: Enter on an entry after a swipe did nothing)
       swallowClick = true;
+      win.setTimeout(() => (swallowClick = false), 0);
       const speed = dragY / Math.max(1, p.timeStamp - startT);
       if (!cancelled && (dragY > sheet.offsetHeight * 0.25 || speed > 0.5)) return closeSheet();
       // reduced motion: the sheet is simply back in place
@@ -737,14 +865,19 @@ export function initRows(root: HTMLElement): Rows {
    * the wider layout has moved it out of sight (the page's height changes at the breakpoint); else the page's h1 when
    * it is on screen; else nowhere. Focus that lands off screen would leave the next Tab to jump the page. */
   function focusDesktop() {
-    const header = parseFloat(win.getComputedStyle?.(doc.documentElement).scrollPaddingTop ?? '') || 0;
+    const pad = parseFloat(win.getComputedStyle?.(doc.documentElement).scrollPaddingTop ?? '') || 0;
+    // the padding takes a row that stays under the header: what lies under it is out of sight, but the row's own
+    // entries are in it
+    let header = pad;
     const onScreen = (el: Element) => {
       if (!el.getClientRects().length) return false;
       const box = el.getBoundingClientRect();
       return box.top >= header - 1 && box.bottom <= win.innerHeight + 1;
     };
     const entry = links.find((link) => idOf(link) === active && !sheet?.contains(link));
+    header = pad - underHeader();
     if (entry && onScreen(entry)) return entry.focus({ preventScroll: true });
+    header = pad;
     const item = active ? byId.get(active) : undefined;
     const target = item && !item.hidden ? (toggleOf(item) ?? headingOf(item)) : null;
     if (item && target && target.getClientRects().length) {

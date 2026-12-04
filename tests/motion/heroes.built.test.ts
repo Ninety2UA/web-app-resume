@@ -17,6 +17,20 @@ import { dirname, extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+/* Reduced motion switched on, then two frames once the page reports it: a page under load can take more than a fixed
+   60 ms to hear the change (Fable, round 36), and what it does on hearing it is done by the second frame. */
+type Calmable = {
+  emulateMedia(o: object): Promise<unknown>;
+  waitForFunction(f: () => boolean): Promise<unknown>;
+  evaluate(f: () => Promise<unknown>): Promise<unknown>;
+};
+async function calm(page: Calmable): Promise<void> {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.waitForFunction(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
+  await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
+}
+
+
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const STATIC = `${ROOT}/.vercel/output/static/`;
 const TYPES: Record<string, string> = {
@@ -57,6 +71,7 @@ beforeAll(async () => {
   const pw = loadPlaywright();
   browsers.chromium = await pw.chromium.launch();
   browsers.webkit = await pw.webkit.launch();
+  browsers.firefox = await pw.firefox.launch();
 }, 60000);
 
 afterAll(async () => {
@@ -65,8 +80,8 @@ afterAll(async () => {
 });
 
 /** A page with its problems collected: console errors, page errors, CSP violations; frames and paints counted. */
-async function open(path: string, { engine = 'chromium', viewport = DESK, reduce = false } = {}) {
-  const context = await browsers[engine].newContext({ viewport, reducedMotion: reduce ? 'reduce' : 'no-preference' });
+async function open(path: string, { engine = 'chromium', viewport = DESK, reduce = false, hasTouch = false } = {}) {
+  const context = await browsers[engine].newContext({ viewport, hasTouch, reducedMotion: reduce ? 'reduce' : 'no-preference' });
   const page = await context.newPage();
   const problems: string[] = [];
   page.on('console', (m: Any) => m.type() === 'error' && problems.push(m.text()));
@@ -336,6 +351,271 @@ describe('the Home hero', () => {
     await page.evaluate(() => window.scrollTo(0, 0));
     // seen, it plays on and ends (the note's rise is the last, 0.92 s)
     await page.waitForFunction(() => document.getAnimations().every((a) => (a as CSSAnimation).animationName !== 'home-rise'), null, { timeout: 3000 });
+    expect(problems).toEqual([]);
+    await context.close();
+  }, 30000);
+  // Astra, round 28: a page opened at #ask, scrolled back until the title sits under the opaque header, finished the
+  // title's rise there
+  it.each(['chromium', 'webkit'])('at 390 px the title holds its rise while the sticky header covers it, %s', async (engine) => {
+    const { page, context, problems } = await open('/#ask', { engine, viewport: PHONE });
+    const rise = () =>
+      page.evaluate(() => {
+        const a = document
+          .getAnimations()
+          .find((x) => (x as CSSAnimation).animationName === 'home-rise' && (x as CSSAnimation & { effect: KeyframeEffect }).effect.target?.id === 'home-title');
+        return a ? { state: a.playState, t: Math.round(Number(a.currentTime)) } : null;
+      });
+    await page.waitForTimeout(300);
+    const held = await rise();
+    expect(held?.state).toBe('paused');
+    // the title wholly under the 56 px header
+    const box = await page.evaluate(() => {
+      const el = document.getElementById('home-title')!;
+      window.scrollTo(0, scrollY + el.getBoundingClientRect().top - 6);
+      const b = el.getBoundingClientRect();
+      return { top: b.top, bottom: b.bottom, header: document.querySelector('.site-header')!.getBoundingClientRect().bottom };
+    });
+    expect(box.bottom).toBeLessThan(box.header);
+    await page.waitForTimeout(900);
+    expect(await rise()).toEqual(held);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForFunction(() => !document.getAnimations().some((a) => (a as CSSAnimation).animationName === 'home-rise' && ((a as CSSAnimation & { effect: KeyframeEffect }).effect.target as Element | null)?.id === 'home-title'), null, { timeout: 3000 });
+    expect(problems).toEqual([]);
+    await context.close();
+  }, 30000);
+
+  // Sol, Astra and Neon, round 29: the open phone menu hangs from the header and covers the title as the header does
+  it.each([
+    ['chromium', { width: 390, height: 844 }],
+    ['webkit', { width: 390, height: 844 }],
+    ['chromium', { width: 844, height: 390 }],
+  ] as const)('the title holds its rise while the open phone menu covers it, and plays once the menu has rolled up, %s %o', async (engine, viewport) => {
+    const { page, context, problems } = await open('/#ask', { engine, viewport });
+    const rise = () =>
+      page.evaluate(() => {
+        const a = document
+          .getAnimations()
+          .find((x) => (x as CSSAnimation).animationName === 'home-rise' && (x as CSSAnimation & { effect: KeyframeEffect }).effect.target?.id === 'home-title');
+        return a ? { state: a.playState, t: Math.round(Number(a.currentTime)) } : null;
+      });
+    await page.waitForTimeout(300);
+    expect((await rise())?.state).toBe('paused');
+    // the menu opened from inside the page, then the page taken back to its top under it
+    await page.evaluate(() => document.querySelector<HTMLElement>('[data-phone-menu-button]')!.click());
+    await page.waitForTimeout(400);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(100);
+    const covered = await page.evaluate(() => {
+      const b = document.getElementById('home-title')!.getBoundingClientRect();
+      const menu = document.querySelector('[data-phone-menu-panel]')!.getBoundingClientRect();
+      return scrollY === 0 && b.top >= menu.top && Math.min(b.bottom, innerHeight) <= menu.bottom;
+    });
+    expect(covered).toBe(true);
+    const held = await rise();
+    expect(held?.state).toBe('paused');
+    await page.waitForTimeout(900);
+    expect(await rise()).toEqual(held);
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.getAnimations().some((a) => (a as CSSAnimation).animationName === 'home-rise' && ((a as CSSAnimation & { effect: KeyframeEffect }).effect.target as Element | null)?.id === 'home-title'), null, { timeout: 3000 });
+    expect(problems).toEqual([]);
+    await context.close();
+  }, 30000);
+});
+
+describe('the Home workstation link (Neon, round 32)', () => {
+  // its glide to Ask lands at once when reduced motion is switched on while it runs
+  it.each([
+    ['chromium', DESK],
+    ['chromium', { width: 390, height: 844 }],
+  ] as const)('reduced motion switched on mid-glide lands it at once, %s %o', async (engine, viewport) => {
+    const { page, context, problems } = await open('/', { engine, viewport });
+    await page.waitForTimeout(300);
+    await page.evaluate(() => document.querySelector<HTMLElement>('a[data-station-link]')!.click());
+    await page.waitForTimeout(75);
+    await calm(page);
+    const landed: number = await page.evaluate(() => scrollY);
+    await page.waitForTimeout(500);
+    expect(landed).toBeGreaterThan(0);
+    expect(await page.evaluate(() => scrollY)).toBe(landed);
+    expect(problems).toEqual([]);
+    await context.close();
+  }, 30000);
+});
+
+describe('the Home workstation link after input that does not scroll (Astra and Sol, round 34)', () => {
+  // a press on the page's margin or a sideways wheel counted as the visitor taking the scroll over, though the glide ran
+  // on; reduced motion switched on then let it glide up to 1,527 px more
+  it.each([
+    ['chromium', 'margin'],
+    ['chromium', 'sideways'],
+    ['firefox', 'margin'],
+    ['firefox', 'sideways'],
+  ] as const)('reduced motion switched on mid-glide still lands it at once, %s (%s)', async (engine, how) => {
+    const { page, context, problems } = await open('/', { engine, viewport: DESK });
+    await page.waitForTimeout(300);
+    await page.evaluate(() => document.querySelector<HTMLElement>('a[data-station-link]')!.click());
+    await page.waitForTimeout(50);
+    if (how === 'margin') await page.mouse.click(2, 450);
+    else {
+      await page.mouse.move(700, 450);
+      await page.mouse.wheel(200, 0);
+    }
+    await page.waitForTimeout(40);
+    await calm(page);
+    const landed: number = await page.evaluate(() => scrollY);
+    await page.waitForTimeout(500);
+    expect(landed).toBeGreaterThan(0);
+    expect(await page.evaluate(() => scrollY)).toBe(landed);
+    expect(problems).toEqual([]);
+    await context.close();
+  }, 30000);
+});
+
+describe('the Home workstation link, round 35 (Sol, Fable and Astra)', () => {
+  // Sol and Fable: Shift+Tab during the glide took focus back to the link, and the second landing a frame later put
+  // the page back at Ask, the focused link 1,277 px above the screen
+  it.each([
+    ['chromium', DESK],
+    ['chromium', { width: 390, height: 844 }],
+    ['firefox', DESK],
+  ] as const)('Shift+Tab during the glide leaves the link it focuses on screen, %s %o', async (engine, viewport) => {
+    const { page, context, problems } = await open('/', { engine, viewport });
+    await page.waitForTimeout(300);
+    await page.evaluate(() => document.querySelector<HTMLElement>('a[data-station-link]')!.click());
+    await page.waitForTimeout(80);
+    await page.keyboard.press('Shift+Tab');
+    await page.waitForTimeout(1500);
+    const seen = await page.evaluate(() => {
+      const active = document.activeElement as HTMLElement;
+      const r = active.getBoundingClientRect();
+      return { link: active.matches('a[data-station-link]'), onScreen: r.bottom > 0 && r.top < innerHeight };
+    });
+    expect(seen).toEqual({ link: true, onScreen: true });
+    expect(problems).toEqual([]);
+    await context.close();
+  }, 30000);
+
+  // Astra: the landing was chosen by the window's height at the press, so a window shrunk during the glide put the field
+  // 134 px below it, and one turned on its side left the form's foot 29 px below
+  it.each(['chromium', 'firefox'] as const)('a window resized during the glide lands with the field and its button in view, %s', async (engine) => {
+    for (const [from, to, type] of [
+      [{ width: 320, height: 640 }, { width: 320, height: 256 }, true],
+      [{ width: 390, height: 844 }, { width: 844, height: 390 }, false],
+    ] as const) {
+      const { page, context, problems } = await open('/', { engine, viewport: from });
+      await page.waitForTimeout(300);
+      await page.evaluate(() => document.querySelector<HTMLElement>('a[data-station-link]')!.click());
+      await page.waitForTimeout(80);
+      await page.setViewportSize(to);
+      await page.waitForTimeout(60);
+      if (type) await page.keyboard.type('a');
+      await page.waitForTimeout(1500);
+      const seen = await page.evaluate(() => {
+        const inView = (r: DOMRect) => r.top >= 0 && r.bottom <= innerHeight + 1;
+        return {
+          focused: document.activeElement?.id,
+          field: inView(document.getElementById('ask-question')!.getBoundingClientRect()),
+          button: inView(document.querySelector('.home-ask__go')!.getBoundingClientRect()),
+        };
+      });
+      expect(seen, `${from.width}x${from.height} to ${to.width}x${to.height}`).toEqual({ focused: 'ask-question', field: true, button: true });
+      expect(problems).toEqual([]);
+      await context.close();
+    }
+  }, 60000);
+
+  // Astra: a middle-button press on the margin counted as taking the scroll over, so reduced motion let the glide run on
+  it('reduced motion switched on after a middle-button press on the margin still lands the glide at once', async () => {
+    const { page, context, problems } = await open('/', { engine: 'chromium', viewport: DESK });
+    await page.waitForTimeout(300);
+    await page.evaluate(() => document.querySelector<HTMLElement>('a[data-station-link]')!.click());
+    await page.waitForTimeout(50);
+    await page.mouse.click(2, 450, { button: 'middle' });
+    await page.waitForTimeout(40);
+    await calm(page);
+    const landed: number = await page.evaluate(() => scrollY);
+    await page.waitForTimeout(500);
+    expect(landed).toBeGreaterThan(0);
+    expect(await page.evaluate(() => scrollY)).toBe(landed);
+    expect(problems).toEqual([]);
+    await context.close();
+  }, 30000);
+});
+
+describe('the Home workstation link, round 36 (Astra)', () => {
+  // a sideways swipe counted as taking the scroll over, so reduced motion let the glide run on 1,225 px
+  it('at 390 px a sideways swipe during the glide leaves it landing at once under reduced motion', async () => {
+    const { page, context, problems } = await open('/', { engine: 'chromium', viewport: { width: 390, height: 844 }, hasTouch: true });
+    await page.waitForTimeout(300);
+    await page.evaluate(() => document.querySelector<HTMLElement>('a[data-station-link]')!.click());
+    await page.waitForTimeout(60);
+    const cdp = await context.newCDPSession(page);
+    const point = (x: number) => [{ x, y: 360, id: 1 }];
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: point(75) });
+    for (let x = 90; x <= 148; x += 15) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: point(x) });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await calm(page);
+    const landed: number = await page.evaluate(() => scrollY);
+    await page.waitForTimeout(500);
+    expect(landed).toBeGreaterThan(0);
+    expect(await page.evaluate(() => scrollY)).toBe(landed);
+    expect(problems).toEqual([]);
+    await context.close();
+  }, 30000);
+});
+
+describe('the Home workstation link once the visitor scrolls away (Sol, Astra and Fable, round 33)', () => {
+  // arrived at Ask and scrolled away from it, by wheel or by a scroll the page hears no input for, the visitor is not
+  // pulled back to Ask when reduced motion is switched on
+  it.each(['wheel', 'script'] as const)('reduced motion switched on after scrolling away moves nothing (%s)', async (how) => {
+    const { page, context, problems } = await open('/', { engine: 'chromium', viewport: DESK });
+    await page.waitForTimeout(300);
+    await page.evaluate(() => document.querySelector<HTMLElement>('a[data-station-link]')!.click());
+    await page.waitForTimeout(how === 'wheel' ? 200 : 1000);
+    if (how === 'wheel') {
+      await page.mouse.move(700, 450);
+      await page.mouse.wheel(0, -600);
+    } else await page.evaluate(() => window.scrollBy({ top: -600, behavior: 'instant' }));
+    // the page still again: no scroll for 300 ms
+    await page.evaluate(
+      () =>
+        new Promise<void>((ok) => {
+          let t = setTimeout(ok, 300);
+          addEventListener('scroll', () => (clearTimeout(t), (t = setTimeout(ok, 300))));
+        }),
+    );
+    const away: number = await page.evaluate(() => scrollY);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.waitForTimeout(300);
+    // not pulled back the 600 px to Ask (a wheel's own last pixels may still settle)
+    expect(Math.abs((await page.evaluate(() => scrollY)) - away)).toBeLessThan(20);
+    expect(problems).toEqual([]);
+    await context.close();
+  }, 30000);
+});
+
+describe('the Home title back through the header\'s edge (Sol, round 30)', () => {
+  // the title's bottom edge resting exactly on the header's: a share of 0, after which Firefox reported nothing more
+  it.each([
+    ['firefox', { width: 390, height: 844 }],
+    ['firefox', { width: 844, height: 390 }],
+    ['chromium', { width: 390, height: 844 }],
+  ] as const)('the rise plays on once the title is uncovered, %s %o', async (engine, viewport) => {
+    const { page, context, problems } = await open('/#ask', { engine, viewport });
+    await page.waitForTimeout(300);
+    const bottomAt = async (delta: number) => {
+      await page.evaluate((delta: number) => {
+        const el = document.getElementById('home-title')!;
+        const header = document.querySelector('.site-header')!.getBoundingClientRect().bottom;
+        window.scrollTo({ top: scrollY + el.getBoundingClientRect().bottom - header - delta, behavior: 'instant' });
+      }, delta);
+      await page.waitForTimeout(120);
+    };
+    await bottomAt(-20);
+    await bottomAt(0);
+    await bottomAt(20);
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await page.waitForFunction(() => document.getElementById('home-title')!.hasAttribute('data-entrance-done'), null, { timeout: 3000 });
     expect(problems).toEqual([]);
     await context.close();
   }, 30000);

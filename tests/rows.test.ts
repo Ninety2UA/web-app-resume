@@ -302,6 +302,19 @@ describe('the index', () => {
     replace.mockRestore();
   });
 
+  // Astra, round 23: Projects' row drawings need to know which rows a jump passes, so the row tells them before the
+  // page scrolls
+  it('tells the page which row it jumps to, before it scrolls there', () => {
+    rows = initRows($('#root'));
+    const told: { id: string; ms: number; scrolledYet: boolean }[] = [];
+    const listen = (e: Event) =>
+      told.push({ id: (e.target as Element).id, ms: (e as CustomEvent<{ ms: number }>).detail.ms, scrolledYet: scrolled.at(-1) === 'gamma' });
+    document.addEventListener('rows:jump', listen);
+    $('#index a[href="#gamma"]').click();
+    document.removeEventListener('rows:jump', listen);
+    expect(told).toEqual([{ id: 'gamma', ms: 1200, scrolledYet: false }]);
+  });
+
   it('scrolls to a row with nothing to open and focuses its heading, kept out of the Tab order', () => {
     rows = initRows($('#root'));
     $('#index a[href="#delta"]').click();

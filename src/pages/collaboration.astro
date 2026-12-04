@@ -52,7 +52,7 @@ Astro.csp?.insertScriptHash(`sha256-${createHash('sha256').update(EARLY_COLLAB_S
     </section>
 
     <div class="co-rows" data-rows>
-      <div class="co-tabs">
+      <div class="co-tabs" data-stuck-row>
         <PageIndex tabs={tabs} labelledBy="co-title" variant="page" />
       </div>
       {/* the phone's bar and sheet are for the visitor only: the Markdown copy for agents skips them, since the page
@@ -164,7 +164,7 @@ Astro.csp?.insertScriptHash(`sha256-${createHash('sha256').update(EARLY_COLLAB_S
           </dl>
         </section>
 
-        <section class="co-section co-style" aria-labelledby="co-style-title">
+        <section class="co-section co-style" aria-labelledby="co-style-title" data-rows-gap>
           <h2 class="co-h2" id="co-style-title">{workingStyle.heading}</h2>
           <ul class="co-style__blocks" role="list">
             {

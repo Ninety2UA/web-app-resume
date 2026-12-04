@@ -210,7 +210,9 @@ describe('the built Projects page', () => {
       expect(text).toContain('Coding agent toolkit');
       expect(text).toContain('Explore Agent Blueprint');
       expect(text).toContain('agent-blueprint.dbenger.com');
-      expect(text).toContain('The live page, November 2026');
+      // the caption names no month (ruling 207): the pictures were taken on different days
+      expect(text).toContain('The live page');
+      expect(text).not.toMatch(/The live page,/);
       expect(panel.querySelectorAll('li').length).toBeGreaterThanOrEqual(8);
       // the full-size drawing carries the one emerald marker
       expect(panel.querySelectorAll('[data-panel-drawing] [fill="#007A55"], [data-panel-drawing] .pj-accent').length).toBe(1);

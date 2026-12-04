@@ -90,7 +90,7 @@ Specialist consultative role accelerating international growth for large EMEA ad
 
 **Agent Blueprint** (https://agent-blueprint.dbenger.com)
 I built Agent Blueprint to give coding agents a repeatable process from the first idea to a reviewed pull request. Plans, decisions, and solved problems stay in the repository so the next session can pick up the work.
-- 53 skills covering design, planning, implementation, review, shipping, and session continuity
+- 53 skills and 15 hooks working as one workflow: design, planning, implementation, review, shipping, and session continuity
 - Works with Claude Code, Codex, Antigravity, Grok Build, Pi, Cursor CLI, Hermes, and Amp
 - 30 helper prompts for focused work such as security reviews, plan checks, and implementation
 - Supervised builds, unattended shipping, and a shorter workflow for small fixes

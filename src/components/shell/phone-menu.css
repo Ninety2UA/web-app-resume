@@ -61,7 +61,7 @@
      until then, while the panel is open, the page beside the header is hidden and Tab stays in the header and the
      panel. Only where the menu is: from 1024 px the menu and its panel are not drawn, so a panel left open by a phone
      turned to a desktop width hides nothing */
-  @media (max-width: 63.9375rem) {
+  @media screen and (max-width: 63.9375rem) {
     :root:has(#phone-menu:popover-open):not(:has([data-phone-menu-root][data-ready])) body > :not(:has(#phone-menu)):not(script) {
       visibility: hidden;
     }
@@ -244,9 +244,20 @@
 
   /* the page behind does not scroll while the menu is open; where a scrollbar takes space, the script keeps its
      gutter */
-  @media not (min-width: 64rem) {
+  @media screen and (not (min-width: 64rem)) {
     :root:has(.phone-menu__panel:popover-open) {
       overflow: hidden;
+    }
+  }
+
+  /* print: the open menu stays off the page, as the index does (Astra, round 32: its fixed panel printed again over the
+     career history on every page) */
+  @media print {
+    .phone-menu,
+    .phone-menu__panel,
+    .phone-menu__veil {
+      display: none !important;
+      transition: none !important;
     }
   }
 

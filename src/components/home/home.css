@@ -109,7 +109,8 @@
     text-wrap: balance;
   }
   /* Chrome ends a line between "the" and "growth" on the narrowest phones, and between "and" and "automation" on a
-     desktop (Hero.astro) */
+     desktop (Hero.astro). "and automation, from" is held as one: with Geist's stand-in (an optional font that has not
+     arrived) Firefox otherwise ends the phone's lines at "build" and "automation," (Sol and Astra, round 27) */
   @media (max-width: 353px) {
     .home-hero__sentence .keep ~ .keep {
       white-space: normal;
@@ -875,13 +876,6 @@
     color: var(--d1-muted);
     font: 500 14px/18px var(--d1-font-sans);
   }
-  .home-work__group-name p {
-    color: var(--d1-muted);
-    font: 400 13px/18px var(--d1-font-sans);
-  }
-  .home-work__group-name span {
-    color: var(--d1-ink);
-  }
   .home-work__drawing {
     display: block;
     flex: none;
@@ -908,6 +902,29 @@
     font: 500 14px/18px var(--d1-font-sans);
     text-decoration: underline 1px;
     text-underline-position: from-font;
+  }
+  /* a Health demo's sign-in, just under its link (6 px, not the cell's 8), so it reads as the link's note (ruling 198).
+     It sits above the link's ::after, which covers the cell, and is only as wide as its words: the address can be
+     selected and copied, and the rest of the cell still opens the demo. 6 px, not the mockup's 4, so a finger on
+     "Live demo" still has 44 px of the link round it on the phone (shell.built.test.ts) */
+  .home-work__signin {
+    position: relative;
+    z-index: 1;
+    width: fit-content;
+    max-width: 100%;
+    margin-top: -2px;
+    color: var(--d1-muted);
+    font: 400 13px/18px var(--d1-font-sans);
+    cursor: text;
+  }
+  /* the address in ink, whole on its own line when the column is narrow; one click or a long press takes all of it */
+  .home-work__signin span {
+    display: inline-block;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    color: var(--d1-ink);
+    -webkit-user-select: all;
+    user-select: all;
   }
   /* the whole cell is the link's target; its focus ring draws round the cell */
   .home-work__link::after,
@@ -1395,6 +1412,11 @@
         padding-inline: 6px;
         font-size: 13px;
       }
+      /* the widest label: in Firefox, Geist's stand-in (while the font loads, or if it never does) sets it a pixel
+         wider, so it keeps one pixel less of its pad and stays more than 6 px from the screen's edge (Astra, round 26) */
+      .home-station__icon[data-app='pmos'] .home-station__name {
+        padding-inline: 5px;
+      }
       .home-station__go {
         display: flex;
         height: var(--field);
@@ -1706,9 +1728,21 @@
       font-size: var(--d1-text-body);
       line-height: var(--d1-text-body-leading);
     }
+    /* one row of heads and three of projects, shared by the four groups (subgrid): the heads line up, and every
+       project cell takes the tallest one's height, the Health cells with their sign-in line included (ruling 198) */
     .home-work__board {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-rows: auto repeat(3, 1fr);
+    }
+    /* one column, the group's own width: at 1024 px the drawing (208 px) is wider than the head cell's room, and an auto
+       column would widen round it into the next group */
+    .home-work__group {
+      display: grid;
+      grid-row: span 4;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto repeat(3, 1fr);
+      grid-template-rows: subgrid;
     }
     /* the drawn heights are the least: a cell grows with its text (a visitor's text spacing, WCAG 1.4.12) rather than
        letting its link fall onto the next project */
@@ -1725,14 +1759,10 @@
     .home-work__text {
       flex: 1 1 0;
     }
-    /* as tall as the other groups' three cells. My System's name is on their first row's line and its link on their
-       last row's, and the box takes what is left */
-    .home-work__group:has(> .home-work__system) {
-      display: flex;
-      flex-direction: column;
-    }
+    /* as tall as the other groups' three cells, across their three rows. My System's name is on their first row's line
+       and its link on their last row's, and the box takes what is left */
     .home-work__system {
-      flex: 1;
+      grid-row: span 3;
       min-height: 528px;
       padding: 24px;
     }

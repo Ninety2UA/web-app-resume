@@ -16,6 +16,7 @@
  * something moves. With reduced motion nothing travels: there is no lap and no square, and the frame and the line only fade.
  */
 import { REDUCED } from '../lib/media';
+import { observeBelowHeader } from '../motion/below-header';
 import { sharedClock, type Clock } from '../motion/clock';
 import { EASE_HOUSE, EASE_PRESS, clamp01, fixed, prog, steady } from '../motion/scene';
 
@@ -460,21 +461,22 @@ export function toolbarLight(root: HTMLElement, options: { lap?: boolean; win?: 
   let lapOver = false; // someone used the toolbar: a lap that has not started never does
   let lapAlpha = 1;
   let inView = typeof win.IntersectionObserver !== 'function';
-  let watcher: IntersectionObserver | undefined;
-  let covered = -1; // the height of the header at the top of the screen: what is behind it can't be seen
+  let watching = false;
+  // seen when 60% of it shows below the sticky header and the phone index bar, and outside the open phone menu and
+  // index sheet (Astra, round 28: the lap played under the open menu); the shared helper follows their sizes itself
   function watch() {
-    const header = doc.querySelector<HTMLElement>('.site-header')?.offsetHeight ?? 0;
-    if (header === covered || typeof win.IntersectionObserver !== 'function') return;
-    covered = header;
-    watcher?.disconnect();
-    watcher = new win.IntersectionObserver(
+    if (watching || typeof win.IntersectionObserver !== 'function') return;
+    watching = true;
+    observeBelowHeader(
+      doc,
+      win,
       (entries) => {
-        inView = entries[entries.length - 1].intersectionRatio >= 0.6;
+        const last = entries[entries.length - 1];
+        inView = last.isIntersecting && last.intersectionRatio >= 0.6;
         run();
       },
-      { rootMargin: `-${header}px 0px 0px`, threshold: 0.6 },
-    );
-    watcher.observe(bar);
+      { threshold: 0.6 },
+    ).observe(bar);
   }
   function drawLap() {
     if (lapT < 0 || !geo) {

@@ -1304,14 +1304,42 @@
     }
 
 
-    /* the tabs: a row, the current one in ink over a 2 px ink rule */
+    /* the tabs: a row, the current one in ink over a 2 px ink rule. It stays under the header as the page is read,
+       centred on the main navigation's line (ruling 210): stuck, 16 px of its 88 px top padding show above the tabs,
+       and its ground runs out to the window's sides so nothing reads through beside the column */
     .co-tabs {
+      position: sticky;
+      top: calc(var(--d1-nav-height) - 72px);
+      z-index: 30;
       max-width: var(--d1-column);
       margin-inline: auto;
       padding: 88px 0 0;
+      background: var(--d1-ground);
+      box-shadow: 0 0 0 100vmax var(--d1-ground);
+      clip-path: inset(0 -100vmax);
+    }
+    /* The page's scroll padding takes the header and the row, so a tab lands its heading 32 px under the row, whatever
+       takes focus lands clear of both (WCAG 2.4.11) and Space and Page Down page by what shows under the row (Fable,
+       round 38: with the header's 64 px alone they skipped a line). The stuck tabs sit inside that padding, so each
+       tab's own scroll area is moved down by the row's height, below it: focused, a stuck tab is already in view and
+       Chrome scrolls nothing (Fable, round 37: half a screen at each Tab). --rows-under-header tells the row script
+       how much of the padding is the row, and the screen tracker reads the stuck row itself. */
+    :root {
+      --co-tabs-bar: 49px;
+    }
+    html:has(.co-tabs) {
+      scroll-padding-top: calc(var(--d1-nav-height) + var(--co-tabs-bar));
+    }
+    .co-rows {
+      --rows-under-header: 49px;
+    }
+    .co-index--page .co-index__link {
+      scroll-margin-top: calc(-1 * var(--co-tabs-bar));
+      scroll-margin-bottom: var(--co-tabs-bar);
     }
     .co-index--page .co-index__list {
       display: flex;
+      justify-content: center;
       gap: 28px;
       padding: 0;
       border-bottom: var(--d1-frame) solid var(--d1-hair);
@@ -1367,7 +1395,8 @@
       max-width: var(--d1-column);
       margin-inline: auto;
       padding: 104px 0 0;
-      /* a tab lands its heading 32 px under the header, as Experience and Projects land their rows */
+      /* a tab lands its heading 32 px under the tab row (ruling 210: 104 px of padding above the heading, the page's
+         scroll padding the header and the row) */
       scroll-margin-top: -72px;
     }
     .co-h2 {

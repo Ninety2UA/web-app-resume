@@ -15,6 +15,7 @@
  * typing rhythm and style writes that happen only when a value changes.
  */
 import { DESKTOP, REDUCED } from '../lib/media';
+import { observeBelowHeader } from './below-header';
 import { sharedClock, type Clock } from './clock';
 
 export { DESKTOP, REDUCED };
@@ -152,16 +153,21 @@ export function mountScene(root: Element, scene: Scene, options: MountOptions = 
     }).observe(root);
   }
   if (!inView) {
-    const observer = new win.IntersectionObserver(
+    // what is on screen is measured below the sticky header, which covers the top of it (Sol, round 26)
+    const observer = observeBelowHeader(
+      doc,
+      win,
       (entries: IntersectionObserverEntry[]) => {
         for (const entry of entries) {
-          const share = entry.isIntersecting ? entry.intersectionRatio : 0;
+          const screen = entry.rootBounds?.height ?? win.innerHeight;
+          // a screen the menu or the sheet covers whole is no screen: nothing on it is seen, and nothing arms (Neon,
+          // round 28: on a phone turned on its side the open menu left a screen 0 px tall, which armed every scene)
+          const share = entry.isIntersecting && screen >= 1 ? entry.intersectionRatio : 0;
           // a part taller than the screen can show `armAt` of (on a short phone, or a phone turned on its side) arms at
           // 90% of the share the screen can show instead, so it still starts
           const tall = entry.boundingClientRect?.height ?? 0;
-          const screen = entry.rootBounds?.height ?? win.innerHeight;
           const reach = tall > 0 ? Math.min(1, screen / tall) : 1;
-          if (share >= Math.min(armAt, reach * 0.9) - 0.001) armed = true;
+          if (share > 0 && share >= Math.min(armAt, reach * 0.9) - 0.001) armed = true;
           inView = armed && share >= threshold - 0.001;
           // each hundredth the visitor scrolls is heard here, so the wait below only runs out while they rest
           clearTimeout(resting);
