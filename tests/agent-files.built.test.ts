@@ -369,7 +369,7 @@ describe.skipIf(!hasBuild)('the sitemap dates', () => {
       const changed = dates[page.route].changed;
       const url = page.route === '/' ? `${ORIGIN}/` : `${ORIGIN}${page.route}`;
       expect(lastmod.get(url)?.slice(0, 10), url).toBe(changed);
-      expect(ofType(built(pageFile(page.route)), page.route === '/' ? 'ProfilePage' : 'WebPage')[0].dateModified, url).toBe(changed);
+      expect(ofType(built(pageFile(page.route)), page.route === '/' ? 'ProfilePage' : 'WebPage')[0].dateModified, url).toBe(`${changed}T00:00:00Z`);
     }
   });
 });

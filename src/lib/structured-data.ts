@@ -94,7 +94,9 @@ function webPageNode(route: RoutePath, title: string, description: string) {
     inLanguage: 'en',
     isPartOf: { '@id': WEBSITE_ID },
     about: person,
-    ...(changed ? { dateModified: changed } : {}),
+    // Google reads ProfilePage's dateModified as a DateTime and flags a bare day, so the recorded day is written as
+    // the start of that day in UTC
+    ...(changed ? { dateModified: `${changed}T00:00:00Z` } : {}),
   };
 }
 
