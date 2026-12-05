@@ -1,38 +1,38 @@
 {
   "/": {
     "changed": "2026-12-05",
-    "fingerprint": "e563a7112a725757"
+    "fingerprint": "17bfc12d7026cbc3"
   },
   "/experience": {
     "changed": "2026-12-05",
-    "fingerprint": "08717bfa1058da48"
+    "fingerprint": "cbc0c7a91176347a"
   },
   "/projects": {
     "changed": "2026-12-05",
-    "fingerprint": "746e0ad35cc9a098"
+    "fingerprint": "99ccb8050225a750"
   },
   "/collaboration": {
     "changed": "2026-12-05",
-    "fingerprint": "d4eb1c2047d8c404"
+    "fingerprint": "5be73d0cea21a6b0"
   },
   "/blog": {
     "changed": "2026-12-05",
-    "fingerprint": "8c51ee58adf05170"
+    "fingerprint": "7241152e7136fb2b"
   },
   "/contact": {
     "changed": "2026-12-05",
-    "fingerprint": "bd4544df6367fc37"
+    "fingerprint": "74018fd6ad22e02e"
   },
   "/legal": {
-    "changed": "2026-12-05",
-    "fingerprint": "b880dbed988351ec"
+    "changed": "2026-11-28",
+    "fingerprint": "780df1628744f2c4"
   },
   "/privacy": {
-    "changed": "2026-12-05",
-    "fingerprint": "062b7ee7920c47d7"
+    "changed": "2026-11-28",
+    "fingerprint": "52bb6df3f4fe369c"
   },
   "/cookies": {
-    "changed": "2026-12-05",
-    "fingerprint": "6cd7ddb53000bfd6"
+    "changed": "2026-11-28",
+    "fingerprint": "1e1cf878be1923b9"
   }
 }

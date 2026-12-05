@@ -27,6 +27,7 @@ import {
   pageFingerprint,
   readDates,
   staleRoutes,
+  statedUpdate,
   writeAgentFiles,
 } from '../scripts/agent-files.mjs';
 import { collaboration } from '../src/content/collaboration';
@@ -319,6 +320,16 @@ describe.skipIf(!hasBuild)('the sitemap dates', () => {
     expect(staleRoutes(STATIC, readDates())).toEqual([]);
   });
 
+  // --date-pages dates a changed page with today, except a page that states its own "Last updated" day: the legal
+  // pages keep that day, so the sitemap never says they changed when they say they did not (2026-12-05: a head-only
+  // change dated them today while each still said 28 November)
+  it('reads the day a legal page states, and none on any other page', () => {
+    for (const route of ['/legal', '/privacy', '/cookies']) expect(statedUpdate(built(pageFile(route))), route).toBe(readDates()[route].changed);
+    for (const route of ['/', '/experience', '/projects', '/collaboration', '/contact', '/blog']) {
+      expect(statedUpdate(built(pageFile(route))), route).toBeUndefined();
+    }
+  });
+
   it('a page whose words change without a new date is reported', () => {
     const file = `${copy}experience/index.html`;
     writeFileSync(file, readFileSync(file, 'utf8').replace('Large Customer Sales (LCS) teams', 'Large Customer Sales (LCS) groups'));
@@ -493,7 +504,7 @@ describe.skipIf(!hasBuild)('the structured data', () => {
       name: 'Dominik Benger',
       url: 'https://dbenger.com/',
       email: 'mailto:domi@dbenger.com',
-      jobTitle: 'Product, Analytics and AI',
+      jobTitle: 'Product, Analytics and AI | UA & Performance Marketing',
       description: 'Independent product, analytics and AI consultant building data products, developer tools and automation systems.',
       sameAs: ['https://www.linkedin.com/in/dombenger', 'https://github.com/Ninety2UA', 'https://three-dots.dev/', 'https://my-system.dbenger.com/'],
       alumniOf: { '@type': 'CollegeOrUniversity', name: 'Rochester Institute of Technology' },

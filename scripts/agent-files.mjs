@@ -729,17 +729,27 @@ export function writeAgentFiles(staticDir = STATIC_DIR) {
   return written;
 }
 
-/** Dates every page whose fingerprint changed with today (UTC); returns the routes it dated. */
+/** A page's own "Last updated" day, as the legal pages print it (LegalArticle.astro), or undefined. */
+export function statedUpdate(html) {
+  return /<span data-legal-updated>[^<]*<time datetime="(\d{4}-\d{2}-\d{2})"/.exec(html)?.[1];
+}
+
+/**
+ * Dates every page whose fingerprint changed, and returns the routes it dated. The day is today (UTC), except on a
+ * page that states its own "Last updated" day (the legal pages): that page keeps the day it states, so the sitemap
+ * never claims a change the page itself does not (tests/legal.built.test.ts).
+ */
 export function datePages(staticDir = STATIC_DIR) {
   const recorded = existsSync(DATES_PATH) ? readDates() : {};
   const today = new Date().toISOString().slice(0, 10);
   const next = {};
   const changed = [];
   for (const { route } of MARKDOWN_PAGES) {
-    const fingerprint = pageFingerprint(readFileSync(resolve(staticDir, pageFile(route)), 'utf8'));
+    const html = readFileSync(resolve(staticDir, pageFile(route)), 'utf8');
+    const fingerprint = pageFingerprint(html);
     if (recorded[route]?.fingerprint === fingerprint) next[route] = recorded[route];
     else {
-      next[route] = { changed: today, fingerprint };
+      next[route] = { changed: statedUpdate(html) ?? today, fingerprint };
       changed.push(route);
     }
   }

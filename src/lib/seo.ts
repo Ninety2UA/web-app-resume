@@ -26,7 +26,7 @@ export const ROUTE_SEO: Record<RoutePath, RouteSeo> = {
       'Dominik Benger is an independent product, analytics and AI consultant, building data products, developer tools and automation systems.',
   },
   '/experience': {
-    title: 'Experience | Dominik Benger',
+    title: 'Experience: Google, Performance Marketing and Analytics | Dominik Benger',
     description:
       'Google from 2017 to 2025, ending as Senior Analytical Lead in Large Customer Sales, then independent product, analytics and AI work.',
   },
@@ -36,7 +36,7 @@ export const ROUTE_SEO: Record<RoutePath, RouteSeo> = {
       'The systems Dominik Benger built and runs: Agent Blueprint, Agent Triforge, the PM Operating System and Google Ads health solutions with an AI layer.',
   },
   '/collaboration': {
-    title: 'Collaboration | Dominik Benger',
+    title: 'Work With Me: AI, Data and Growth Consulting | Dominik Benger',
     description:
       'How to work with Dominik Benger on product, analytics and AI: what he takes on, and the Audit, Build and Operate engagements.',
   },

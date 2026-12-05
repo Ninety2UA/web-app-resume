@@ -58,7 +58,7 @@ function personNode() {
     name: SITE_NAME,
     url: `${SITE_URL}/`,
     email: `mailto:${EMAIL}`,
-    jobTitle: 'Product, Analytics and AI',
+    jobTitle: 'Product, Analytics and AI | UA & Performance Marketing',
     description:
       'Independent product, analytics and AI consultant building data products, developer tools and automation systems.',
     sameAs: [LINKS.linkedin, LINKS.github, 'https://three-dots.dev/', 'https://my-system.dbenger.com/'],
