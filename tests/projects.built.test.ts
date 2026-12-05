@@ -218,6 +218,17 @@ describe('the built Projects page', () => {
       expect(panel.querySelectorAll('[data-panel-drawing] [fill="#007A55"], [data-panel-drawing] .pj-accent').length).toBe(1);
     });
 
+    // the media is hidden from screen readers, so the alt is for image search: each capture names its project and page
+    it('each window capture names its project and the page it shows', () => {
+      const shots = [...doc.querySelectorAll<HTMLImageElement>('.pj-window__page')];
+      expect(shots).toHaveLength(9);
+      for (const img of shots) {
+        const row = projects.rows.find((r) => r.slug === img.closest('[data-rows-item]')!.id)!;
+        expect(img.closest('[aria-hidden="true"]'), row.slug).not.toBeNull();
+        expect(img.getAttribute('alt'), row.slug).toBe(`${row.name}: its page at ${row.panel!.window.url}`);
+      }
+    });
+
     it('reveals every panel when script is off, through a style the page policy allows', () => {
       const style = doc.querySelector('noscript style')!;
       expect(style.textContent).toContain('[data-rows-panel][hidden]');

@@ -358,7 +358,7 @@ describe.skipIf(!hasBuild)('the sitemap dates', () => {
       const changed = dates[page.route].changed;
       const url = page.route === '/' ? `${ORIGIN}/` : `${ORIGIN}${page.route}`;
       expect(lastmod.get(url)?.slice(0, 10), url).toBe(changed);
-      expect(ofType(built(pageFile(page.route)), 'WebPage')[0].dateModified, url).toBe(changed);
+      expect(ofType(built(pageFile(page.route)), page.route === '/' ? 'ProfilePage' : 'WebPage')[0].dateModified, url).toBe(changed);
     }
   });
 });
@@ -499,9 +499,13 @@ describe.skipIf(!hasBuild)('the structured data', () => {
       alumniOf: { '@type': 'CollegeOrUniversity', name: 'Rochester Institute of Technology' },
       worksFor: { '@type': 'Organization', '@id': 'https://three-dots.dev/#organization', name: 'Three Dots', url: 'https://three-dots.dev/' },
     });
-    expect(ofType(html, 'WebSite')[0]).toMatchObject({ '@id': 'https://dbenger.com/#website', url: 'https://dbenger.com/', publisher: { '@id': 'https://dbenger.com/#person' } });
+    expect(ofType(html, 'WebSite')[0]).toMatchObject({ '@id': 'https://dbenger.com/#website', name: 'Dominik Benger', alternateName: 'dbenger.com', url: 'https://dbenger.com/', publisher: { '@id': 'https://dbenger.com/#person' } });
     const canonical = parse(html).querySelector('link[rel="canonical"]')!.getAttribute('href');
-    expect(ofType(html, 'WebPage')[0]).toMatchObject({ url: canonical, isPartOf: { '@id': 'https://dbenger.com/#website' } });
+    // Home is his profile page, with him as its main entity; every other page is a plain WebPage
+    const type = route === '/' ? 'ProfilePage' : 'WebPage';
+    expect(ofType(html, type)[0]).toMatchObject({ url: canonical, isPartOf: { '@id': 'https://dbenger.com/#website' } });
+    expect(ofType(html, route === '/' ? 'WebPage' : 'ProfilePage'), route).toEqual([]);
+    if (route === '/') expect(ofType(html, 'ProfilePage')[0].mainEntity).toEqual({ '@id': 'https://dbenger.com/#person' });
   });
 
   it('/collaboration carries its offerings as an OfferCatalog, Audit, Build and Operate first', () => {

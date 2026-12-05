@@ -401,7 +401,7 @@ describe('what the job does behind the phone menu and the index sheet', () => {
       p.doc.body.insertAdjacentHTML('afterbegin', '<div data-phone-menu-panel><div data-phone-menu-frame></div></div>');
       const panel = p.doc.querySelector<HTMLElement>('[data-phone-menu-panel]')!;
       const matches = p.win.Element.prototype.matches;
-      panel.matches = (query: string) => (query === ':popover-open' ? open : matches.call(panel, query));
+      panel.matches = ((query: string) => (query === ':popover-open' ? open : matches.call(panel, query))) as typeof panel.matches;
       place(p, '[data-phone-menu-panel], [data-phone-menu-frame]', 0, 140);
       p.show(p.root, 0.9);
       p.turn(2.2);

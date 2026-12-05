@@ -214,13 +214,19 @@ describe('the built pages', () => {
     const href = (sel: string) => doc.head.querySelector(sel)?.getAttribute('href');
     const meta = (sel: string) => doc.head.querySelector(sel)?.getAttribute('content');
     expect(href('link[rel="icon"][type="image/svg+xml"]')).toBe('/favicon.svg');
+    expect(href('link[rel="icon"][sizes="192x192"]')).toBe('/favicon-192.png');
     expect(href('link[rel="icon"][sizes="32x32"]')).toBe('/favicon-32.png');
     expect(href('link[rel="icon"][sizes="16x16"]')).toBe('/favicon-16.png');
     expect(href('link[rel="apple-touch-icon"]')).toBe('/apple-touch-icon.png');
     expect(meta('meta[property="og:image"]')).toBe('https://dbenger.com/og-image.png');
     expect(meta('meta[name="twitter:card"]')).toBe('summary_large_image');
     expect(meta('meta[name="twitter:image"]')).toBe('https://dbenger.com/og-image.png');
-    for (const file of ['favicon.svg', 'favicon-32.png', 'favicon-16.png', 'apple-touch-icon.png', 'og-image.png']) {
+    // the site's name, language and what the share image shows
+    expect(meta('meta[property="og:site_name"]')).toBe('Dominik Benger');
+    expect(meta('meta[property="og:locale"]')).toBe('en_US');
+    expect(meta('meta[property="og:image:alt"]')).toMatch(/^Dominik Benger\. Product, analytics and AI\./);
+    expect(meta('meta[name="twitter:image:alt"]')).toBe(meta('meta[property="og:image:alt"]'));
+    for (const file of ['favicon.svg', 'favicon.ico', 'favicon-192.png', 'favicon-32.png', 'favicon-16.png', 'apple-touch-icon.png', 'og-image.png']) {
       expect(existsSync(`${STATIC}${file}`), file).toBe(true);
     }
   });
@@ -240,6 +246,25 @@ describe('the built pages', () => {
     expect(existsSync(`${STATIC}icon.svg`)).toBe(false);
   });
 
+  // Google Search recommends a square icon larger than 48 px in a listed format (PNG or ICO, no SVG;
+  // developers.google.com/search/docs/appearance/favicon-in-search); /favicon.ico is what anything asks for that
+  // reads no link
+  it('the 192 px icon is an opaque square and favicon.ico packs the approved 16 and 32 px PNGs', () => {
+    const png = readFileSync(`${STATIC}favicon-192.png`);
+    expect(png.subarray(1, 4).toString('latin1')).toBe('PNG');
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([192, 192]);
+    // colour type 2: RGB, no alpha channel, so no transparent corners on a dark results page
+    expect(png[25]).toBe(2);
+    const ico = readFileSync(`${STATIC}favicon.ico`);
+    expect([ico.readUInt16LE(0), ico.readUInt16LE(2), ico.readUInt16LE(4)]).toEqual([0, 1, 2]);
+    for (const [i, size] of [16, 32].entries()) {
+      const entry = 6 + 16 * i;
+      expect(ico[entry], `entry ${i}`).toBe(size);
+      const data = ico.subarray(ico.readUInt32LE(entry + 12), ico.readUInt32LE(entry + 12) + ico.readUInt32LE(entry + 8));
+      expect(data.equals(readFileSync(`${STATIC}favicon-${size}.png`)), `${size} px`).toBe(true);
+    }
+  });
+
   it.each([...PAGES, '/404'])('%s opens on a skip link to its content, then the header, and ends on the footer', (path) => {
     const doc = parse(read(path === '/404' ? '404.html' : fileFor(path)));
     const first = doc.body.querySelector('a[href]')!;
@@ -257,7 +282,7 @@ describe('the built pages', () => {
   });
 
   it('git ignores none of the new images', () => {
-    const files = ['favicon-32.png', 'favicon-16.png', 'apple-touch-icon.png', 'og-image.png'].map((f) => `public/${f}`);
+    const files = ['favicon-32.png', 'favicon-16.png', 'favicon-192.png', 'favicon.ico', 'apple-touch-icon.png', 'og-image.png'].map((f) => `public/${f}`);
     let ignored = '';
     try {
       ignored = execFileSync('git', ['check-ignore', ...files], { cwd: ROOT, encoding: 'utf8' });

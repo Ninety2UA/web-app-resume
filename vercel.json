@@ -6,6 +6,13 @@
   ],
   "routes": [
     {
+      "src": "^/.*\\.md$",
+      "headers": {
+        "X-Robots-Tag": "noindex"
+      },
+      "continue": true
+    },
+    {
       "src": "^/$",
       "has": [
         {
@@ -84,6 +91,11 @@
     {
       "source": "/blog/rss.xml",
       "destination": "/feed.xml",
+      "permanent": true
+    },
+    {
+      "source": "/icon.svg",
+      "destination": "/favicon-192.png",
       "permanent": true
     }
   ],
@@ -294,6 +306,33 @@
         {
           "key": "Link",
           "value": "</.well-known/api-catalog>; rel=\"api-catalog\""
+        }
+      ]
+    },
+    {
+      "source": "/(llms|llms-full)\\.txt",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
+      "source": "/(favicon\\.svg|favicon\\.ico|favicon-16\\.png|favicon-32\\.png|favicon-192\\.png|apple-touch-icon\\.png|og-image\\.png)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400"
+        }
+      ]
+    },
+    {
+      "source": "/(wallpapers|logos)/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400"
         }
       ]
     }

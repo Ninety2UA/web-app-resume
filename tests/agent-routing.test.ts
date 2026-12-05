@@ -194,6 +194,35 @@ describe('vercel.json, through Vercel\'s routing library', () => {
     expect(walk(routes, '/feed.xml', {}).headers['content-type']).toBe('application/rss+xml; charset=utf-8');
     expect(walk(routes, '/anything', {}).headers['content-security-policy']).toBe("frame-ancestors 'none'");
   });
+
+  // Search: the Markdown copies, llms.txt and llms-full.txt repeat the pages' words for agents, so search engines are told to
+  // leave them out of their results. The header is set on the address asked for, before the Accept rewrites: some
+  // search crawlers ask for pages as Markdown, and a page's own address must never carry it, whatever was asked
+  it('keeps the Markdown copies, llms.txt and llms-full.txt out of search results, and never the pages', () => {
+    for (const [page, md] of PAGES) {
+      for (const request of [AGENT, BROWSER, {}]) expect(walk(routes, md, request).headers['x-robots-tag'], md).toBe('noindex');
+      for (const request of [AGENT, BROWSER, {}, { accept: '*/*' }]) {
+        expect(walk(routes, page, request).headers['x-robots-tag'], page).toBeUndefined();
+      }
+    }
+    // llms.txt too: every page names it in its Link header, so Google finds it; agents read it either way
+    for (const path of ['/llms.txt', '/llms-full.txt']) expect(walk(routes, path, {}).headers['x-robots-tag'], path).toBe('noindex');
+    // the rules match whole names, a dot being a dot
+    expect(walk(routes, '/llmsxtxt', {}).headers['x-robots-tag']).toBeUndefined();
+    expect(walk(routes, '/faviconxsvg', {}).headers['cache-control']).toBeUndefined();
+  });
+
+  it('sends the old icon address to the current icon, and lets browsers keep icons and images for a day', () => {
+    // to a PNG: Google's list of favicon formats has no SVG
+    expect(walk(routes, '/icon.svg', {})).toMatchObject({ status: 308, headers: { location: '/favicon-192.png' } });
+    for (const path of ['/favicon.svg', '/favicon.ico', '/favicon-16.png', '/favicon-32.png', '/favicon-192.png',
+      '/apple-touch-icon.png', '/og-image.png', '/wallpapers/w8-fog-hills.webp', '/logos/google.png']) {
+      expect(walk(routes, path, {}).headers['cache-control'], path).toBe('public, max-age=86400');
+    }
+    for (const path of ['/', '/experience', '/resume/Dominik_Benger_Resume.pdf']) {
+      expect(walk(routes, path, BROWSER).headers['cache-control'], path).toBeUndefined();
+    }
+  });
 });
 
 describe('the token count on each Markdown answer', () => {

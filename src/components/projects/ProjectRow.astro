@@ -121,6 +121,8 @@ const noteBreak = panel?.note ? panel.note.indexOf('. ') + 2 : -1;
                 <div class="pj-window__bar">
                   <span class="pj-window__url">{panel.window.url}</span>
                 </div>
+                {/* the media is hidden from screen readers, since the text beside it says the same; the alt names the
+                    capture for image search */}
                 {shot && (
                   <img
                     class="pj-window__page"
@@ -129,7 +131,7 @@ const noteBreak = panel?.note ? panel.note.indexOf('. ') + 2 : -1;
                     sizes={shot.sizes}
                     width={shot.width}
                     height={shot.height}
-                    alt=""
+                    alt={`${row.name}: its page at ${panel.window.url}`}
                     loading="lazy"
                     decoding="async"
                   />

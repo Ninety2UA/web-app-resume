@@ -13,7 +13,7 @@ import Footer from '../components/shell/Footer.astro';
 import Header from '../components/shell/Header.astro';
 import { getPosts } from '../components/blog/posts';
 import { HEADER } from '../content/shell';
-import { BLOG_FEED, NOT_FOUND, ROUTE_SEO, SITE_URL, canonicalUrl, type RoutePath, type RouteSeo } from '../lib/seo';
+import { BLOG_FEED, NOT_FOUND, ROUTE_SEO, SITE_NAME, SITE_URL, canonicalUrl, type RoutePath, type RouteSeo } from '../lib/seo';
 import { jsonLdText, markdownPath, postData, structuredDataFor } from '../lib/structured-data';
 import { LOGO_INTRO_SCRIPT } from '../motion/scenes/logo-intro';
 import { EARLY_GEMINI_SCRIPT } from '../scripts/early-presses';
@@ -35,6 +35,8 @@ const { title, description } = seo ?? (route === '404' ? NOT_FOUND : ROUTE_SEO[r
 const canonical = seo?.canonical ?? (route === '404' ? undefined : canonicalUrl(route));
 // the share image for every page (1200 x 630); share cards need its absolute address
 const shareImage = `${SITE_URL}/og-image.png`;
+// what the share image shows, for share cards that read it out
+const SHARE_IMAGE_ALT = 'Dominik Benger. Product, analytics and AI. A window of dbenger.com showing his projects.';
 // the hero computers' wallpaper, as shell.css and home.css draw it
 const WALLPAPER = '/wallpapers/w8-fog-hills.webp';
 // the JSON-LD (src/lib/structured-data.ts): /blog lists the posts and a post describes itself; the 404 page has none
@@ -73,11 +75,17 @@ Astro.csp?.insertScriptHash(`sha256-${createHash('sha256').update(TIPS_SCRIPT).d
     <link rel="alternate" type="text/markdown" href={markdown} />
     <link rel="ai-catalog" type="application/json" href="/.well-known/ai-catalog.json" />
     <link rel="alternate" type="application/rss+xml" title={BLOG_FEED.title} href={BLOG_FEED.path} />
+    {/* Google Search shows a site's icon from these links: it recommends one larger than 48 px and lists no SVG among
+        its formats, hence the 192 px PNG tile; browsers take the SVG, older ones the PNGs, and /favicon.ico answers
+        anything that asks for it by name */}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-192.png" type="image/png" sizes="192x192" />
     <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
     <link rel="icon" href="/favicon-16.png" type="image/png" sizes="16x16" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     {/* the share card's words come from the same head; a post sets og:type article in its own head slot */}
+    <meta property="og:site_name" content={SITE_NAME} />
+    <meta property="og:locale" content="en_US" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     {canonical && <meta property="og:url" content={canonical} />}
@@ -85,8 +93,10 @@ Astro.csp?.insertScriptHash(`sha256-${createHash('sha256').update(TIPS_SCRIPT).d
     <meta property="og:image" content={shareImage} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={SHARE_IMAGE_ALT} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content={shareImage} />
+    <meta name="twitter:image:alt" content={SHARE_IMAGE_ALT} />
     <Font cssVariable="--font-geist" preload />
     <Font cssVariable="--font-geist-mono" />
   </head>

@@ -1,8 +1,8 @@
 /**
  * The JSON-LD on every page, ported from three-dots.dev's src/lib/structured-data.ts. Every fact is from FACTS.md or
- * the page copy in src/content/: a Person, the WebSite and the page's WebPage on every page; the offerings as an
- * OfferCatalog on Collaboration; the projects as an ItemList on Projects; the Blog on /blog and a BlogPosting on each
- * post. The Person carries no address: the site never says where he lives or works from (ruling 112c).
+ * the page copy in src/content/: a Person, the WebSite and the page's WebPage on every page (Home's is a ProfilePage);
+ * the offerings as an OfferCatalog on Collaboration; the projects as an ItemList on Projects; the Blog on /blog and a
+ * BlogPosting on each post. The Person carries no address: the site never says where he lives or works from (ruling 112c).
  *
  * The block is data, not script, so the content security policy does not run it and it needs no hash. It is not
  * hash-checked either, so the JSON is escaped for the page: a `</script>` in a field cannot end the block.
@@ -68,14 +68,25 @@ function personNode() {
 }
 
 function websiteNode() {
-  return { '@type': 'WebSite', '@id': WEBSITE_ID, name: SITE_NAME, url: `${SITE_URL}/`, inLanguage: 'en', publisher: person };
+  // Google takes the site name in its results from name, then alternateName
+  return {
+    '@type': 'WebSite',
+    '@id': WEBSITE_ID,
+    name: SITE_NAME,
+    alternateName: 'dbenger.com',
+    url: `${SITE_URL}/`,
+    inLanguage: 'en',
+    publisher: person,
+  };
 }
 
+/** Home is about one person, so it is his ProfilePage (a kind of WebPage) with him as its main entity. */
 function webPageNode(route: RoutePath, title: string, description: string) {
   const url = canonicalUrl(route);
   const changed = pageChanged(route);
   return {
-    '@type': 'WebPage',
+    '@type': route === '/' ? 'ProfilePage' : 'WebPage',
+    ...(route === '/' ? { mainEntity: person } : {}),
     '@id': `${url}#webpage`,
     url,
     name: title,
