@@ -127,7 +127,7 @@ export const CLOSE = {
   pages: {
     '/': { words: 'working on.', buttons: [BOOK, EMAIL] },
     '/collaboration': { words: 'hiring for.', buttons: [BOOK, EMAIL] },
-    '/experience': { words: 'solving.', buttons: [BOOK, RESUME] },
+    '/experience': { words: 'looking for.', buttons: [BOOK, RESUME] },
     '/projects': { words: 'building.', buttons: [BOOK, EMAIL] },
     '/blog': { words: 'thinking.', buttons: [BOOK, EMAIL] },
     '/contact': { words: 'looking for.', buttons: [] },

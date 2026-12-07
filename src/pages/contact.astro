@@ -15,9 +15,10 @@ import Ledger from '../components/contact/Ledger.astro';
 import WhatToExpect from '../components/contact/WhatToExpect.astro';
 import { contact } from '../content/contact';
 import '../components/contact/contact.css';
+import { topicSlug } from '../lib/contact-topics';
 import { EARLY_CONTACT_SCRIPT } from '../scripts/early-presses';
 
-const { hero } = contact;
+const { hero, form } = contact;
 // Topic taps and Generate Agenda before the island hydrates must work from the first paint, before the page's module
 // scripts arrive on a slow phone, so that script is inline; Astro does not hash inline scripts, so its hash joins this
 // page's policy here, taken from the exact text the page carries (early-presses.ts).
@@ -39,6 +40,31 @@ Astro.csp?.insertScriptHash(`sha256-${createHash('sha256').update(EARLY_CONTACT_
               </a>
             ))
           }
+        </div>
+        {/* the topic index (ruling 226): the form's ten topics, each opening Send a Message with it chosen; shown from
+            1440 px, where the hero has room for it beside the computer (topic-index.ts binds the press) */}
+        <div class="contact-topic-index">
+          <div class="contact-topic-index__head">
+            <h2 id="contact-topic-index-title" class="contact-topic-index__title">{hero.topics.heading}</h2>
+            <p class="contact-topic-index__hint">
+              {hero.topics.hint}
+              <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" focusable="false">
+                <path d="M6 1v10M2 7l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.4"></path>
+              </svg>
+            </p>
+          </div>
+          <ul class="contact-topic-index__list" aria-labelledby="contact-topic-index-title">
+            {
+              form.topics.options.map((label) => (
+                <li>
+                  <a class="contact-topic-index__link" href={`/contact?topic=${topicSlug(label)}#send-a-message`} data-topic-link={label}>
+                    <span class="contact-topic-index__square" aria-hidden="true"></span>
+                    <span class="contact-topic-index__label">{label}</span>
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
         </div>
       </div>
       <div class="contact-hero__visual">

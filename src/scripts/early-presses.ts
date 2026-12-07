@@ -5,7 +5,8 @@
  * from the first paint a press is kept, shown and said, and the island adopts it as it hydrates. Once an island is
  * ready (data-ready) it handles its controls itself, and the first event after that takes the listener away.
  * Collaboration's hero switch is kept the same way (earlyCollab), and Home keeps that its toolbar was used
- * (earlyToolbar).
+ * (earlyToolbar). Contact's topic index under the hero buttons is bound here too (bindTopicIndex), as Home's
+ * workstation link is (bindStationLink).
  * Without JavaScript none of this runs: Ask's form keeps its GET to /experience. Controls a module script owns
  * outside the islands wait disabled until it holds them (the row toggles, the copy cells), except Gemini's cell in
  * the "Ask your AI about me" toolbar, a link that works without script: earlyGemini copies for it until then.
@@ -13,6 +14,7 @@
  * Each function is written to stand alone: its source text is the script, so it may not reach for anything outside
  * its own body. pauseWhileUnseen comes in as an argument, as its own source text.
  */
+import { bindTopicIndex } from '../components/contact/topic-index';
 import { bindStationLink } from '../components/home/station-link';
 import { pauseWhileUnseen } from './pause-unseen';
 
@@ -208,4 +210,4 @@ export function earlyToolbar(): void {
 export const EARLY_GEMINI_SCRIPT = `(${earlyGemini.toString()})();`;
 export const EARLY_ASK_SCRIPT = `(${earlyAsk.toString()})(${pauseWhileUnseen.toString()});(${bindStationLink.toString()})(document);(${earlyToolbar.toString()})();`;
 export const EARLY_COLLAB_SCRIPT = `(${earlyCollab.toString()})();`;
-export const EARLY_CONTACT_SCRIPT = `(${earlyContact.toString()})(${pauseWhileUnseen.toString()});`;
+export const EARLY_CONTACT_SCRIPT = `(${earlyContact.toString()})(${pauseWhileUnseen.toString()});(${bindTopicIndex.toString()})(document);`;

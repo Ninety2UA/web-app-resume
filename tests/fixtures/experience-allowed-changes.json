@@ -38,7 +38,7 @@
     {
       "id": "closing-call-to-action",
       "source": "the build plan's open question on the closing call to action, answered yes on 2026-11-26",
-      "summary": "The closing call to action goes; the shared close at the end of every page (\"solving.\" on Experience) replaces it.",
+      "summary": "The closing call to action goes; the shared close at the end of every page (\"looking for.\" on Experience, ruling 229) replaces it.",
       "remove": ["Interested in working together?", "View Collaboration Services", "Get in Touch"],
       "removeLinks": ["#collaboration", "#contact"]
     },

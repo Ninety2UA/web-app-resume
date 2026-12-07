@@ -33,7 +33,14 @@ export const BOOK_A_CALL: Link = { label: 'Book a call', href: CHANNELS.call.hre
 export const EMAIL_ME: Link = { label: 'Email me', href: CHANNELS.email.href };
 
 export interface ContactPage {
-  readonly hero: { readonly title: string; readonly lead: string; readonly actions: readonly Link[] };
+  readonly hero: {
+    readonly title: string;
+    readonly lead: string;
+    readonly actions: readonly Link[];
+    /** The topic index under the buttons, from 1440 px (ruling 226): its heading and the hint beside it. The topics are
+     * the form's own (form.topics.options), each a link that opens Send a Message with that topic chosen. */
+    readonly topics: { readonly heading: string; readonly hint: string };
+  };
   /** The hero computer, Contact edition: a still frame of the drafter at work. */
   readonly computer: ComputerLabels & {
     readonly apps: readonly string[];
@@ -139,6 +146,7 @@ export const contact: ContactPage = {
     title: 'Contact',
     lead: "Tell me what you're working on.",
     actions: [BOOK_A_CALL, EMAIL_ME],
+    topics: { heading: 'Start with a topic', hint: 'Pick one, then write' },
   },
   computer: {
     title: 'Contact',

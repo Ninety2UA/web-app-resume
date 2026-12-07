@@ -31,6 +31,11 @@
   .contact-hero__visual {
     padding-top: 32px;
   }
+  /* the topic index (ruling 226) shows only from 1440 px, below; narrower, the computer follows the buttons and there
+     is no space for it (Round 8's phone board) */
+  .contact-topic-index {
+    display: none;
+  }
 
   /* ---------- buttons: the filled and the outlined 48 px button ---------- */
   .contact-button {
@@ -1648,6 +1653,81 @@
     10% { opacity: 0; transform: scale(0.55); }
     42.22% { opacity: 0; transform: scale(0.55); animation-timing-function: cubic-bezier(0.25, 1, 0.5, 1); }
     66.67%, 100% { opacity: 1; transform: scale(1); }
+  }
+
+  /* ---------- from 1440 px: the topic index under the hero buttons (ruling 226, Round 8's board C) ----------
+     From 1440 px the computer stops growing (704 x 488) and ends 674 px down the page at every width; the hero's text
+     column stretches to it and the index sits at its foot, so the last row's line meets the computer's bottom edge.
+     The ten topics run down two columns of five, in the form's order. Nothing moves: the hover is the line kind of
+     hover.css (the square fills, a 2 px line under the words), at once, and a key's focus fills the square too. */
+  @media (min-width: 90rem) {
+    .contact-hero__text {
+      display: flex;
+      flex-direction: column;
+      align-self: stretch;
+    }
+    .contact-topic-index {
+      display: block;
+      margin-top: auto;
+      padding-top: 32px;
+    }
+    .contact-topic-index__head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 12px;
+      border-bottom: var(--d1-frame) solid var(--d1-ink);
+    }
+    .contact-topic-index__title {
+      color: var(--d1-ink);
+      font: 500 14px/20px var(--d1-font-sans);
+    }
+    .contact-topic-index__hint {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--d1-muted);
+      font: 450 14px/20px var(--d1-font-sans);
+    }
+    .contact-topic-index__hint svg {
+      flex: none;
+    }
+    .contact-topic-index__list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: repeat(5, auto);
+      grid-auto-flow: column;
+      column-gap: 24px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .contact-topic-index__link {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 44px;
+      padding-block: 12px 11px;
+      border-bottom: var(--d1-frame) solid var(--d1-hair);
+      color: var(--d1-ink);
+      font: 500 14px/20px var(--d1-font-sans);
+      letter-spacing: -0.01em;
+      text-decoration: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .contact-topic-index__square {
+      flex: none;
+      width: 6px;
+      height: 6px;
+      background: var(--d1-hair-strong);
+    }
+    .contact-topic-index__label {
+      min-width: 0;
+    }
+    .contact-topic-index__link:focus-visible .contact-topic-index__square {
+      background: var(--d1-accent);
+    }
   }
 
   /* reduced motion: no slide, no stream, no climb; the draft appears whole and "Drafting…" carries the state */

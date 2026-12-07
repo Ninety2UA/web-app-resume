@@ -58,7 +58,7 @@ describe('the close on every page', () => {
   it.each([
     ['/', 'working on.', [['Book a call', BOOKING], ['Email me', EMAIL]]],
     ['/collaboration', 'hiring for.', [['Book a call', BOOKING], ['Email me', EMAIL]]],
-    ['/experience', 'solving.', [['Book a call', BOOKING], ['Resume (PDF)', RESUME]]],
+    ['/experience', 'looking for.', [['Book a call', BOOKING], ['Resume (PDF)', RESUME]]],
     ['/projects', 'building.', [['Book a call', BOOKING], ['Email me', EMAIL]]],
     ['/blog', 'thinking.', [['Book a call', BOOKING], ['Email me', EMAIL]]],
     ['/contact', 'looking for.', []],

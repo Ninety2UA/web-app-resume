@@ -160,7 +160,8 @@
     .s1p__signal,
     .s1p__day--today,
     .s1p__tint--day,
-    .s1p__mark {
+    .s1p__mark,
+    .contact-topic-index__square {
       forced-color-adjust: none;
       background: CanvasText;
     }

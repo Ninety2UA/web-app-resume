@@ -140,6 +140,18 @@ describe('the built Contact page', () => {
     expect(close.querySelectorAll('[data-close-actions]').length).toBe(0);
     expect(close.querySelectorAll('.close__strip a').length).toBe(4);
   });
+
+  it("puts the form's ten topics under the hero buttons, each a link that opens Send a Message with it chosen (ruling 226)", () => {
+    const index = doc.querySelector('main .contact-hero .contact-topic-index')!;
+    expect(text(index.querySelector('h2'))).toBe('Start with a topic');
+    expect(text(index.querySelector('.contact-topic-index__hint'))).toBe('Pick one, then write');
+    const links = [...index.querySelectorAll('a[data-topic-link]')];
+    const chips = [...doc.querySelectorAll('#send-a-message .contact-chip')].map((chip) => chip.getAttribute('data-label'));
+    expect(links.map((a) => text(a))).toEqual(chips);
+    expect(links.map((a) => a.getAttribute('data-topic-link'))).toEqual(chips);
+    expect(links[0]!.getAttribute('href')).toBe('/contact?topic=ai-agents-and-automation#send-a-message');
+    expect(links.at(-1)!.getAttribute('href')).toBe('/contact?topic=other#send-a-message');
+  });
 });
 
 describe('Contact in a browser', { timeout: 20000 }, () => {
@@ -630,6 +642,64 @@ describe('Contact in a browser', { timeout: 20000 }, () => {
     await hydrate(page);
     await page.waitForTimeout(200);
     expect(await page.$$eval('.contact-chip[aria-pressed="true"]', (els: Element[]) => els.map((el) => el.getAttribute('data-label')))).toEqual(['Data and analytics']);
+    await page.close();
+  });
+
+  it("from 1440 px the topic index's last line meets the computer's bottom edge; narrower it is not there and the hero is as before", async () => {
+    for (const [width, shown] of [[1920, true], [1440, true], [1366, false], [1024, false], [390, false]] as const) {
+      const page = await browser.newPage({ viewport: { width, height: 900 } });
+      await page.goto(`${origin}/contact`);
+      const box = await page.evaluate(() => {
+        const bottom = (s: string) => {
+          const el = document.querySelector(s);
+          return el ? Math.round(el.getBoundingClientRect().bottom + scrollY) : null;
+        };
+        const labels = [...document.querySelectorAll('.contact-topic-index__label')].map((l) => Math.round(l.getBoundingClientRect().height));
+        return {
+          shown: getComputedStyle(document.querySelector('.contact-topic-index')!).display !== 'none',
+          index: bottom('.contact-topic-index'),
+          computer: bottom('.computer--desk'),
+          hero: bottom('.contact-hero'),
+          lines: [...new Set(labels)],
+        };
+      });
+      expect(box.shown, `${width}`).toBe(shown);
+      if (shown) {
+        expect(box.index, `${width}`).toBe(box.computer);
+        // the index adds nothing to the hero's height, and every topic stays on one line
+        expect(box.hero, `${width}`).toBe(box.computer);
+        expect(box.lines, `${width}`).toEqual([20]);
+      }
+      await page.close();
+    }
+  });
+
+  it("a topic pressed in the index before any of the page's module scripts arrive chooses its chip, lands on Send a Message, and the island keeps it", async () => {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    let release!: () => void;
+    const gate = new Promise<void>((done) => (release = done));
+    await page.route('**/_astro/**/*.js', async (route: Route) => {
+      await gate;
+      await route.continue();
+    });
+    await page.goto(`${origin}/contact`, { waitUntil: 'commit' });
+    await page.waitForSelector('#send-a-message .contact-chip');
+    await page.click('a[data-topic-link="Measurement and attribution"]');
+    await page.waitForFunction(() => Math.abs(document.getElementById('send-a-message')!.getBoundingClientRect().top - 64) < 2);
+    expect(page.url()).toBe(`${origin}/contact`);
+    expect(await page.$$eval('.contact-chip[aria-pressed="true"]', (els: Element[]) => els.map((el) => el.getAttribute('data-label')))).toEqual(['Measurement and attribution']);
+    expect(await page.evaluate(() => document.activeElement?.getAttribute('data-label'))).toBe('Measurement and attribution');
+    release();
+    await page.waitForFunction(() => document.querySelector('.contact-send button')?.getAttribute('type') === 'submit', null, { timeout: 8000 });
+    await page.waitForTimeout(200);
+    expect(await page.$$eval('.contact-chip[aria-pressed="true"]', (els: Element[]) => els.map((el) => el.getAttribute('data-label')))).toEqual(['Measurement and attribution']);
+    // after hydration a press on another topic moves the choice, and pressing it again keeps it
+    await page.evaluate(() => scrollTo(0, 0));
+    await page.click('a[data-topic-link="Workshops"]');
+    await page.evaluate(() => scrollTo(0, 0));
+    await page.click('a[data-topic-link="Workshops"]');
+    await page.waitForTimeout(200);
+    expect(await page.$$eval('.contact-chip[aria-pressed="true"]', (els: Element[]) => els.map((el) => el.getAttribute('data-label')))).toEqual(['Workshops']);
     await page.close();
   });
 

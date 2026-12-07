@@ -271,9 +271,14 @@
         }
       }
       .ledger__link:hover .ledger__name,
-      .phone-menu__foot a:hover {
+      .phone-menu__foot a:hover,
+      .contact-topic-index__link:hover .contact-topic-index__label {
         text-decoration: underline 2px var(--hover);
         text-underline-offset: 4px;
+      }
+      /* a topic in Contact's index fills its square as its words are underlined (ruling 226) */
+      .contact-topic-index__link:hover .contact-topic-index__square {
+        background: var(--hover);
       }
       .phone-menu__pages a:hover [data-phone-menu-label] {
         text-decoration: underline 2px var(--hover);
