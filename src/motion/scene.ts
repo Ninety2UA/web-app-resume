@@ -153,15 +153,14 @@ export function mountScene(root: Element, scene: Scene, options: MountOptions = 
     }).observe(root);
   }
   if (!inView) {
-    // what is on screen is measured below the sticky header, which covers the top of it (Sol, round 26)
+    // what is on screen is measured below the sticky header, which covers the top of it
     const observer = observeBelowHeader(
       doc,
       win,
       (entries: IntersectionObserverEntry[]) => {
         for (const entry of entries) {
           const screen = entry.rootBounds?.height ?? win.innerHeight;
-          // a screen the menu or the sheet covers whole is no screen: nothing on it is seen, and nothing arms (Neon,
-          // round 28: on a phone turned on its side the open menu left a screen 0 px tall, which armed every scene)
+          // a screen the menu or the sheet covers whole is no screen: nothing on it is seen, and nothing arms
           const share = entry.isIntersecting && screen >= 1 ? entry.intersectionRatio : 0;
           // a part taller than the screen can show `armAt` of (on a short phone, or a phone turned on its side) arms at
           // 90% of the share the screen can show instead, so it still starts

@@ -12,10 +12,12 @@
  * the "Ask your AI about me" toolbar, a link that works without script: earlyGemini copies for it until then.
  *
  * Each function is written to stand alone: its source text is the script, so it may not reach for anything outside
- * its own body. pauseWhileUnseen comes in as an argument, as its own source text.
+ * its own body. pauseWhileUnseen, and the glide's watch and landing (glide.ts), come in as arguments, as their own
+ * source text.
  */
 import { bindTopicIndex } from '../components/contact/topic-index';
 import { bindStationLink } from '../components/home/station-link';
+import { landGlide, watchGlide } from './glide';
 import { pauseWhileUnseen } from './pause-unseen';
 
 type Pause = (el: Element | null | undefined) => unknown;
@@ -208,6 +210,6 @@ export function earlyToolbar(): void {
 }
 
 export const EARLY_GEMINI_SCRIPT = `(${earlyGemini.toString()})();`;
-export const EARLY_ASK_SCRIPT = `(${earlyAsk.toString()})(${pauseWhileUnseen.toString()});(${bindStationLink.toString()})(document);(${earlyToolbar.toString()})();`;
+export const EARLY_ASK_SCRIPT = `(${earlyAsk.toString()})(${pauseWhileUnseen.toString()});(${bindStationLink.toString()})(document,${watchGlide.toString()},${landGlide.toString()});(${earlyToolbar.toString()})();`;
 export const EARLY_COLLAB_SCRIPT = `(${earlyCollab.toString()})();`;
-export const EARLY_CONTACT_SCRIPT = `(${earlyContact.toString()})(${pauseWhileUnseen.toString()});(${bindTopicIndex.toString()})(document);`;
+export const EARLY_CONTACT_SCRIPT = `(${earlyContact.toString()})(${pauseWhileUnseen.toString()});(${bindTopicIndex.toString()})(document,${watchGlide.toString()},${landGlide.toString()});`;

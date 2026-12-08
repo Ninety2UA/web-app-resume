@@ -410,13 +410,13 @@ export function mountDrawings(
   let screen: number | undefined;
   if (observed) {
     const whole = (el: Element) => (share.get(el) ?? 0) >= 0.999;
-    // what is on screen is measured below the sticky header, which covers the top of it (Sol, round 26)
+    // what is on screen is measured below the sticky header, which covers the top of it
     const io = observeBelowHeader(
       doc,
       win,
       (entries: IntersectionObserverEntry[]) => {
         for (const e of entries) share.set(e.target, e.isIntersecting ? e.intersectionRatio : 0);
-        // the screen's height below the header: what a unit must fit in to be seen whole (Astra, round 27)
+        // the screen's height below the header: what a unit must fit in to be seen whole
         const bounds = entries[entries.length - 1].rootBounds;
         if (bounds) screen = bounds.height;
         // a story stops off screen: a drawing that leaves the screen mid-story goes back to its still, even while the
@@ -426,7 +426,7 @@ export function mountDrawings(
           // gone, or cut by the screen's edge when it began whole (one of a tall grid may begin partly seen)
           const seen = share.get(el) ?? 0;
           if (slots[i].run && (seen === 0 || (slots[i].whole && seen < 0.999))) {
-            // cut before its middle, it was not seen: it plays again when it comes back (Fable, round 24)
+            // cut before its middle, it was not seen: it plays again when it comes back
             if (vt - slots[i].playStart < ds[i].story.end / 2) slots[i].played = false;
             slots[i].run = false;
             render(i);
@@ -436,13 +436,12 @@ export function mountDrawings(
         if (left) update();
         begin();
       },
-      // 0.999 as well as 1: the line a story stops at has to be one the observer reports crossing (Fable and Astra,
-      // round 32: a first report of 0.9997 and nothing more as the header covered most of the drawing)
+      // 0.999 as well as 1: the line a story stops at has to be one the observer reports crossing
       { threshold: [0, 0.999, 1] },
     );
     for (const svg of svgs) io.observe(svg);
     /** Starts the wave over what is seen whole and has not played. A hidden tab starts nothing: its drawings wait for
-     * it to be shown (Neon, round 26), as the Projects rows do. */
+     * it to be shown, as the Projects rows do. */
     function begin() {
       if (reduce.matches || doc.hidden) return;
       // the desktop's grid is one unit, seen whole once its first and last drawings are; on the phone each drawing is
@@ -463,7 +462,7 @@ export function mountDrawings(
     }
     // shown again, what waited plays (a story under way when the tab was hidden only paused: update() below)
     doc.addEventListener('visibilitychange', () => doc.hidden || begin());
-    // reduced motion switched off: what is whole on screen and has not played plays now (Neon, Sol, Astra, round 27)
+    // reduced motion switched off: what is whole on screen and has not played plays now
     reduce.addEventListener?.('change', () => reduce.matches || begin());
     // the section's time runs only while some of it is on screen
     observeBelowHeader(
@@ -489,7 +488,7 @@ export function mountDrawings(
         const s = slots[i];
         if (s.run || reduce.matches || doc.documentElement.hasAttribute('data-touch')) return;
         // never unseen: not in a hidden tab, not for a drawing off the screen (the cell can reach past it)
-        // nor cut by the screen's edge: the whole drawing on screen, as a story plays on scroll-in (Astra, round 25)
+        // nor cut by the screen's edge: the whole drawing on screen, as a story plays on scroll-in
         if (doc.hidden || (observed && (share.get(svgs[i]) ?? 0) < 0.999)) return;
         Object.assign(s, { run: true, played: true, preStart: vt, playStart: vt + PRE, whole: true });
         render(i);

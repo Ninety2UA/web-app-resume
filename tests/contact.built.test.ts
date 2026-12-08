@@ -837,40 +837,6 @@ describe('Contact in a browser', { timeout: 20000 }, () => {
     return { a, b: await page.evaluate(() => scrollY) };
   };
 
-  it('a wheel turned up during the topic jump stops it there, and the page is the visitor\'s (Astra and Sol, round 42)', async () => {
-    const { page, errors } = await open({});
-    await page.evaluate(() => scrollTo(0, 0));
-    await page.waitForTimeout(100);
-    await page.evaluate(() => {
-      const stops: number[] = ((window as unknown as { stops: number[] }).stops = []);
-      const native = window.scrollTo.bind(window);
-      window.scrollTo = ((options: ScrollToOptions) => {
-        if (options?.behavior === 'instant') stops.push(scrollY);
-        return native(options);
-      }) as typeof window.scrollTo;
-    });
-    await page.click('a[data-topic-link="Other"]');
-    await page.waitForTimeout(120);
-    await page.mouse.move(700, 450);
-    await page.mouse.wheel(0, -400);
-    await page.waitForTimeout(900);
-    // the form did not come up under the header: the page stayed where the wheel took it, no lower than where the
-    // takeover stopped it (its first instant scroll). How far short of the form depends on how far the glide had got,
-    // which a slow first run moves (a fixed 300 px failed once in 8 runs on 48eb2801c, once in 5 on round 43's fixes)
-    const { stops, end, top } = await page.evaluate(() => ({
-      stops: (window as unknown as { stops: number[] }).stops,
-      end: scrollY,
-      top: Math.round(document.getElementById('send-a-message')!.getBoundingClientRect().top),
-    }));
-    expect(stops.length).toBeGreaterThan(0);
-    expect(end).toBeLessThanOrEqual(stops[0]!);
-    expect(top).toBeGreaterThan(80);
-    const { a, b } = await stillAt(page);
-    expect(b).toBe(a);
-    expect(errors).toEqual([]);
-    await page.close();
-  });
-
   it('a wheel turned mostly sideways during the jump leaves it running, so reduced motion lands it at once (Sol, round 42)', async () => {
     const { page, errors } = await open({});
     await page.evaluate(() => scrollTo(0, 0));
@@ -1672,12 +1638,15 @@ describe('Contact in a browser', { timeout: 20000 }, () => {
         await page.waitForTimeout(80);
         await page.mouse.wheel(0, delta);
         await page.waitForTimeout(900);
-        const { stops, end, dest } = await page.evaluate(() => ({
+        const { stops, end, dest, top } = await page.evaluate(() => ({
           stops: (window as unknown as { stops: number[] }).stops,
           end: scrollY,
           dest: Math.round(document.getElementById('send-a-message')!.getBoundingClientRect().top + scrollY) - 64,
+          top: Math.round(document.getElementById('send-a-message')!.getBoundingClientRect().top),
         }));
         expect(stops.length).toBeGreaterThan(0);
+        // a turn of 400 leaves the form below the header: the page stayed where the wheel took it
+        if (delta === -400) expect(top).toBeGreaterThan(80);
         const from = stops[0]!;
         if (delta < 0) expect(end, `stopped at ${from}, landing ${dest}`).toBeLessThanOrEqual(from);
         else expect(end, `stopped at ${from}, landing ${dest}`).toBeLessThanOrEqual(from + delta + 40);

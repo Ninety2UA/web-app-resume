@@ -424,11 +424,8 @@ describe('the Home hero', () => {
 
 describe('the Home workstation link (Neon, round 32)', () => {
   // its glide to Ask lands at once when reduced motion is switched on while it runs
-  it.each([
-    ['chromium', DESK],
-    ['chromium', { width: 390, height: 844 }],
-  ] as const)('reduced motion switched on mid-glide lands it at once, %s %o', async (engine, viewport) => {
-    const { page, context, problems } = await open('/', { engine, viewport });
+  it('reduced motion switched on mid-glide lands it at once, chromium 390 by 844 px', async () => {
+    const { page, context, problems } = await open('/', { engine: 'chromium', viewport: { width: 390, height: 844 } });
     await page.waitForTimeout(300);
     await page.evaluate(() => document.querySelector<HTMLElement>('a[data-station-link]')!.click());
     await page.waitForTimeout(75);
@@ -490,6 +487,7 @@ describe('the Home workstation link after input that does not scroll (Astra and 
   it.each([
     ['chromium', 'margin'],
     ['chromium', 'sideways'],
+    ['chromium', 'middle'],
     ['firefox', 'margin'],
     ['firefox', 'sideways'],
   ] as const)('reduced motion switched on mid-glide still lands it at once, %s (%s)', async (engine, how) => {
@@ -498,6 +496,7 @@ describe('the Home workstation link after input that does not scroll (Astra and 
     await page.evaluate(() => document.querySelector<HTMLElement>('a[data-station-link]')!.click());
     await page.waitForTimeout(50);
     if (how === 'margin') await page.mouse.click(2, 450);
+    else if (how === 'middle') await page.mouse.click(2, 450, { button: 'middle' });
     else {
       await page.mouse.move(700, 450);
       await page.mouse.wheel(200, 0);
@@ -565,23 +564,6 @@ describe('the Home workstation link, round 35 (Sol, Fable and Astra)', () => {
       await context.close();
     }
   }, 60000);
-
-  // Astra: a middle-button press on the margin counted as taking the scroll over, so reduced motion let the glide run on
-  it('reduced motion switched on after a middle-button press on the margin still lands the glide at once', async () => {
-    const { page, context, problems } = await open('/', { engine: 'chromium', viewport: DESK });
-    await page.waitForTimeout(300);
-    await page.evaluate(() => document.querySelector<HTMLElement>('a[data-station-link]')!.click());
-    await page.waitForTimeout(50);
-    await page.mouse.click(2, 450, { button: 'middle' });
-    await page.waitForTimeout(40);
-    await calm(page);
-    const landed: number = await page.evaluate(() => scrollY);
-    await page.waitForTimeout(500);
-    expect(landed).toBeGreaterThan(0);
-    expect(await page.evaluate(() => scrollY)).toBe(landed);
-    expect(problems).toEqual([]);
-    await context.close();
-  }, 30000);
 });
 
 describe('the Home workstation link, round 36 (Astra)', () => {

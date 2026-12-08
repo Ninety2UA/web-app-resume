@@ -463,7 +463,7 @@ export function toolbarLight(root: HTMLElement, options: { lap?: boolean; win?: 
   let inView = typeof win.IntersectionObserver !== 'function';
   let watching = false;
   // seen when 60% of it shows below the sticky header and the phone index bar, and outside the open phone menu and
-  // index sheet (Astra, round 28: the lap played under the open menu); the shared helper follows their sizes itself
+  // index sheet; the shared helper follows their sizes itself
   function watch() {
     if (watching || typeof win.IntersectionObserver !== 'function') return;
     watching = true;
@@ -593,7 +593,7 @@ export function toolbarLight(root: HTMLElement, options: { lap?: boolean; win?: 
   const over = (e: PointerEvent) => {
     if (e.pointerType !== 'mouse') return;
     /* Chromium follows a pen's hover with a mouse pointerover while pointer.ts still marks the pen (data-touch): not the
-       mouse (round 19). A real mouse move clears the mark first (pointer.ts listens in the capture phase), so it aims. */
+       mouse. A real mouse move clears the mark first (pointer.ts listens in the capture phase), so it aims. */
     if (e.type === 'pointerover' && doc.documentElement.hasAttribute('data-touch')) return;
     endLap(); // also over words that have a row of their own, where there is nothing to aim at
     const at = { x: e.clientX, y: e.clientY };

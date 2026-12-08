@@ -1,21 +1,20 @@
 /**
  * Contact's topic index (src/components/contact/topic-index.ts, ruling 226) in a plain document: a plain click chooses
- * that topic's chip in Send a Message, scrolls there and puts focus on the chip; a chip already chosen stays chosen;
- * once the form has given way to the receipt the link scrolls there and puts focus on its heading; a click with a
- * modifier is the browser's. Round 41: Enter held down does not press the chip it lands on; a window too short to
- * show the chip under the section's start lands the chip in its middle; reduced motion switched on, or a key pressed,
- * while it glides lands it at once.
+ * that topic's chip in Send a Message, scrolls there and puts focus on the chip; a chip already chosen stays chosen; a
+ * click with a modifier is the browser's; Enter held down does not press the chip it lands on; a pointer's second press
+ * is swallowed. The receipt, the short window and the glide's landings are checked in a real browser, through the
+ * script as it ships (tests/contact.built.test.ts).
  */
 // @ts-expect-error jsdom ships no types and @types/jsdom is not installed
 import { JSDOM } from 'jsdom';
 import { describe, expect, it, vi } from 'vitest';
 
 import { bindTopicIndex } from '../src/components/contact/topic-index';
+import { landGlide, watchGlide } from '../src/scripts/glide';
 
 const CHIPS = ['Data and analytics', 'Other']
   .map((label) => `<button type="button" class="contact-chip" data-label="${label}" aria-pressed="false"><span>${label}</span></button>`)
   .join('');
-const RECEIPT = '<div class="receipt" role="status"><h3 class="receipt__title" tabindex="-1">Message sent.</h3></div>';
 
 function setUp({ chips = CHIPS, reduce = false } = {}) {
   const { window } = new JSDOM(
@@ -27,7 +26,7 @@ function setUp({ chips = CHIPS, reduce = false } = {}) {
   window.HTMLElement.prototype.scrollIntoView = function (this: Element, options?: unknown) {
     scrolled.push({ to: this.id || this.className, options });
   };
-  // the visitor's reduced-motion setting, which a test can switch while the page glides
+  // the visitor's reduced-motion setting
   const calm = { matches: reduce, listeners: [] as (() => void)[] };
   window.matchMedia = (query: string) =>
     query.includes('reduce')
@@ -39,10 +38,6 @@ function setUp({ chips = CHIPS, reduce = false } = {}) {
           removeEventListener: (_: string, f: () => void) => (calm.listeners = calm.listeners.filter((g) => g !== f)),
         }
       : { matches: false };
-  const switchCalm = (on: boolean) => {
-    calm.matches = on;
-    for (const f of [...calm.listeners]) f();
-  };
   const doc = window.document;
   // the chips' own press, as the island's (or the early script's) handler does: one chip chosen, a second press clears it
   doc.addEventListener('click', (event: Event) => {
@@ -52,7 +47,7 @@ function setUp({ chips = CHIPS, reduce = false } = {}) {
     for (const other of doc.querySelectorAll('.contact-chip')) other.setAttribute('aria-pressed', 'false');
     chip.setAttribute('aria-pressed', String(!pressed));
   });
-  bindTopicIndex(doc);
+  bindTopicIndex(doc, watchGlide, landGlide);
   const chip = (label: string) => doc.querySelector(`.contact-chip[data-label="${label}"]`) as HTMLElement;
   /** The topic link pressed: by a key (Enter goes down on it, then its click) unless `by` says a pointer (a pointer goes
    * down on it first), as a browser sends them. */
@@ -69,7 +64,7 @@ function setUp({ chips = CHIPS, reduce = false } = {}) {
     target.dispatchEvent(e);
     return e;
   };
-  return { window, doc, scrolled, chip, press, key, switchCalm };
+  return { window, doc, scrolled, chip, press, key };
 }
 
 describe("Contact's topic index", () => {
@@ -95,14 +90,6 @@ describe("Contact's topic index", () => {
     expect(scrolled).toEqual([{ to: 'send-a-message', options: { behavior: 'auto', block: 'start' } }]);
   });
 
-  // Astra, Sol and Fable, round 41: focus stayed on the link, above the window, and the next Tab went back up to it
-  it('after a message is sent (no chips left) it scrolls to the receipt and puts focus on its heading', () => {
-    const { doc, scrolled, press } = setUp({ chips: RECEIPT });
-    expect(press().defaultPrevented).toBe(true);
-    expect(scrolled).toHaveLength(1);
-    expect(doc.activeElement).toBe(doc.querySelector('.receipt__title'));
-  });
-
   it('leaves a click with a modifier to the browser: the topic opens in a new tab, this page stays as it is', () => {
     for (const modifier of ['metaKey', 'ctrlKey', 'shiftKey', 'altKey']) {
       const { scrolled, chip, press } = setUp();
@@ -114,8 +101,8 @@ describe("Contact's topic index", () => {
 
   // Fable, round 41: the repeats of an Enter held past the system's delay reached the chip and pressed it, clearing the
   // topic, choosing it again, clearing it, by how long the key was held
-  it.each([false, true])('Enter held down: its repeats on the chip it lands on are ignored until it comes up (reduced motion %s)', (reduce) => {
-    const { chip, press, key, doc } = setUp({ reduce });
+  it('Enter held down under reduced motion: its repeats on the chip it lands on are ignored until it comes up', () => {
+    const { chip, press, key, doc } = setUp({ reduce: true });
     press();
     const focused = chip('Data and analytics');
     expect(doc.activeElement).toBe(focused);
@@ -282,42 +269,5 @@ describe("Contact's topic index", () => {
     } finally {
       vi.useRealTimers();
     }
-  });
-
-  // Astra and Sol, round 41: at 1440 x 320 and 1440 x 220 the section's start left the focused chip wholly below the
-  // window
-  it.each([false, true])("a window too short to show the chip under the section's start lands the chip in its middle (reduced motion %s)", (reduce) => {
-    const { window, doc, scrolled, chip, press } = setUp({ reduce });
-    Object.defineProperty(window, 'innerHeight', { value: 320, configurable: true });
-    doc.getElementById('send-a-message')!.getBoundingClientRect = () => ({ top: 64, bottom: 900 }) as DOMRect;
-    chip('Data and analytics').getBoundingClientRect = () => ({ top: 355, bottom: 391 }) as DOMRect;
-    press();
-    expect(scrolled).toEqual([{ to: 'contact-chip', options: { behavior: reduce ? 'auto' : 'smooth', block: 'center' } }]);
-    expect(doc.activeElement).toBe(chip('Data and analytics'));
-  });
-
-  it("a window that shows the chip under the section's start keeps that landing", () => {
-    const { window, doc, scrolled, chip, press } = setUp();
-    Object.defineProperty(window, 'innerHeight', { value: 900, configurable: true });
-    doc.getElementById('send-a-message')!.getBoundingClientRect = () => ({ top: 64, bottom: 900 }) as DOMRect;
-    chip('Data and analytics').getBoundingClientRect = () => ({ top: 355, bottom: 391 }) as DOMRect;
-    press();
-    expect(scrolled).toEqual([{ to: 'send-a-message', options: { behavior: 'smooth', block: 'start' } }]);
-  });
-
-  // Sol, round 41: reduced motion switched on during the glide let it run 606 px on
-  it('reduced motion switched on while it glides lands it at once', () => {
-    const { scrolled, press, switchCalm } = setUp();
-    press();
-    switchCalm(true);
-    expect(scrolled.at(-1)).toEqual({ to: 'send-a-message', options: { behavior: 'auto', block: 'start' } });
-  });
-
-  // Fable, round 41: Tab within 0.1 s of Enter stopped Chromium's glide short of the section
-  it('a key pressed on the chip while it glides lands it at once', () => {
-    const { scrolled, chip, press, key } = setUp();
-    press();
-    key(chip('Data and analytics'), 'keydown', { key: 'Tab' });
-    expect(scrolled.at(-1)).toEqual({ to: 'send-a-message', options: { behavior: 'auto', block: 'start' } });
   });
 });

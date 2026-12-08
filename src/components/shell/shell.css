@@ -1258,14 +1258,14 @@
   }
   @media (min-width: 64rem) {
     /* Every page's hero computer sits in the page's right half (its column), so it stops 16 px short of the page's
-       right edge (ruling 64). 50vw would count a classic scrollbar as page (round 19). The stage reads the computer's
+       right edge (ruling 64). 50vw would count a classic scrollbar as page. The stage reads the computer's
        width as a container. */
     .computer {
       width: min(704px, 100% - 16px);
       height: auto;
       aspect-ratio: 704 / 488;
       /* the unscaled stage is 488 px tall: without this the ratio's automatic minimum keeps the computer that tall,
-         and the hero with it, while it shrinks below 1440 px (round 21) */
+         and the hero with it, while it shrinks below 1440 px */
       min-height: 0;
       container-type: inline-size;
       /* everything it draws is in the stage, which clips already; Firefox keeps the unscaled stage's 704 px as page

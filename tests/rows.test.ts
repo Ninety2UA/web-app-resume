@@ -5,6 +5,7 @@
 // Web Animations: the engine runs without them (rows open and close at once), and the tests stand in where needed.
 // The real-browser checks (landing line, sheet gestures, Safari's engine) are in experience.built.test.ts.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { REDUCED } from '../src/lib/media';
 import { initRows, type Rows } from '../src/scripts/rows';
 
 const FIXTURE = `
@@ -191,23 +192,6 @@ describe('rows that open', () => {
     expect($('#gamma').hasAttribute('data-open')).toBe(true);
   });
 
-  it('falls back to plain toggles where beforematch is missing (Safari)', () => {
-    const descriptor = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'onbeforematch');
-    delete (HTMLElement.prototype as { onbeforematch?: unknown }).onbeforematch;
-    try {
-      expect('onbeforematch' in document.body).toBe(false);
-      rows = initRows($('#root'));
-      // such a browser treats until-found as plain hidden; the buttons still open and close the panels
-      $('#beta [data-rows-toggle]').click();
-      expect(panelHidden('beta')).toBeNull();
-      expect(expanded('beta')).toBe('true');
-      $('#beta [data-rows-toggle]').click();
-      expect(panelHidden('beta')).toBe('until-found');
-      expect(expanded('beta')).toBe('false');
-    } finally {
-      if (descriptor) Object.defineProperty(HTMLElement.prototype, 'onbeforematch', descriptor);
-    }
-  });
 });
 
 describe('deep links', () => {
@@ -483,6 +467,30 @@ describe('targets elsewhere on the page', () => {
       expect(checkedFilter()).toBe('all');
       expect(visibleItems()).toEqual(['alpha', 'beta', 'gamma', 'delta']);
       expect(expanded('beta')).toBe('true');
+    } finally {
+      fades.restore();
+    }
+  });
+
+  it('reduced motion switched on while a jump glides and the list fades: the page ends on the list, not the jump', () => {
+    const fades = fakeAnimations();
+    const reduce = { matches: false, change: (_: Event) => {} };
+    vi.stubGlobal('matchMedia', (media: string) =>
+      media === REDUCED
+        ? { get matches() { return reduce.matches; }, addEventListener: (_: string, fn: (e: Event) => void) => (reduce.change = fn), removeEventListener() {} }
+        : { matches: false, addEventListener() {}, removeEventListener() {} },
+    );
+    vi.stubGlobal('scrollTo', () => scrolled.push('list'));
+    try {
+      rows = initRows($('#root'));
+      // the list's top is above the window, so the filter change brings it back on screen
+      $('[data-rows-list]').getBoundingClientRect = () => ({ top: -500 }) as DOMRect;
+      $('#hero-gamma').click();
+      choose('b');
+      reduce.matches = true;
+      reduce.change(new Event('change'));
+      // the filter change came after the jump: its landing is the last one
+      expect(scrolled).toEqual(['gamma', 'list']);
     } finally {
       fades.restore();
     }

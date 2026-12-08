@@ -42,7 +42,7 @@ const WALLPAPER = '/wallpapers/w8-fog-hills.webp';
 // the JSON-LD (src/lib/structured-data.ts): /blog lists the posts and a post describes itself; the 404 page has none
 const posts = route === '/blog' ? (await getPosts()).map(postData) : [];
 const post = seo ? posts.find((p) => `${SITE_URL}/blog/${p.slug}` === seo.canonical) : undefined;
-// every page's Markdown copy, the 404 page's too (scripts/agent-files.mjs writes /404.md; round 19)
+// every page's Markdown copy, the 404 page's too (scripts/agent-files.mjs writes /404.md)
 const markdown = canonical ? markdownPath(canonical) : '/404.md';
 const jsonLd = route === '404' ? null : jsonLdText(structuredDataFor({ route, title, description, posts, post }));
 // Tools for an AI agent that uses the site in the visitor's browser (WebMCP). This inline line adds the tools' file

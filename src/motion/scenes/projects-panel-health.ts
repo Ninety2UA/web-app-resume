@@ -116,7 +116,7 @@ export const campaignHealth: LoopMaker = (svg, { w }) => {
     if (t < A.at) return X0 - 1;
     if (t < A.at + A.span) return X0 + steady(t - A.at, A.span, A.ramp) * (CUT - X0);
     // waiting at the cut, the clip's edge rests on a whole pixel: on the half pixel it left a quarter-inked speck of the
-    // lower budget's first pixel on screens under 2x (Fable, round 31)
+    // lower budget's first pixel on screens under 2x
     if (t < B.at) return CUT - 0.5;
     if (t < B.at + B.span) return CUT + steady(t - B.at, B.span, B.ramp) * (end - CUT);
     return X1 + 20;
@@ -133,7 +133,6 @@ export const campaignHealth: LoopMaker = (svg, { w }) => {
     w.attr(tail, 'transform', x(tailAt(t)));
     const d = IO(prog(t, DROP.at, DROP.span));
     // before the drop its clip rests on a whole pixel above the line's start, not on the half pixel the line starts at
-    // (Fable, round 31: a lone speck at the corner for 2.3 s of each loop)
     const dropY = t < DROP.at ? TOP - 0.5 : t >= DROP.at + DROP.span ? BOTTOM + 1 : TOP + d * fall;
     w.attr(drop, 'transform', `translate(0 ${Number(dropY.toFixed(3))})`);
     // the cut: the emerald marker grows on the corner and carries the budget down; both markers shrink into their

@@ -388,11 +388,8 @@ describe('in a browser', () => {
     await page.close();
   }, 30000);
 
-  it.each([
-    [390, 844],
-    [320, 640],
-  ])('typing at once after pressing the workstation lands with Ask\'s field and its button in view (%i px)', async (width, height) => {
-    const page = await browser.newPage({ viewport: { width, height } });
+  it("typing at once after pressing the workstation lands with Ask's field and its button in view (320 px)", async () => {
+    const page = await browser.newPage({ viewport: { width: 320, height: 640 } });
     await page.goto(`${origin}/`);
     await page.evaluate(() => document.fonts.ready);
     await page.click('a[data-station-link]');

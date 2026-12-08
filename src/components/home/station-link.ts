@@ -1,3 +1,5 @@
+import type { landGlide as LandGlide, watchGlide as WatchGlide } from '../../scripts/glide';
+
 /**
  * The Home workstation is covered by one link to the Ask section (href="#ask", so it lands there without scripts too),
  * an empty sibling stretched over the inert picture. Pressed by pointer or with Enter, it scrolls Ask into view,
@@ -10,9 +12,14 @@
  * It runs inline with Home's early presses (EARLY_ASK_SCRIPT, src/scripts/early-presses.ts), so a press in the moment
  * after the first paint, before the page's module scripts arrive on a slow phone, focuses the field too; that script
  * is its only owner. A listener on the document, so it holds before the link is parsed. Written to stand alone: its
- * source text is the script, so it may not reach for anything outside its own body.
+ * source text is the script, so it may not reach for anything outside its own body; the glide's watch and landing
+ * (src/scripts/glide.ts) come in as arguments, as their own source text.
  */
-export function bindStationLink(doc: Document): void {
+export function bindStationLink(
+  doc: Document,
+  watchGlide: typeof WatchGlide,
+  landGlide: typeof LandGlide,
+): void {
   doc.addEventListener('click', (event) => {
     const link = (event.target as Element | null)?.closest?.('a[data-station-link]');
     const section = doc.getElementById('ask');
@@ -30,7 +37,6 @@ export function bindStationLink(doc: Document): void {
        The section's start sits under the sticky bar (the root's scroll-padding-top). */
     const form = field.closest('form') ?? field;
     // measured at each landing, so a window resized or turned on its side during the glide lands by its new size
-    // (Astra, round 35: the field 134 px below a window shrunk from 640 to 256 px)
     const go = (behavior: ScrollBehavior) => {
       const pad = view ? parseFloat(view.getComputedStyle(doc.documentElement).scrollPaddingTop) || 0 : 0;
       const fits = form.getBoundingClientRect().bottom - section.getBoundingClientRect().top + pad <= (view?.innerHeight ?? 0);
@@ -39,112 +45,33 @@ export function bindStationLink(doc: Document): void {
     };
     go(reduce ? 'auto' : 'smooth');
     field.focus({ preventScroll: true });
-    if (reduce) return;
+    // without a window there is no reduced-motion setting to read, so `reduce` is true there too
+    if (reduce || !view) return;
     // a key pressed while the smooth scroll still runs would stop it short (the browser brings the caret into view
     // where it is), leaving Ask's button below the screen: the first key lands the jump at once instead. Time ends the
-    // wait, never scrollend: on a slow phone the end of an earlier scroll is reported only after the press
-    // reduced motion switched on while it glides lands it at once too (Neon, round 32: it glided 1,665 px on)
-    // landed again a frame later: Chrome could still carry the page up to 200 px past Ask after the first landing, with
-    // the field off a short screen (Fable, round 34). Not when the key took focus away (Shift+Tab back to the link):
-    // the browser brings the newly focused link into view, and landing at Ask again left it 1,277 px above the screen
-    // (Sol and Fable, round 35)
+    // wait, never scrollend: on a slow phone the end of an earlier scroll is reported only after the press.
+    // Not landed again when the key took focus away (Shift+Tab back to the link): the browser brings the newly focused
+    // link into view
     const land = () => {
       done();
-      go('auto');
-      view?.requestAnimationFrame(() => {
-        if (doc.activeElement === field) go('auto');
-      });
-      /* Chrome can still move the page by the glide's last step after a key has moved focus on (Tab twice), leaving
-         the newly focused control behind the sticky header (Sol, round 36): for a moment after the landing, whatever
-         takes focus is brought clear of the header two frames later */
-      const settle = (e: Event) =>
-        view?.requestAnimationFrame(() => view.requestAnimationFrame(() => clear(e.target)));
-      doc.addEventListener('focusin', settle);
-      settle({ target: doc.activeElement } as unknown as Event);
-      setTimeout(() => doc.removeEventListener('focusin', settle), 600);
+      landGlide(view, go, () => doc.activeElement === field, field);
     };
-    const clear = (el: EventTarget | null) => {
-      if (!view || !(el instanceof view.Element) || el === field || el === doc.body) return;
-      const pad = parseFloat(view.getComputedStyle(doc.documentElement).scrollPaddingTop) || 0;
-      const box = el.getBoundingClientRect();
-      if (box.top < pad - 1 || box.bottom > view.innerHeight + 1) el.scrollIntoView({ block: 'nearest' });
-    };
-    // a window resized during the glide lands by its new size
     const resized = () => go(calm?.matches ? 'auto' : 'smooth');
     const calmed = () => {
       if (calm?.matches) land();
     };
-    // over once it has arrived (the page still for 200 ms) or once the visitor takes the scroll over after it began (a
-    // wheel turned up or down, a finger dragging, the middle button or a press on the page's scrollbar): then the page is
-    // theirs, and reduced motion switched on later pulls nothing back to Ask (Sol, Astra and Fable, round 33: 550 px). A
-    // press on the page or its margin (the middle button's too) and a sideways wheel leave the glide running, so it
-    // still lands (Astra and Sol, rounds 34 and 35), and so does a wheel turned mostly sideways (Sol, Contact's round 42:
-    // 250 px sideways and 2 down counted as taking over). Taking over stops the browser's own smooth scroll where it is,
-    // so the visitor's input moves the page from there (Astra and Sol, Contact's round 42: Chromium and WebKit carried
-    // the page on to Ask after a wheel turned up). The same rule as the row pages' takesOver (src/scripts/rows.ts) and
-    // Contact's topic index, written out here to stand alone.
-    const began = event.timeStamp;
-    // Firefox takes an instant scroll to where the page already is as nothing to do and lets its smooth scroll run on,
-    // adding the wheel to where that was going (Astra, Contact's round 43): a pixel's move first stops it
-    const stop = () => {
-      if (!view) return;
-      const { scrollX: x, scrollY: y } = view;
-      view.scrollTo({ left: x, top: y >= 1 ? y - 1 : y + 1, behavior: 'instant' });
-      view.scrollTo({ left: x, top: y, behavior: 'instant' });
-    };
-    let still = setTimeout(() => done(), 300);
-    const moved = () => {
-      clearTimeout(still);
-      still = setTimeout(() => done(), 200);
-    };
-    // where a finger came down: it takes the scroll over once it has moved mostly up or down, not sideways (Astra,
-    // round 36)
-    let from: { x: number; y: number } | null = null;
-    const touched = (e: Event) => {
-      const at = (e as TouchEvent).touches?.[0];
-      from = at ? { x: at.clientX, y: at.clientY } : null;
-    };
-    const took = (e: Event) => {
-      if (e.timeStamp <= began) return;
-      if (e.type === 'touchmove') {
-        const at = (e as TouchEvent).touches?.[0];
-        const dy = at && from ? Math.abs(at.clientY - from.y) : 0;
-        if (at && from && dy > 10 && dy > Math.abs(at.clientX - from.x)) {
-          stop();
-          done();
-        }
-        return;
-      }
-      const root = doc.documentElement;
-      const press = e as PointerEvent;
-      const wheel = e as WheelEvent;
-      const over =
-        e.type === 'wheel'
-          ? Math.abs(wheel.deltaY) > Math.abs(wheel.deltaX) && !wheel.ctrlKey
-          : (press.pointerType !== 'touch' && (press.clientX >= root.clientWidth || press.clientY >= root.clientHeight));
-      if (over) {
-        stop();
-        done();
-      }
-    };
+    const watch = watchGlide(view);
     const done = () => {
       field.removeEventListener('keydown', land);
       field.removeEventListener('beforeinput', land);
       calm?.removeEventListener?.('change', calmed);
-      view?.removeEventListener('resize', resized);
-      view?.removeEventListener('touchstart', touched, true);
-      view?.removeEventListener('scroll', moved);
-      for (const type of ['wheel', 'touchmove', 'pointerdown']) view?.removeEventListener(type, took, true);
-      clearTimeout(timer);
-      clearTimeout(still);
+      view.removeEventListener('resize', resized);
+      watch.dispose();
     };
     field.addEventListener('keydown', land);
     field.addEventListener('beforeinput', land);
     calm?.addEventListener?.('change', calmed);
-    view?.addEventListener('resize', resized);
-    view?.addEventListener('touchstart', touched, { passive: true, capture: true });
-    view?.addEventListener('scroll', moved, { passive: true });
-    for (const type of ['wheel', 'touchmove', 'pointerdown']) view?.addEventListener(type, took, { passive: true, capture: true });
-    const timer = setTimeout(done, 1500);
+    view.addEventListener('resize', resized);
+    watch.arm(event.timeStamp, done, 1500);
   });
 }

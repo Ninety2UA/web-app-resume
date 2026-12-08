@@ -250,8 +250,7 @@
     }
   }
 
-  /* print: the open menu stays off the page, as the index does (Astra, round 32: its fixed panel printed again over the
-     career history on every page) */
+  /* print: the open menu stays off the page, as the index does */
   @media print {
     .phone-menu,
     .phone-menu__panel,

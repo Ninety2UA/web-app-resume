@@ -110,7 +110,7 @@
   }
   /* Chrome ends a line between "the" and "growth" on the narrowest phones, and between "and" and "automation" on a
      desktop (Hero.astro). "and automation, from" is held as one: with Geist's stand-in (an optional font that has not
-     arrived) Firefox otherwise ends the phone's lines at "build" and "automation," (Sol and Astra, round 27) */
+     arrived) Firefox otherwise ends the phone's lines at "build" and "automation," */
   @media (max-width: 353px) {
     .home-hero__sentence .keep ~ .keep {
       white-space: normal;
@@ -1413,7 +1413,7 @@
         font-size: 13px;
       }
       /* the widest label: in Firefox, Geist's stand-in (while the font loads, or if it never does) sets it a pixel
-         wider, so it keeps one pixel less of its pad and stays more than 6 px from the screen's edge (Astra, round 26) */
+         wider, so it keeps one pixel less of its pad and stays more than 6 px from the screen's edge */
       .home-station__icon[data-app='pmos'] .home-station__name {
         padding-inline: 5px;
       }

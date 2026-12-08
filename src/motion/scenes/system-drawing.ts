@@ -394,9 +394,8 @@ function drawingScene(name: string, root: Element, build: (root: Element) => Rou
     if (!round) return;
     const { loop, end, stations, score } = round;
     /* the part of the drawing between what covers the top of the screen (the menu bar, on phones the section bar and
-       an open menu, from 1024 px Collaboration's stuck tab row: Astra, round 38) and what covers its foot (an open
-       section sheet), in the drawing's own pixels: the job behind the open menu or the sheet is out of sight too
-       (Astra, round 39) */
+       an open menu, from 1024 px Collaboration's stuck tab row) and what covers its foot (an open
+       section sheet), in the drawing's own pixels: the job behind the open menu or the sheet is out of sight too */
     const covered = coveredEdges(root.ownerDocument, win);
     const top = ((covered.top - box.top) * round.height) / box.height;
     const bottom = ((covered.bottom - box.top) * round.height) / box.height;

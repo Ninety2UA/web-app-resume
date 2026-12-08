@@ -42,9 +42,8 @@ export function holdEntrance(doc: Document, options: { win?: Window } = {}): voi
   }
   reduced.addEventListener?.('change', end);
   if (reduced.matches || typeof win.IntersectionObserver !== 'function') return;
-  // the screen begins at the sticky header's bottom edge: a row under the opaque header is not seen (Astra, round 28: a
-  // page opened at #ask finished its title's rise under the header). The open phone menu hangs from the header and
-  // covers what is under it too, through its closing roll (Sol, Astra and Neon, round 29); both are read again on a
+  // the screen begins at the sticky header's bottom edge: a row under the opaque header is not seen. The open phone
+  // menu hangs from the header and covers what is under it too, through its closing roll; both are read again on a
   // resize and as the menu opens, grows and rolls up
   const header = doc.querySelector<HTMLElement>('.site-header');
   const menu = doc.querySelector<HTMLElement>('[data-phone-menu-panel]');
@@ -81,7 +80,7 @@ export function holdEntrance(doc: Document, options: { win?: Window } = {}): voi
         update();
       },
       // a row whose edge only touches the screen's reports a share of 0, and with no threshold above 0 Firefox reports
-      // nothing more as it comes on (Sol, round 30: the title stayed held once it was whole on screen)
+      // nothing more as it comes on
       { rootMargin: `${-inset}px 0px 0px 0px`, threshold: [0, 0.001] },
     );
     for (const row of rows) observer.observe(row);

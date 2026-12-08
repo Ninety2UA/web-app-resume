@@ -843,7 +843,7 @@
   @media (min-width: 64rem) {
     /* the text's 464 px, then the gap to the page's centre line, where the computer starts: 48 px from 1056 px up */
     /* the text on the column's left edge, the computer in the page's right half: its left edge on the page's centre
-       line, its width from that half (shell.css), so a classic scrollbar is not counted (round 20; Contact's layout) */
+       line, its width from that half (shell.css), so a classic scrollbar is not counted */
     .xp-hero {
       display: flex;
       align-items: flex-start;
@@ -1159,8 +1159,8 @@
       display: block !important;
       content-visibility: visible !important;
     }
-    /* a row caught opening or closing prints whole: its fold's height and clip, and its text's fade, are the screen's
-       (Astra, round 32: printed mid-open, Technical Apps Lead kept 2 of 26 phrases) */
+    /* a row caught opening or closing prints whole: its fold's height and clip, and its text's fade, are the
+       screen's */
     [data-rows-panel] {
       height: auto !important;
       overflow: visible !important;
@@ -1169,7 +1169,7 @@
       opacity: 1 !important;
       transform: none !important;
     }
-    /* and the list caught inside a filter's fade prints at full strength (Astra, round 33: a blank page) */
+    /* and the list caught inside a filter's fade prints at full strength */
     [data-rows-list] {
       opacity: 1 !important;
     }

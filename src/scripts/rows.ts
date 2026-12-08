@@ -55,6 +55,7 @@
  */
 
 import { DESKTOP, REDUCED } from '../lib/media';
+import { watchGlide } from './glide';
 
 const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)';
 /** A panel's height sets off at once and slows down gently: at 60 Hz no frame covers more than 15% of the way. */
@@ -140,7 +141,6 @@ export function initRows(root: HTMLElement): Rows {
     toggle.disabled = false;
   }
 
-  // ---------- panels ----------
   const running = new WeakMap<Element, Animation[]>();
   const stop = (el: Element) => {
     for (const a of running.get(el) ?? []) a.cancel();
@@ -229,84 +229,33 @@ export function initRows(root: HTMLElement): Rows {
   }
 
   /* A smooth scroll the page starts (an index jump, the filter's way back to the list) lands at once when reduced motion
-     is switched on while it glides (Sol, Astra and Neon, rounds 31 and 32). It is forgotten once it has arrived (the
-     page has not scrolled for 200 ms), once the visitor takes the scroll over (see takesOver), or after 3 s; never on
-     scrollend, which an earlier scroll can send after the glide has begun (Sol, round 32). A visitor who scrolls away
-     once it has arrived is not pulled back (Fable, round 33). */
+     is switched on while it glides. It is forgotten once it has arrived, once the visitor takes the scroll over, or
+     after 3 s (src/scripts/glide.ts). A visitor who scrolls away once it has arrived is not pulled back. */
   const SCROLL_KEYS = ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ', 'Spacebar'];
-  /* Input that takes the scroll over from a glide: a wheel turned up or down (not sideways, not a pinch), a finger
-     dragging, a press on the page's scrollbar, and a key that scrolls the page where focus stands. A press on the page
-     or its margin (the middle button's too, which leaves the glide running: Astra, round 35), a sideways wheel, Shift,
-     and Space on a button leave the browser's glide running, so the glide still lands under reduced motion (Sol and
-     Astra, rounds 33 to 35). */
-  let touchFrom: { x: number; y: number } | null = null;
-  on(win, 'touchstart', (e) => {
-    const at = (e as TouchEvent).touches?.[0];
-    touchFrom = at ? { x: at.clientX, y: at.clientY } : null;
-  }, { passive: true, capture: true });
-  const takesOver = (e: Event): boolean => {
-    // a wheel turned mostly up or down; one turned mostly sideways leaves the glide running (Sol, Contact's round 42: 250 px
-    // sideways and 2 down counted as taking over)
-    if (e.type === 'wheel') {
-      const wheel = e as WheelEvent;
-      return Math.abs(wheel.deltaY) > Math.abs(wheel.deltaX) && !wheel.ctrlKey;
-    }
-    // a finger counts once it has moved mostly up or down: a sideways swipe leaves the glide running (Astra, round 36)
-    if (e.type === 'touchmove') {
-      const at = (e as TouchEvent).touches?.[0];
-      if (!at || !touchFrom) return false;
-      const dy = Math.abs(at.clientY - touchFrom.y);
-      return dy > 10 && dy > Math.abs(at.clientX - touchFrom.x);
-    }
-    if (e.type === 'pointerdown') {
-      const press = e as PointerEvent;
-      const root = doc.documentElement;
-      return press.pointerType !== 'touch' && (press.clientX >= root.clientWidth || press.clientY >= root.clientHeight);
-    }
-    const key = (e as KeyboardEvent).key;
+  /* Here a key that scrolls the page where focus stands takes the scroll over too; Shift, and Space on a button, leave
+     the browser's glide running. */
+  const keyTakesOver = (e: KeyboardEvent): boolean => {
+    const key = e.key;
     if (!SCROLL_KEYS.includes(key)) return false;
     const at = e.target instanceof Element ? e.target : null;
     if (at?.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')) return false;
     return !((key === ' ' || key === 'Spacebar') && at?.closest('button, a[href], summary, [role="button"], [role="checkbox"], [role="radio"], [role="switch"], [role="tab"]'));
   };
+  const watch = watchGlide(win, keyTakesOver);
+  cleanups.push(watch.dispose);
   let gliding: ((behavior: ScrollBehavior) => void) | null = null;
-  let glideFrom = 0;
-  let glideTimer = 0;
-  let glideStill = 0;
   const forget = () => {
     gliding = null;
-    win.clearTimeout(glideTimer);
-    win.clearTimeout(glideStill);
+    watch.end();
   };
+  // a new scroll replaces the one gliding, so the earlier one never lands after it
   const glide = (go: (behavior: ScrollBehavior) => void) => {
+    forget();
     if (reduced()) return go('auto');
     go('smooth');
     gliding = go;
-    glideFrom = win.performance.now();
-    win.clearTimeout(glideTimer);
-    glideTimer = win.setTimeout(forget, 3000);
-    // a glide that never moves (already where it goes) is over too
-    win.clearTimeout(glideStill);
-    glideStill = win.setTimeout(forget, 300);
+    watch.arm(win.performance.now(), forget, 3000);
   };
-  on(win, 'scroll', () => {
-    if (!gliding) return;
-    win.clearTimeout(glideStill);
-    glideStill = win.setTimeout(forget, 200);
-  }, { passive: true });
-  // input made after the glide began; a wheel turned before it can be delivered after it, and is not counted. Taking
-  // over stops the browser's own smooth scroll where it is, so the visitor's input moves the page from there (Astra and
-  // Sol, Contact's round 42: Chromium and WebKit carried the page on to the row after a wheel turned up). Firefox takes
-  // an instant scroll to where the page already is as nothing to do and lets its smooth scroll run on, adding the wheel
-  // to where that was going (Astra, Contact's round 43): a pixel's move first stops it
-  for (const type of ['wheel', 'touchmove', 'keydown', 'pointerdown'])
-    on(win, type, (e) => {
-      if (!gliding || e.timeStamp <= glideFrom || !takesOver(e)) return;
-      const { scrollX: x, scrollY: y } = win;
-      win.scrollTo({ left: x, top: y >= 1 ? y - 1 : y + 1, behavior: 'instant' });
-      win.scrollTo({ left: x, top: y, behavior: 'instant' });
-      forget();
-    }, { passive: true, capture: true });
   // reduced motion switched on partway: every fold is done at once (ruling 171e)
   const calm = win.matchMedia?.(REDUCED);
   if (calm)
@@ -316,12 +265,8 @@ export function initRows(root: HTMLElement): Rows {
         const panel = panelOf(item);
         for (const el of [panel?.firstElementChild, panel]) for (const a of (el && running.get(el)) ?? []) a.finish();
       }
-      // the sheet's exit or spring-back ends where it was going, and its own ending runs (Astra, round 30: it kept
-      // sliding)
       if (sheet) for (const a of [...(running.get(sheet) ?? [])]) a.finish();
-      // a filter's fade stops and the list shows the choice now checked, with no fade in (Astra, round 30)
       settleFilter();
-      // a scroll still gliding lands at once (Sol and Astra, round 31: the page went on scrolling)
       const land = gliding;
       forget();
       land?.('auto');
@@ -339,7 +284,6 @@ export function initRows(root: HTMLElement): Rows {
     });
   }
 
-  // ---------- the index and the scroll spy ----------
   let active: string | null = null;
   let pinnedUntil = 0;
   let pinTimer = 0;
@@ -355,7 +299,6 @@ export function initRows(root: HTMLElement): Rows {
     if (root.dataset.rowsSpyMargin) return root.dataset.rowsSpyMargin;
     const pad = parseFloat(win.getComputedStyle?.(doc.documentElement).scrollPaddingTop ?? '') || 0;
     // under such a row the line is where a heading lands, 32 px under it: the section being read is the one there
-    // (Sol and Astra, round 37: at the row's top edge, behind the header, the line read the section above)
     if (underHeader() > 0) return keepBand(Math.round(pad + 32));
     const margin = items[0] ? parseFloat(win.getComputedStyle?.(items[0]).scrollMarginTop ?? '') : NaN;
     const line = pad + margin;
@@ -412,18 +355,15 @@ export function initRows(root: HTMLElement): Rows {
     const shown = items.filter((item) => !item.hidden);
     const next = shown.findIndex((item) => item.getBoundingClientRect().top > readingLine);
     /* While the line crosses a part with no entry (Collaboration's "Working style", marked data-rows-gap), the row above
-       it stays current, whichever way the reader came and after a reload there too (Astra and Fable, round 37), until
-       the line reaches the next row: that row entering the band early does not take it (Astra, Sol and Fable, round
-       38: Tools was marked with Working style's cards still at the line) */
+       it stays current, whichever way the reader came and after a reload there too, until the line reaches the next
+       row: that row entering the band early does not take it */
     const gap = gaps.find((part) => {
       const box = part.getBoundingClientRect();
       return box.top <= readingLine && box.bottom > readingLine;
     });
     if (gap && next > 0) return setActive(shown[next - 1].id);
     if (reading) return setActive(reading.id);
-    // between two rows, the row above the line stays current
     if (next > 0) return setActive(shown[next - 1].id);
-    // above the list, the first entry shown is current
     const first = firstShown();
     if (first && first.getBoundingClientRect().top > readingLine) setActive(first.id);
   }
@@ -467,7 +407,6 @@ export function initRows(root: HTMLElement): Rows {
     spy();
   });
 
-  // ---------- the filter ----------
   const chosen = () => radios.find((r) => r.checked)?.value ?? 'all';
   let filter = chosen();
   const status = root.querySelector<HTMLElement>('[data-rows-status]');
@@ -507,7 +446,7 @@ export function initRows(root: HTMLElement): Rows {
   let filterPending: (() => void) | null = null;
 
   /** Ends a filter's fade at once (reduced motion switched on mid-fade). Inside the fade out the change is finished
-   * now, the list landing where it was going (Astra, round 34: it was left 455 px above the screen); inside the fade in
+   * now, the list landing where it was going; inside the fade in
    * the choice is already shown. */
   function settleFilter() {
     const finish = filterPending;
@@ -533,7 +472,7 @@ export function initRows(root: HTMLElement): Rows {
       const value = chosen();
       markChoice(value);
       // a fade from an earlier choice ends here, whichever way this one goes: left running, its end would show its own
-      // choice under this one (Astra, round 30: reduced motion switched on between two choices)
+      // choice under this one
       list.getAnimations?.().forEach((a) => a.cancel());
       const swap = !reduced() && typeof list.animate === 'function';
       const after = () => {
@@ -560,7 +499,6 @@ export function initRows(root: HTMLElement): Rows {
     });
   }
 
-  // ---------- going to an item ----------
   function reveal(id: string, { focus = false, smooth = false, writeHash = false }: RevealOptions = {}) {
     const item = byId.get(id);
     if (!item) return;
@@ -614,7 +552,6 @@ export function initRows(root: HTMLElement): Rows {
     if (byId.has(id)) reveal(id);
   });
 
-  // ---------- clicks ----------
   on(root, 'click', (e) => {
     const target = e.target as Element;
     const toggle = target.closest<HTMLElement>('[data-rows-toggle]');
@@ -649,7 +586,6 @@ export function initRows(root: HTMLElement): Rows {
     reveal(id, { smooth: true, writeHash: true });
   });
 
-  // ---------- the phone bar ----------
   function labelBar() {
     if (!barLabel) return;
     const id = active ?? firstShown()?.id;
@@ -702,7 +638,6 @@ export function initRows(root: HTMLElement): Rows {
   });
   fontsReady.then(() => placeRules());
 
-  // ---------- the sheet ----------
   let focusBack = true;
   const sheetIsOpen = () => !!sheet?.hasAttribute('open');
 
@@ -832,12 +767,11 @@ export function initRows(root: HTMLElement): Rows {
       if (!dragging) return;
       dragging = false;
       // the click a mouse drag ends with comes before any timer; a touch drag sends none, and a flag left standing
-      // would eat the next tap or key press (Fable, round 29: Enter on an entry after a swipe did nothing)
+      // would eat the next tap or key press
       swallowClick = true;
       win.setTimeout(() => (swallowClick = false), 0);
       const speed = dragY / Math.max(1, p.timeStamp - startT);
       if (!cancelled && (dragY > sheet.offsetHeight * 0.25 || speed > 0.5)) return closeSheet();
-      // reduced motion: the sheet is simply back in place
       const back = reduced()
         ? null
         : play(sheet, [{ transform: `translateY(${dragY}px)` }, { transform: 'translateY(0px)' }], { duration: 200, easing: EASE_OUT });
@@ -852,7 +786,6 @@ export function initRows(root: HTMLElement): Rows {
     };
     on(sheet, 'pointerup', (e) => release(e, false));
     on(sheet, 'pointercancel', (e) => release(e, true));
-    // the click that ends a drag is not a tap
     on(
       sheet,
       'click',
@@ -863,7 +796,6 @@ export function initRows(root: HTMLElement): Rows {
           e.stopPropagation();
           return;
         }
-        // a tap on the dimmed page outside the sheet (its backdrop) closes it
         if (e.target !== sheet) return;
         const box = sheet.getBoundingClientRect();
         const { clientX: x, clientY: y } = e as MouseEvent;

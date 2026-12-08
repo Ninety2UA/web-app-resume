@@ -135,14 +135,14 @@ export function mountPanelLoop(svg: SVGSVGElement, options: PanelOptions = {}): 
     update();
   }).observe(item, { attributes: true, subtree: true, attributeFilter: ['data-open', 'hidden'] });
   if (!seen) {
-    // measured below the sticky header, which covers the top of the screen (Sol, round 26)
+    // measured below the sticky header, which covers the top of the screen
     observeBelowHeader(
       doc,
       win,
       (entries: IntersectionObserverEntry[]) => {
         const last = entries[entries.length - 1];
         // 15% exactly, the observer's own threshold: with a margin below it a report of 14.9% counted as seen, and no
-        // threshold below 15% reported the drawing leaving after that (Astra, round 31: it played at 3%)
+        // threshold below 15% reported the drawing leaving after that
         seen = last.isIntersecting && last.intersectionRatio >= 0.15;
         update();
       },

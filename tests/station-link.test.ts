@@ -8,6 +8,7 @@ import { JSDOM } from 'jsdom';
 import { describe, expect, it } from 'vitest';
 
 import { bindStationLink } from '../src/components/home/station-link';
+import { landGlide, watchGlide } from '../src/scripts/glide';
 
 function setUp() {
   const { window } = new JSDOM(
@@ -19,7 +20,7 @@ function setUp() {
   };
   window.matchMedia = (query: string) => ({ matches: query.includes('reduce') });
   const doc = window.document;
-  bindStationLink(doc);
+  bindStationLink(doc, watchGlide, landGlide);
   return { window, doc, scrolled, link: doc.querySelector('a') as HTMLAnchorElement, field: doc.getElementById('ask-question') as HTMLInputElement };
 }
 

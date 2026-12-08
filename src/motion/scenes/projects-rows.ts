@@ -701,9 +701,9 @@ export function mountProjectRows(doc: Document = document, options: RowsOptions 
     jumpTimer = setTimeout(endJump, ms);
   });
   // the scroll's end, a frame later, so the observer has reported where the page came to rest
-  // (a scrollend left from a scroll before the jump, with the page not yet moved, ends nothing: Fable, round 24)
+  // (a scrollend left from a scroll before the jump, with the page not yet moved, ends nothing)
   // only a scrollend during a jump, once the page has moved, ends it; and only that jump, if it is still the one going
-  // (Astra, round 25: a wheel's scrollend just before the jump queued an end that cut the next jump short)
+  // (a wheel's scrollend just before the jump queued an end that cut the next jump short)
   win.addEventListener('scrollend', () => {
     const j = jump;
     if (!j || win.scrollY === j.y) return;
@@ -724,7 +724,7 @@ export function mountProjectRows(doc: Document = document, options: RowsOptions 
     });
   };
   const flush = () => {
-    // a hidden tab starts nothing; the rows wait for it to be shown (Neon, round 25)
+    // a hidden tab starts nothing; the rows wait for it to be shown
     if (!armed || reduce.matches || doc.hidden) return;
     const items = [...waiting].filter((d) => !d.played);
     waiting.clear();
@@ -733,7 +733,7 @@ export function mountProjectRows(doc: Document = document, options: RowsOptions 
     kick();
   };
   if (typeof win.IntersectionObserver === 'function') {
-    // what is on screen is measured below the sticky header, which covers the top of it (Sol, round 26)
+    // what is on screen is measured below the sticky header, which covers the top of it
     const io = observeBelowHeader(
       doc,
       win,
@@ -753,10 +753,10 @@ export function mountProjectRows(doc: Document = document, options: RowsOptions 
           if (!d.played && e.isIntersecting && e.intersectionRatio >= 0.99) waiting.add(d);
           else waiting.delete(d);
           // a story stops off screen: a drawing that leaves the screen mid-story goes back to its still
-          // (cut by the screen's edge counts as gone: a row plays whole or not at all; Sol, round 25: at the very edge
-          // a browser reports a drawing with nothing on screen as intersecting)
+          // (cut by the screen's edge counts as gone: a row plays whole or not at all; at the very edge a browser
+          // reports a drawing with nothing on screen as intersecting)
           if ((!e.isIntersecting || e.intersectionRatio < 0.99) && d.busy(T)) {
-            // cut before its middle, it was not seen: it plays again when it comes back (Fable, round 24)
+            // cut before its middle, it was not seen: it plays again when it comes back
             if (T - d.startAt! < d.dur / 2) d.played = false;
             d.startAt = null;
             d.render(T);
@@ -764,8 +764,7 @@ export function mountProjectRows(doc: Document = document, options: RowsOptions 
         }
         later();
       },
-      // 0.99 as well as 1: the line a row plays and stops at has to be one the observer reports crossing (Astra, round 31:
-      // a report of 0.992 counted as whole, and nothing more came as the drawing went on out to a third)
+      // 0.99 as well as 1: the line a row plays and stops at has to be one the observer reports crossing
       { threshold: [0, 0.99, 1] },
     );
     for (const d of drawings) io.observe(d.svg);
@@ -814,7 +813,7 @@ export function mountProjectRows(doc: Document = document, options: RowsOptions 
     running = false;
     clock.remove(tick);
   };
-  // switched off again: the rows that came on screen meanwhile, whole and unplayed, play now (Fable, round 26)
+  // switched off again: the rows that came on screen meanwhile, whole and unplayed, play now
   reduce.addEventListener?.('change', () => {
     if (reduce.matches) return still();
     if (!armed) return arm();
@@ -825,7 +824,7 @@ export function mountProjectRows(doc: Document = document, options: RowsOptions 
   // a story stops in a hidden tab: a tab hidden mid-story shows the stills when it comes back, and asks for no frame
   doc.addEventListener('visibilitychange', () => {
     if (doc.hidden) {
-      // a story cut before its middle by the tab going away plays again when it is seen (Fable, round 25)
+      // a story cut before its middle by the tab going away plays again when it is seen
       for (const d of drawings) if (d.busy(T) && T - d.startAt! < d.dur / 2) d.played = false;
       return still();
     }

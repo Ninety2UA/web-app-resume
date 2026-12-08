@@ -51,11 +51,10 @@ export interface Shot {
 }
 
 /** The window is 292 px wide beside the text from 64rem up; below it, the column's width (the page less its 16 px
- * gutters). Sol and Fable, round 23: with 1x and 2x a standard tablet screen drew the 360 px file 734 px wide. */
+ * gutters). */
 export const WINDOW_SIZES = '(min-width: 64rem) 292px, calc(100vw - 32px)';
 
-/** `three`, where there is one, is the full 876 px source (the Health demos), for a tablet's 2x screen (Fable,
- * round 24). */
+/** `three`, where there is one, is the full 876 px source (the Health demos), for a tablet's 2x screen. */
 const shot = (one: Image, two: Image, three?: Image): Shot => ({
   src: one.src,
   width: one.width,

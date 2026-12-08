@@ -52,8 +52,8 @@ export function logoIntro(win: Window): void {
   const onVisibility = () => {
     if (!started) {
       if (doc.hidden) return;
-      // a page opened in the background climbs when first shown, unless reduced motion is on by then (Astra, round
-      // 25): then it never climbs on this load
+      // a page opened in the background climbs when first shown, unless reduced motion is on by then: then it never
+      // climbs on this load
       if (reduce.matches) doc.removeEventListener('visibilitychange', onVisibility);
       else start();
       return;

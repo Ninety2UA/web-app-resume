@@ -1,21 +1,19 @@
 /**
  * The screen a visitor sees ends at the sticky header's bottom edge: the header is opaque, so a drawing under it is
- * not on screen (Sol, round 26: a row drawing played its first story under the header and was spent before anyone saw
- * it). An observer made here measures what is on screen below the header, and is made again when the header changes
- * height (the phone and desktop headers differ, and a visitor's text spacing can wrap the name onto two lines). On
- * the phone's row pages the index bar slides in under the header and covers what is under it too (Astra, round 26):
- * while it is shown, the screen begins at its bottom edge.
+ * not on screen. An observer made here measures what is on screen below the header, and is made again when the
+ * header changes height (the phone and desktop headers differ, and a visitor's text spacing can wrap the name onto two
+ * lines). On the phone's row pages the index bar slides in under the header and covers what is under it too: while it
+ * is shown, the screen begins at its bottom edge.
  *
- * Two more parts cover the page while they are open (Sol and Astra, round 27): the phone menu's panel hangs from the
+ * Two more parts cover the page while they are open: the phone menu's panel hangs from the
  * header, so the screen begins at its bottom edge (its layout box, which its opening slide leaves aside); the index
  * sheet rises from the bottom, so the screen ends at its top edge. The sheet is read where it is drawn: a finger
  * holding it part way down shows what is above it, and its closing slide still covers what is under it until it has
- * gone (Astra and Sol, round 28). The menu's closing roll covers what is under it the same way (Astra and Neon, round
- * 29). Edges are read every frame only while the sheet or the menu moves; one at rest asks for no frame (Astra and
- * Neon, round 29: an open sheet asked for one every frame, under reduced motion too).
+ * gone. The menu's closing roll covers what is under it the same way. Edges are read every frame only while the
+ * sheet or the menu moves; one at rest asks for no frame.
  *
  * From 1024 px Collaboration's tab row stays under the header (ruling 210); stuck there, it covers what is under it
- * like the phone's bar (Astra and Fable, round 37). `coveredEdges` reads the same parts at one moment, for a scene that
+ * like the phone's bar. `coveredEdges` reads the same parts at one moment, for a scene that
  * judges where its own moving part is.
  *
  * One tracker per page measures these edges and tells every observer made here when the screen changes.
@@ -41,8 +39,7 @@ const isOpen = (el: HTMLElement) => {
 
 /**
  * Where a row stuck under the header ends, or 0 when it covers nothing. Pinned at its sticky place, its own bottom
- * edge (Sol, round 39: rounded up to 116 px, the 113 px edge hid 3 px of the system drawing and it waited past 15% on
- * screen); pushed up and away with its section, in steps, as the sheet's edge, so observers are not made again every
+ * edge; pushed up and away with its section, in steps, as the sheet's edge, so observers are not made again every
  * pixel.
  */
 function stuckEdge(row: HTMLElement, win: Window & typeof globalThis, top: number): number {
@@ -57,8 +54,7 @@ function stuckEdge(row: HTMLElement, win: Window & typeof globalThis, top: numbe
 /**
  * What covers the screen now, read where each part is drawn: the top edge under the header, the phone's bar, the phone
  * menu (open, or rolling up) and a stuck row; the bottom edge over the index sheet. For a scene that judges a part of
- * itself on screen or not at a moment (the system drawing's job, Astra, round 39: it went on behind the open menu and
- * the sheet).
+ * itself on screen or not at a moment (the system drawing's job).
  */
 export function coveredEdges(doc: Document, win: Window & typeof globalThis): { top: number; bottom: number } {
   let top = 0;
@@ -102,9 +98,8 @@ function screenOf(doc: Document, win: Window & typeof globalThis): Screen {
       const edge = Math.min(roll.getBoundingClientRect().bottom, menu!.getBoundingClientRect().bottom);
       top = Math.max(top, Math.ceil(edge / STEP) * STEP);
     }
-    /* a row stuck under the header covers what is under it down to its own bottom edge (Astra and Fable, round 37: the
-       system drawing played with 11% of it showing below the row); in the flow, or scrolled away with its section,
-       it covers nothing */
+    /* a row stuck under the header covers what is under it down to its own bottom edge; in the flow, or scrolled away
+       with its section, it covers nothing */
     for (const row of stuck) {
       const edge = stuckEdge(row, win, top);
       if (edge > top) top = edge;

@@ -5,7 +5,7 @@
 import { ASK_AI } from '../content/shell';
 import { SITE_URL, type RoutePath } from './seo';
 
-/** The page's Markdown copy: /index.md for home, /404.md for the 404 page (round 21), /<page>.md for the others. */
+/** The page's Markdown copy: /index.md for home, /404.md for the 404 page, /<page>.md for the others. */
 export function markdownUrl(route: RoutePath | '404'): string {
   if (route === '/') return `${SITE_URL}/index.md`;
   return route === '404' ? `${SITE_URL}/404.md` : `${SITE_URL}${route}.md`;

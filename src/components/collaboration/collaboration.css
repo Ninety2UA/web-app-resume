@@ -1271,7 +1271,7 @@
   @media (min-width: 64rem) {
     /* the text's 464 px, then the gap to the page's centre line, where the computer starts: 48 px from 1056 px up */
     /* the text on the column's left edge, the computer in the page's right half: its left edge on the page's centre
-       line, its width from that half (shell.css), so a classic scrollbar is not counted (round 20; Contact's layout) */
+       line, its width from that half (shell.css), so a classic scrollbar is not counted */
     .co-hero {
       display: flex;
       align-items: flex-start;
@@ -1319,10 +1319,9 @@
       clip-path: inset(0 -100vmax);
     }
     /* The page's scroll padding takes the header and the row, so a tab lands its heading 32 px under the row, whatever
-       takes focus lands clear of both (WCAG 2.4.11) and Space and Page Down page by what shows under the row (Fable,
-       round 38: with the header's 64 px alone they skipped a line). The stuck tabs sit inside that padding, so each
-       tab's own scroll area is moved down by the row's height, below it: focused, a stuck tab is already in view and
-       Chrome scrolls nothing (Fable, round 37: half a screen at each Tab). --rows-under-header tells the row script
+       takes focus lands clear of both (WCAG 2.4.11) and Space and Page Down page by what shows under the row. The
+       stuck tabs sit inside that padding, so each tab's own scroll area is moved down by the row's height, below it:
+       focused, a stuck tab is already in view and Chrome scrolls nothing. --rows-under-header tells the row script
        how much of the padding is the row, and the screen tracker reads the stuck row itself. */
     :root {
       --co-tabs-bar: 49px;

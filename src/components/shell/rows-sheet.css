@@ -148,7 +148,7 @@
   }
 
   /* print opens every row and hides the index (plan U5): an open phone sheet, its close and its backdrop stay off the
-     page (Astra, round 31), as Collaboration's stylesheet already does */
+     page, as Collaboration's stylesheet already does */
   @media print {
     [data-rows-sheet] {
       display: none !important;
