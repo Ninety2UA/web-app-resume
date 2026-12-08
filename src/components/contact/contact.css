@@ -238,9 +238,23 @@
     min-width: 0;
   }
   .contact-field > label,
+  .contact-field__label > label,
   .contact-topics legend {
     color: var(--d1-ink);
     font: 500 14px/20px var(--d1-font-sans);
+  }
+  /* Email's label and the word beside it that says a message needs it (ruling 235), on one baseline, the word in the
+     notice's quiet voice */
+  .contact-field__label {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  /* line-height 1: at 20 px the smaller word's baseline sits lower than the label's, so the baseline row grew to 21 px
+     and Email's box stood a pixel below Name's */
+  .contact-field__need {
+    color: var(--d1-muted);
+    font: 400 13px/1 var(--d1-font-sans);
   }
   .contact-input {
     box-sizing: border-box;
@@ -357,6 +371,19 @@
   .contact-send__status:empty {
     display: none;
   }
+  /* where scripts are off the form cannot send, so a line under the inactive Send points to email (ruling 235). Hidden
+     here; only the page's <noscript> style (CONTACT_NOSCRIPT_CSS in ContactIsland.tsx) shows it */
+  .contact-send__fallback {
+    display: none;
+    color: var(--d1-ink);
+    font: 400 14px/20px var(--d1-font-sans);
+  }
+  .contact-send__fallback a {
+    color: inherit;
+    text-decoration: underline 1px;
+    text-underline-offset: 0.2em;
+    white-space: nowrap;
+  }
   /* where the text goes, under the Message field, Generate Agenda and Send Message: quiet, in the drafter hint's size */
   .contact-notice {
     color: var(--d1-muted);
@@ -439,6 +466,11 @@
     font: 400 14px/20px var(--d1-font-sans);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+  }
+  /* "Write another message" under the read-back (ruling 235), rising with the receipt */
+  .receipt__again {
+    padding-top: 24px;
+    animation: contact-rise 200ms cubic-bezier(0.23, 1, 0.32, 1) backwards;
   }
 
   /* ---------- the drafter inside the Message field ---------- */
@@ -537,6 +569,7 @@
   /* an entrance that arrives off screen or in a hidden tab waits, paused, until it is seen (holdUnseen in
      ContactIsland.tsx); the receipt and the agenda's list take the same rule */
   .receipt[data-paused],
+  .receipt__again[data-paused],
   .agenda__items[data-paused],
   .drafter__hint-text[data-paused] {
     animation-play-state: paused;
@@ -1750,6 +1783,7 @@
       transform: none;
     }
     .receipt,
+    .receipt__again,
     .agenda__items,
     .drafter__word,
     .stair-mark__cell {

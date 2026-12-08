@@ -442,6 +442,48 @@ describe('the Home workstation link (Neon, round 32)', () => {
   }, 30000);
 });
 
+describe("the Home workstation link under a wheel (Astra and Sol, Contact's rounds 42 and 43)", () => {
+  // the visitor's wheel stopped watching the glide, but the browser's own smooth scroll carried the page on to Ask
+  // (Chromium, WebKit), or Firefox's on to Ask less the wheel's turn
+  // a turn of 400 ends above where it began and looks like a stop; a small one does not (Fable, Contact's round 43)
+  it.each([
+    ['chromium', -400],
+    ['webkit', -400],
+    ['firefox', -400],
+    ['chromium', -40],
+    ['webkit', -40],
+    ['firefox', -40],
+  ] as const)('a wheel turned up during the glide stops it there, %s (%i px)', async (engine, delta) => {
+    const { page, context, problems } = await open('/', { engine, viewport: DESK });
+    await page.waitForTimeout(300);
+    await page.evaluate(() => {
+      const stops: number[] = ((window as unknown as { stops: number[] }).stops = []);
+      const native = window.scrollTo.bind(window);
+      window.scrollTo = ((options: ScrollToOptions) => {
+        if (options?.behavior === 'instant') stops.push(scrollY);
+        return native(options);
+      }) as typeof window.scrollTo;
+    });
+    await page.evaluate(() => document.querySelector<HTMLElement>('a[data-station-link]')!.click());
+    await page.waitForTimeout(120);
+    await page.mouse.move(700, 450);
+    await page.mouse.wheel(0, delta);
+    await page.waitForTimeout(900);
+    // a turn of 400 leaves Ask well below the header; a small one may end near it if the glide was nearly there
+    if (delta === -400) expect(await page.evaluate(() => Math.round(document.getElementById('ask')!.getBoundingClientRect().top))).toBeGreaterThan(300);
+    // from where the takeover stopped the page (its first instant scroll), not from where the glide was going: Firefox
+    // added the wheel to that (Astra, Contact's round 43)
+    const { stops, end } = await page.evaluate(() => ({ stops: (window as unknown as { stops: number[] }).stops, end: scrollY }));
+    expect(stops.length).toBeGreaterThan(0);
+    expect(end).toBeLessThanOrEqual(stops[0]!);
+    const a: number = await page.evaluate(() => scrollY);
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => scrollY)).toBe(a);
+    expect(problems).toEqual([]);
+    await context.close();
+  }, 30000);
+});
+
 describe('the Home workstation link after input that does not scroll (Astra and Sol, round 34)', () => {
   // a press on the page's margin or a sideways wheel counted as the visitor taking the scroll over, though the glide ran
   // on; reduced motion switched on then let it glide up to 1,527 px more

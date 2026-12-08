@@ -78,8 +78,20 @@ export function bindStationLink(doc: Document): void {
     // wheel turned up or down, a finger dragging, the middle button or a press on the page's scrollbar): then the page is
     // theirs, and reduced motion switched on later pulls nothing back to Ask (Sol, Astra and Fable, round 33: 550 px). A
     // press on the page or its margin (the middle button's too) and a sideways wheel leave the glide running, so it
-    // still lands (Astra and Sol, rounds 34 and 35). The same rule as the row pages' takesOver (src/scripts/rows.ts), written out here to stand alone.
+    // still lands (Astra and Sol, rounds 34 and 35), and so does a wheel turned mostly sideways (Sol, Contact's round 42:
+    // 250 px sideways and 2 down counted as taking over). Taking over stops the browser's own smooth scroll where it is,
+    // so the visitor's input moves the page from there (Astra and Sol, Contact's round 42: Chromium and WebKit carried
+    // the page on to Ask after a wheel turned up). The same rule as the row pages' takesOver (src/scripts/rows.ts) and
+    // Contact's topic index, written out here to stand alone.
     const began = event.timeStamp;
+    // Firefox takes an instant scroll to where the page already is as nothing to do and lets its smooth scroll run on,
+    // adding the wheel to where that was going (Astra, Contact's round 43): a pixel's move first stops it
+    const stop = () => {
+      if (!view) return;
+      const { scrollX: x, scrollY: y } = view;
+      view.scrollTo({ left: x, top: y >= 1 ? y - 1 : y + 1, behavior: 'instant' });
+      view.scrollTo({ left: x, top: y, behavior: 'instant' });
+    };
     let still = setTimeout(() => done(), 300);
     const moved = () => {
       clearTimeout(still);
@@ -97,16 +109,23 @@ export function bindStationLink(doc: Document): void {
       if (e.type === 'touchmove') {
         const at = (e as TouchEvent).touches?.[0];
         const dy = at && from ? Math.abs(at.clientY - from.y) : 0;
-        if (at && from && dy > 10 && dy > Math.abs(at.clientX - from.x)) done();
+        if (at && from && dy > 10 && dy > Math.abs(at.clientX - from.x)) {
+          stop();
+          done();
+        }
         return;
       }
       const root = doc.documentElement;
       const press = e as PointerEvent;
+      const wheel = e as WheelEvent;
       const over =
         e.type === 'wheel'
-          ? (e as WheelEvent).deltaY !== 0 && !(e as WheelEvent).ctrlKey
+          ? Math.abs(wheel.deltaY) > Math.abs(wheel.deltaX) && !wheel.ctrlKey
           : (press.pointerType !== 'touch' && (press.clientX >= root.clientWidth || press.clientY >= root.clientHeight));
-      if (over) done();
+      if (over) {
+        stop();
+        done();
+      }
     };
     const done = () => {
       field.removeEventListener('keydown', land);

@@ -96,6 +96,54 @@ describe('while a send is out', () => {
   });
 });
 
+describe('the small aids of ruling 235', () => {
+  it('Email says "Required" beside its label for the eye, and only the field says it to assistive technology', () => {
+    const ui = setup();
+    const need = ui.$<HTMLElement>('.contact-field__need');
+    expect(need.textContent).toBe('Required');
+    expect(need.getAttribute('aria-hidden')).toBe('true');
+    expect(need.closest('label')).toBeNull();
+    expect(ui.$('label[for="contact-email"]')?.textContent).toBe('Email');
+    expect(ui.email.getAttribute('aria-required')).toBe('true');
+    expect(ui.name.getAttribute('aria-required')).toBeNull();
+  });
+
+  it('carries the line beside Send that points to email where the form cannot send', () => {
+    const ui = setup();
+    const line = ui.$<HTMLElement>('.contact-send .contact-send__fallback');
+    expect(line.textContent).toBe('Sending needs JavaScript. Email me instead');
+    expect(line.querySelector('a')?.getAttribute('href')).toBe('mailto:domi@dbenger.com');
+  });
+
+  it('"Write another message" on the receipt brings the form back with the name and email kept and focus on Message', async () => {
+    fetchMock.mockResolvedValue(Response.json({ ok: true }));
+    const ui = setup();
+    fireEvent.change(ui.name, { target: { value: 'Jane Doe' } });
+    fireEvent.change(ui.email, { target: { value: 'jane@example.com' } });
+    fireEvent.click(ui.chip('Other'));
+    fireEvent.change(ui.message, { target: { value: NOTES } });
+    await act(async () => void fireEvent.submit(ui.send().form!));
+    const again = ui.$<HTMLButtonElement>('.receipt__again button');
+    expect(again.textContent).toBe('Write another message');
+    // outside the receipt's status region, so it is not read out with the receipt
+    expect(again.closest('[role="status"]')).toBeNull();
+
+    fireEvent.click(again);
+    expect(ui.$('.receipt')).toBeNull();
+    const name = ui.$<HTMLInputElement>('#contact-name');
+    const email = ui.$<HTMLInputElement>('#contact-email');
+    const message = ui.$<HTMLTextAreaElement>('#contact-message');
+    expect([name.value, email.value, message.value]).toEqual(['Jane Doe', 'jane@example.com', '']);
+    expect(ui.chip('Other').getAttribute('aria-pressed')).toBe('false');
+    expect(document.activeElement).toBe(message);
+
+    fireEvent.change(message, { target: { value: 'A second note' } });
+    await act(async () => void fireEvent.submit(ui.send().form!));
+    expect(JSON.parse(String(fetchMock.mock.calls[1][1].body))).toMatchObject({ email: 'jane@example.com', message: 'A second note' });
+    expect(ui.$('.receipt h3')?.textContent).toBe('Message sent.');
+  });
+});
+
 describe('the browser deadline covers the whole answer', () => {
   it('a draft whose stream stalls after its first words fails at the deadline: the notes come back and Send works again', async () => {
     vi.useFakeTimers();

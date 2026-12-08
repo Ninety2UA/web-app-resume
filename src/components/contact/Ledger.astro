@@ -6,6 +6,7 @@
  * one ink rule, each with a 44 px cell.
  *
  * Email's cell copies the address: its glyph turns to a check for 1.6 s and a polite live region says it was copied.
+ * Where the clipboard refuses, the address is selected instead and the live region says so (ruling 235).
  * The other cells are the arrows of their links.
  */
 import ContactMark from '../shell/ContactMark.astro';
@@ -51,7 +52,7 @@ const MARKS = { email: 'gmail', call: 'calendar', linkedin: 'linkedin', github: 
       ))
     }
   </ul>
-  <p class="sr-only" aria-live="polite" data-copy-status data-done={ledger.copy.done}></p>
+  <p class="sr-only" aria-live="polite" data-copy-status data-done={ledger.copy.done} data-failed={ledger.copy.failed}></p>
   <h2 class="ledger__group">{ledger.availability.heading}</h2>
   <ul class="ledger__facts">
     {
@@ -91,6 +92,11 @@ const MARKS = { email: 'gmail', call: 'calendar', linkedin: 'linkedin', github: 
         selection.removeAllRanges();
         selection.addRange(range);
       }
+      // and a screen reader hears so, since the glyph shows no check (ruling 235)
+      clearTimeout(reset);
+      delete copy.dataset.copied;
+      say(status?.dataset.failed ?? '');
+      reset = setTimeout(() => say(''), 1600);
       return;
     }
     copy.dataset.copied = '';

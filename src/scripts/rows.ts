@@ -245,7 +245,12 @@ export function initRows(root: HTMLElement): Rows {
     touchFrom = at ? { x: at.clientX, y: at.clientY } : null;
   }, { passive: true, capture: true });
   const takesOver = (e: Event): boolean => {
-    if (e.type === 'wheel') return (e as WheelEvent).deltaY !== 0 && !(e as WheelEvent).ctrlKey;
+    // a wheel turned mostly up or down; one turned mostly sideways leaves the glide running (Sol, Contact's round 42: 250 px
+    // sideways and 2 down counted as taking over)
+    if (e.type === 'wheel') {
+      const wheel = e as WheelEvent;
+      return Math.abs(wheel.deltaY) > Math.abs(wheel.deltaX) && !wheel.ctrlKey;
+    }
     // a finger counts once it has moved mostly up or down: a sideways swipe leaves the glide running (Astra, round 36)
     if (e.type === 'touchmove') {
       const at = (e as TouchEvent).touches?.[0];
@@ -289,10 +294,18 @@ export function initRows(root: HTMLElement): Rows {
     win.clearTimeout(glideStill);
     glideStill = win.setTimeout(forget, 200);
   }, { passive: true });
-  // input made after the glide began; a wheel turned before it can be delivered after it, and is not counted
+  // input made after the glide began; a wheel turned before it can be delivered after it, and is not counted. Taking
+  // over stops the browser's own smooth scroll where it is, so the visitor's input moves the page from there (Astra and
+  // Sol, Contact's round 42: Chromium and WebKit carried the page on to the row after a wheel turned up). Firefox takes
+  // an instant scroll to where the page already is as nothing to do and lets its smooth scroll run on, adding the wheel
+  // to where that was going (Astra, Contact's round 43): a pixel's move first stops it
   for (const type of ['wheel', 'touchmove', 'keydown', 'pointerdown'])
     on(win, type, (e) => {
-      if (gliding && e.timeStamp > glideFrom && takesOver(e)) forget();
+      if (!gliding || e.timeStamp <= glideFrom || !takesOver(e)) return;
+      const { scrollX: x, scrollY: y } = win;
+      win.scrollTo({ left: x, top: y >= 1 ? y - 1 : y + 1, behavior: 'instant' });
+      win.scrollTo({ left: x, top: y, behavior: 'instant' });
+      forget();
     }, { passive: true, capture: true });
   // reduced motion switched on partway: every fold is done at once (ruling 171e)
   const calm = win.matchMedia?.(REDUCED);

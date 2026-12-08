@@ -246,3 +246,23 @@ describe('what the live region says', () => {
     expect(announcementOf(drafterReducer(redraft, { type: 'complete', seq: redraft.seq, text: `Hi Dominik,\n\n${DRAFT}` }))).toBe('ready');
   });
 });
+
+describe('another message after a send (ruling 235)', () => {
+  it('clear empties the field to rest and keeps the tone the visitor chose', () => {
+    const drafted = run([{ type: 'tone', tone: 'casual' }, { type: 'edit', text: NOTES }, { type: 'draft', topic: null, name: '' }]);
+    const done = run([{ type: 'complete', seq: drafted.seq, text: CASUAL }], drafted);
+    const cleared = drafterReducer(done, { type: 'clear' });
+    expect(cleared.phase).toBe('rest');
+    expect(cleared.text).toBe('');
+    expect(cleared.undo).toEqual([]);
+    expect(cleared.tone).toBe('casual');
+    expect(hintOf(cleared)).toBe(hintOf(initialDrafter()));
+  });
+
+  it('an answer for a request before the clear does not land in the new message', () => {
+    const state = drafting();
+    const cleared = drafterReducer(state, { type: 'clear' });
+    expect(cleared.seq).toBeGreaterThan(state.seq);
+    expect(drafterReducer(cleared, { type: 'complete', seq: state.seq, text: DRAFT })).toBe(cleared);
+  });
+});

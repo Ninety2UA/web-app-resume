@@ -37,7 +37,7 @@ export interface FormState {
   /** The read-back under "Message sent.". */
   receipt: { name: string; email: string; topic: string | null; message: string } | null;
   /** A focus move the island carries out once, then reports with "focused". */
-  focus: 'email' | 'receipt' | null;
+  focus: 'email' | 'receipt' | 'message' | null;
   /** Numbers the sends; an answer for any other send is ignored. */
   seq: number;
 }
@@ -49,6 +49,8 @@ export type FormEvent =
   | { type: 'submit'; message: string; drafting: boolean }
   | { type: 'sent'; seq: number }
   | { type: 'failed'; seq: number }
+  /** "Write another message" on the receipt (ruling 235). */
+  | { type: 'again' }
   | { type: 'focused' };
 
 export function initialForm(): FormState {
@@ -73,7 +75,7 @@ export function checkEmail(value: string): EmailError | null {
 const FIELD_EVENTS: ReadonlySet<FormEvent['type']> = new Set(['name', 'email', 'topic']);
 
 export function formReducer(state: FormState, event: FormEvent): FormState {
-  if (state.phase === 'sent' && event.type !== 'focused') return state;
+  if (state.phase === 'sent' && event.type !== 'focused' && event.type !== 'again') return state;
   if (state.phase === 'sending' && FIELD_EVENTS.has(event.type)) return state;
   switch (event.type) {
     case 'name':
@@ -107,6 +109,18 @@ export function formReducer(state: FormState, event: FormEvent): FormState {
     case 'failed': {
       if (state.phase !== 'sending' || event.seq !== state.seq) return state;
       return { ...state, phase: 'failed' };
+    }
+    case 'again': {
+      // the fields come back for another message from the same person: name and email stay, the topic and the
+      // message start empty, and focus goes to the Message field. The send count runs on, so a late answer to the
+      // last send changes nothing
+      if (state.phase !== 'sent') return state;
+      return {
+        ...initialForm(),
+        values: { name: state.values.name, email: state.values.email, topic: null },
+        seq: state.seq,
+        focus: 'message',
+      };
     }
     case 'focused':
       return state.focus === null ? state : { ...state, focus: null };

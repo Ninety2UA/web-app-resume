@@ -232,8 +232,9 @@ function listItem(li, marker) {
 const outside = (el) => el.closest('[aria-hidden="true"]') || el.closest('[hidden]:not([hidden="until-found"])');
 
 /**
- * A form is described by what it asks for: each field's label, and each set of choices (a fieldset of chips) by its
- * legend and the choices. Its controls, hints and live messages are left out; its privacy notices (where the
+ * A form is described by what it asks for: each field's label, "(required)" after a field the form cannot send
+ * without (required or aria-required, ruling 235), and each set of choices (a fieldset of chips) by its legend and the
+ * choices. Its controls, hints and live messages are left out; its privacy notices (where the
  * drafter sends the notes, how a message reaches him) follow, in the order the page shows them, and its example
  * lists stay.
  */
@@ -244,7 +245,10 @@ function form(el) {
     if (part.localName === 'label') {
       if (part.closest('fieldset')) continue;
       const text = line(inline(part));
-      if (text) fields.push(text);
+      const id = part.getAttribute('for');
+      const control = id ? part.ownerDocument.getElementById(id) : part.querySelector('input, textarea, select');
+      const needed = control && (control.hasAttribute('required') || control.getAttribute('aria-required') === 'true');
+      if (text) fields.push(needed ? `${text} (required)` : text);
     } else {
       const legend = line(inline(part.querySelector('legend') ?? part.ownerDocument.createElement('legend')));
       const choices = [...part.querySelectorAll('button, label')].map((choice) => line(inline(choice))).filter(Boolean);
@@ -315,12 +319,18 @@ function block(el) {
   return blocks(el);
 }
 
+const LIST = /^(?:- |\d+\. )/;
+
 function mainOf(document, url) {
   const main = document.querySelector('main');
   if (!main) throw new Error('agent-files: a built page has no <main>');
   pageUrl = url;
   try {
-    return blocks(main).join('\n\n');
+    // a list straight after another list stays a list of its own: Markdown reads two lists of the same kind with only a
+    // blank line between as one (Contact's ten topics and its four channels as one list of fourteen; Fable, Contact's
+    // round 43), and an empty comment is CommonMark's way to end the first
+    const parts = blocks(main);
+    return parts.map((part, i) => (i && LIST.test(part) && LIST.test(parts[i - 1]) ? `<!-- -->\n\n${part}` : part)).join('\n\n');
   } finally {
     pageUrl = `${ORIGIN}/`;
   }

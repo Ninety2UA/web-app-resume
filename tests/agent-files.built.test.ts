@@ -161,6 +161,14 @@ describe('the HTML to Markdown converter', () => {
     expect(md).toBe('[Projects](https://dbenger.com/projects) and [Tools](https://dbenger.com/collaboration#tools)');
   });
 
+  it('keeps a list that follows another list a list of its own (Fable, Contact\'s round 43)', () => {
+    const md = mainMarkdown(
+      '<main><h2>Start</h2><ul><li>Topic one</li><li>Topic two</li></ul><div><ul><li>Email</li></ul></div>' +
+        '<ol><li>First</li></ol><ul aria-label="Named"><li>Item</li></ul></main>',
+    );
+    expect(md).toBe('## Start\n\n- Topic one\n- Topic two\n\n<!-- -->\n\n- Email\n\n<!-- -->\n\n1. First\n\nNamed:\n\n- Item');
+  });
+
   it('describes a form by what it asks for, a choice of chips included, and leaves its controls out', () => {
     const md = mainMarkdown(
       '<main><form><label for="n">Name</label><input id="n"><fieldset><legend>What can I help with?</legend>' +
@@ -168,6 +176,15 @@ describe('the HTML to Markdown converter', () => {
         '<label for="m">Message</label><textarea id="m">draft</textarea><button type="button">Send Message</button></form></main>',
     );
     expect(md).toBe('*Form on the page, asking for: Name, What can I help with? (one of: Data, Other), Message.*');
+  });
+
+  it('marks a field the form cannot send without, by required or aria-required (ruling 235)', () => {
+    const md = mainMarkdown(
+      '<main><form><label for="n">Name</label><input id="n">' +
+        '<div><label for="e">Email</label><span aria-hidden="true">Required</span></div><input id="e" aria-required="true">' +
+        '<label>Phone <input required></label><label for="m">Message</label><textarea id="m" aria-required="false"></textarea></form></main>',
+    );
+    expect(md).toBe('*Form on the page, asking for: Name, Email (required), Phone (required), Message.*');
   });
 
   it('keeps a form\'s privacy notices after what it asks for, in page order, even where one is marked data-agent-skip', () => {

@@ -9,7 +9,7 @@ import { createHash } from 'node:crypto';
 import Base from '../layouts/Base.astro';
 import Close from '../components/shell/Close.astro';
 import Computer from '../components/shell/Computer.astro';
-import ContactIsland from '../components/contact/ContactIsland';
+import ContactIsland, { CONTACT_NOSCRIPT_CSS } from '../components/contact/ContactIsland';
 import ContactScreen from '../components/contact/ContactScreen.astro';
 import Ledger from '../components/contact/Ledger.astro';
 import WhatToExpect from '../components/contact/WhatToExpect.astro';
@@ -23,6 +23,9 @@ const { hero, form } = contact;
 // scripts arrive on a slow phone, so that script is inline; Astro does not hash inline scripts, so its hash joins this
 // page's policy here, taken from the exact text the page carries (early-presses.ts).
 Astro.csp?.insertScriptHash(`sha256-${createHash('sha256').update(EARLY_CONTACT_SCRIPT).digest('base64')}`);
+// With scripts off the form cannot send, and a <noscript> style shows the line under Send that points to email
+// (ruling 235); Astro does not hash inline styles either, so its hash joins the policy the same way (as experience.astro)
+Astro.csp?.insertStyleHash(`sha256-${createHash('sha256').update(CONTACT_NOSCRIPT_CSS).digest('base64')}`);
 ---
 
 <Base route="/contact" wallpaper>
@@ -86,6 +89,7 @@ Astro.csp?.insertScriptHash(`sha256-${createHash('sha256').update(EARLY_CONTACT_
       </div>
     </div>
 
+    <noscript><style is:inline set:html={CONTACT_NOSCRIPT_CSS}></style></noscript>
     <Close route="/contact" />
   </main>
 </Base>

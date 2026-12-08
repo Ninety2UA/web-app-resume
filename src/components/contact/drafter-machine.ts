@@ -70,7 +70,9 @@ export type DrafterEvent =
   | { type: 'received'; seq: number; text: string }
   | { type: 'complete'; seq: number; text: string }
   | { type: 'fail'; seq: number; kind: FailureKind | 'offline' }
-  | { type: 'undo' };
+  | { type: 'undo' }
+  /** The field emptied for another message after a send (ruling 235). */
+  | { type: 'clear' };
 
 export const MIN_WORDS = 3;
 
@@ -177,6 +179,10 @@ export function drafterReducer(state: DrafterState, event: DrafterEvent): Drafte
       if (undo.length > 0) return { ...state, text, undo, failed: false, fresh: false };
       return { ...state, phase: restingPhase(text), text, undo, landed: '', failed: false, fresh: false };
     }
+    case 'clear':
+      // an empty field at rest, the tone the visitor chose kept; the request count runs on, so nothing answered for
+      // the last message lands in the new one
+      return { ...initialDrafter(), tone: state.tone, seq: state.seq + 1 };
   }
 }
 

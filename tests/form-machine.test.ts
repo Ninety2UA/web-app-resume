@@ -126,6 +126,41 @@ describe('sending', () => {
   });
 });
 
+describe('another message after a send (ruling 235)', () => {
+  const sentForm = () => {
+    const sending = formReducer(filled(), { type: 'submit', message: MESSAGE, drafting: false });
+    return run([{ type: 'sent', seq: sending.seq }, { type: 'focused' }], sending);
+  };
+
+  it('"Write another message" brings the fields back with the name and email kept, no topic, and focus on Message', () => {
+    const again = formReducer(sentForm(), { type: 'again' });
+    expect(again.phase).toBe('editing');
+    expect(again.values).toEqual({ name: 'Jane Doe', email: 'jane@example.com', topic: null });
+    expect(again.receipt).toBeNull();
+    expect(again.payload).toBeNull();
+    expect(again.error).toBeNull();
+    expect(again.focus).toBe('message');
+    expect(formReducer(again, { type: 'focused' }).focus).toBeNull();
+  });
+
+  it('the second message sends like the first, and a late answer to the first changes nothing', () => {
+    const sent = sentForm();
+    const again = formReducer(sent, { type: 'again' });
+    expect(formReducer(again, { type: 'sent', seq: sent.seq })).toBe(again);
+    const second = run([{ type: 'topic', topic: 'Other' }, { type: 'submit', message: 'A second note', drafting: false }], again);
+    expect(second.phase).toBe('sending');
+    expect(second.seq).toBeGreaterThan(sent.seq);
+    expect(second.payload).toMatchObject({ email: 'jane@example.com', topic: 'Other', message: 'A second note' });
+  });
+
+  it('is ignored anywhere but on the receipt', () => {
+    const editing = filled();
+    expect(formReducer(editing, { type: 'again' })).toBe(editing);
+    const sending = formReducer(editing, { type: 'submit', message: MESSAGE, drafting: false });
+    expect(formReducer(sending, { type: 'again' })).toBe(sending);
+  });
+});
+
 describe('the Agenda Builder', () => {
   const GOAL = 'I want to discuss migrating our App Campaign reporting to BigQuery.';
   const ITEMS = [

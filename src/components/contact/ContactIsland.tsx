@@ -10,7 +10,7 @@
  * links the privacy policy.
  */
 import { useEffect, useLayoutEffect, useReducer, useRef, useState, type KeyboardEvent, type RefObject, type SubmitEvent } from 'react';
-import { contact } from '../../content/contact';
+import { contact, EMAIL_ME } from '../../content/contact';
 import type { RichText } from '../../content/types';
 import { clientCall, failureOf, fillWait, readAnswer, readJson, troubleOf } from '../../lib/ai/errors';
 import { MAX_GOAL_CHARS } from '../../lib/ai/limits';
@@ -32,6 +32,14 @@ import {
 import StairMark from './StairMark';
 
 const { form: FORM, drafter: DRAFTER, agenda: AGENDA, states: STATES, honeypot: HONEYPOT, notices: NOTICES } = contact;
+
+/**
+ * The line under Send where scripts are off (ruling 235): the form sends only with scripts (ruling 233), so without
+ * them the line under the inactive Send points to email. It is in the markup always and hidden by contact.css; this
+ * style, inlined in a <noscript> by the page (its hash joins the page's policy), shows it. With scripts it never
+ * shows, not even before the form hydrates.
+ */
+export const CONTACT_NOSCRIPT_CSS = '.contact-send__fallback{display:block}';
 
 /** The streamed draft plays into the field at about this pace. */
 const WORDS_PER_SECOND = 28;
@@ -532,6 +540,7 @@ export default function ContactIsland() {
   useEffect(() => {
     if (form.focus === 'email') emailRef.current?.focus();
     if (form.focus === 'receipt') receiptRef.current?.focus();
+    if (form.focus === 'message') fieldRef.current?.focus();
     if (form.focus) dispatchForm({ type: 'focused' });
   }, [form.focus]);
   useEffect(() => {
@@ -577,36 +586,52 @@ export default function ContactIsland() {
       <section id="send-a-message" className="contact-row contact-row--first" aria-labelledby="send-a-message-title" data-contact-row="email">
         <RowHead id="send-a-message-title" title={FORM.heading} mark="gmail" />
         {form.phase === 'sent' && form.receipt ? (
-          <div ref={holdUnseen} className="receipt" role="status">
-            <div className="receipt__head">
-              <span className="receipt__check" aria-hidden="true">
-                <svg viewBox="0 0 14 14" width="14" height="14" focusable="false">
-                  <path d="M2.5 7.5L5.5 10.5L11.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.75" />
-                </svg>
-              </span>
-              <div>
-                <h3 ref={receiptRef} tabIndex={-1} className="receipt__title">
-                  {FORM.sent.heading}
-                </h3>
-                <p className="receipt__line">{FORM.sent.line.replace('{email}', form.receipt.email)}</p>
+          <>
+            <div ref={holdUnseen} className="receipt" role="status">
+              <div className="receipt__head">
+                <span className="receipt__check" aria-hidden="true">
+                  <svg viewBox="0 0 14 14" width="14" height="14" focusable="false">
+                    <path d="M2.5 7.5L5.5 10.5L11.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.75" />
+                  </svg>
+                </span>
+                <div>
+                  <h3 ref={receiptRef} tabIndex={-1} className="receipt__title">
+                    {FORM.sent.heading}
+                  </h3>
+                  <p className="receipt__line">{FORM.sent.line.replace('{email}', form.receipt.email)}</p>
+                </div>
               </div>
+              <dl className="receipt__readback">
+                {[
+                  [FORM.name.label, form.receipt.name],
+                  [FORM.email.label, form.receipt.email],
+                  [FORM.topics.legend, form.receipt.topic ?? ''],
+                  [FORM.message.label, form.receipt.message],
+                ]
+                  .filter(([, value]) => value)
+                  .map(([label, value]) => (
+                    <div key={label} className="receipt__row">
+                      <dt>{label}</dt>
+                      <dd>{value}</dd>
+                    </div>
+                  ))}
+              </dl>
             </div>
-            <dl className="receipt__readback">
-              {[
-                [FORM.name.label, form.receipt.name],
-                [FORM.email.label, form.receipt.email],
-                [FORM.topics.legend, form.receipt.topic ?? ''],
-                [FORM.message.label, form.receipt.message],
-              ]
-                .filter(([, value]) => value)
-                .map(([label, value]) => (
-                  <div key={label} className="receipt__row">
-                    <dt>{label}</dt>
-                    <dd>{value}</dd>
-                  </div>
-                ))}
-            </dl>
-          </div>
+            {/* another message from the same sender (ruling 235): outside the receipt's status region, so it is not read
+                out with the receipt */}
+            <div ref={holdUnseen} className="receipt__again">
+              <button
+                type="button"
+                className="contact-button contact-button--ghost"
+                onClick={() => {
+                  dispatchDrafter({ type: 'clear' });
+                  dispatchForm({ type: 'again' });
+                }}
+              >
+                {FORM.sent.again}
+              </button>
+            </div>
+          </>
         ) : (
           <form className="contact-form" noValidate onSubmit={onSubmit} data-ready={hydrated || undefined}>
             <div className="contact-form__pair">
@@ -627,7 +652,13 @@ export default function ContactIsland() {
                 />
               </div>
               <div className="contact-field">
-                <label htmlFor="contact-email">{FORM.email.label}</label>
+                {/* "Required" for the eye; the field itself says so to assistive technology (aria-required) */}
+                <div className="contact-field__label">
+                  <label htmlFor="contact-email">{FORM.email.label}</label>
+                  <span className="contact-field__need" aria-hidden="true">
+                    {FORM.email.required}
+                  </span>
+                </div>
                 <input
                   ref={emailRef}
                   id="contact-email"
@@ -758,6 +789,9 @@ export default function ContactIsland() {
               >
                 {sending ? STATES.form.sending : FORM.submit}
               </button>
+              <p className="contact-send__fallback">
+                {FORM.noScript.line} <a href={EMAIL_ME.href}>{FORM.noScript.link}</a>
+              </p>
               <div className="contact-send__status" aria-live="polite">
                 {form.phase === 'failed' && <MarkedLine text={FORM.errors.sendFailed} />}
               </div>

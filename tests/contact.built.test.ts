@@ -3,6 +3,7 @@
 // or Resend, and the static output has no routes of its own.
 // @vitest-environment node
 import { execSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import { createRequire } from 'node:module';
@@ -126,6 +127,24 @@ describe('the built Contact page', () => {
     const message = form.querySelector('#contact-message')!;
     expect(message.getAttribute('aria-describedby')).toBe('contact-message-hint');
     expect(text(doc.getElementById('contact-message-hint'))).toBe('Notes are fine. My AI can write them up for you.');
+  });
+
+  it('says beside Email that a message needs it, for the eye only; the field says so to assistive technology (ruling 235)', () => {
+    const need = doc.querySelector('#send-a-message .contact-field__need')!;
+    expect(text(need)).toBe('Required');
+    expect(need.getAttribute('aria-hidden')).toBe('true');
+    expect(need.parentElement?.querySelector('label')?.getAttribute('for')).toBe('contact-email');
+    expect(doc.querySelectorAll('#send-a-message .contact-field__need')).toHaveLength(1);
+  });
+
+  it('carries a line beside the inactive Send that points to email, shown only by a <noscript> style the page policy allows (ruling 235)', () => {
+    const line = doc.querySelector('#send-a-message .contact-send .contact-send__fallback')!;
+    expect(text(line)).toBe('Sending needs JavaScript. Email me instead');
+    expect(line.querySelector('a')?.getAttribute('href')).toBe(EMAIL);
+    const style = [...doc.querySelectorAll('noscript style')].find((s) => s.textContent?.includes('.contact-send__fallback'))!;
+    expect(style.textContent).toBe('.contact-send__fallback{display:block}');
+    const policy = doc.querySelector('meta[http-equiv="content-security-policy"]')?.getAttribute('content') ?? '';
+    expect(policy).toContain(`'sha256-${createHash('sha256').update(style.textContent!).digest('base64')}'`);
   });
 
   it('closes with What to Expect, then the close with its icon cells only', () => {
@@ -703,6 +722,286 @@ describe('Contact in a browser', { timeout: 20000 }, () => {
     await page.close();
   });
 
+  /* Round 41 (Astra, Sol and Fable): the index's jump by key, in a short window, after a send, and under reduced motion
+     switched on partway */
+  const pressedTopics = (page: Page) =>
+    page.$$eval('.contact-chip[aria-pressed="true"]', (els: Element[]) => els.map((el) => el.getAttribute('data-label')));
+  /** Where what has focus is: its label or class, and whether all of it and its 4 px ring is in the window below the
+   * sticky header. */
+  const focusSeen = (page: Page) =>
+    page.evaluate(() => {
+      const el = document.activeElement as HTMLElement;
+      const r = el.getBoundingClientRect();
+      const pad = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+      return { what: el.getAttribute('data-label') ?? el.className, inView: r.top - 4 >= pad - 1 && r.bottom + 4 <= innerHeight + 1 };
+    });
+
+  it('Enter held on a topic keeps that topic chosen, however long it is held (Fable, round 41)', async () => {
+    for (const repeats of [1, 2, 3]) {
+      const { page, errors } = await open({});
+      await page.evaluate(() => scrollTo(0, 0));
+      await page.focus('a[data-topic-link="Workshops"]');
+      await page.keyboard.down('Enter');
+      // a key held down past the system's delay: Playwright sends each further press of a held key as a repeat
+      for (let i = 0; i < repeats; i++) await page.keyboard.down('Enter');
+      await page.keyboard.up('Enter');
+      await page.waitForTimeout(100);
+      expect(await pressedTopics(page), `${repeats} repeats`).toEqual(['Workshops']);
+      expect((await focusSeen(page)).what).toBe('Workshops');
+      // a new press of Enter on the chip is the chip's again
+      await page.keyboard.press('Enter');
+      expect(await pressedTopics(page), `${repeats} repeats, then Enter`).toEqual([]);
+      expect(errors).toEqual([]);
+      await page.close();
+    }
+  });
+
+  it('after a message is sent, a topic pressed with Enter lands on the receipt with focus on its heading (Astra, Sol and Fable, round 41)', async () => {
+    const { page, errors } = await open({ '/api/contact': json(200, { ok: true }) });
+    await page.fill('#contact-name', 'Jane Doe');
+    await page.fill('#contact-email', 'jane@example.com');
+    await page.fill('#contact-message', 'An audit of our SKAdNetwork setup.');
+    await page.click('.contact-send button');
+    await page.waitForSelector('.receipt');
+    await page.evaluate(() => scrollTo(0, 0));
+    await page.focus('a[data-topic-link="Workshops"]');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => Math.abs(document.getElementById('send-a-message')!.getBoundingClientRect().top - 64) < 2);
+    await page.waitForTimeout(300);
+    expect(await focusSeen(page)).toEqual({ what: 'receipt__title', inView: true });
+    // the next Tab goes on from the receipt, not back up to the hero
+    const before: number = await page.evaluate(() => scrollY);
+    await page.keyboard.press('Tab');
+    await page.waitForTimeout(100);
+    expect(await page.evaluate(() => document.activeElement?.closest('.contact-topic-index') === null)).toBe(true);
+    expect(await page.evaluate(() => scrollY)).toBeGreaterThanOrEqual(before);
+    expect(errors).toEqual([]);
+    await page.close();
+  });
+
+  it.each([
+    [320, 'reduce'],
+    [320, 'no-preference'],
+    [220, 'reduce'],
+    [220, 'no-preference'],
+  ] as const)("in a 1440 x %i window a topic pressed with Enter puts its focused chip in view (%s; Astra and Sol, round 41)", async (height, reducedMotion) => {
+    const { page, errors } = await open({}, { viewport: { width: 1440, height }, reducedMotion });
+    for (const label of ['Other', 'Workshops', 'AI agents and automation']) {
+      await page.evaluate(() => scrollTo(0, 0));
+      await page.waitForTimeout(50);
+      await page.focus(`a[data-topic-link="${label}"]`);
+      await page.keyboard.press('Enter');
+      await page.waitForTimeout(reducedMotion === 'reduce' ? 100 : 1200);
+      expect(await focusSeen(page), label).toEqual({ what: label, inView: true });
+    }
+    expect(errors).toEqual([]);
+    await page.close();
+  });
+
+  // Fable, round 41: a Tab within 0.1 s of Enter stopped Chromium's glide short (the section's start at 230 px); landed
+  // at once on the key, Chrome then carried the page 57 px past it, the heading under the header
+  it('Tab pressed just after Enter lands Send a Message at its start, the next chip focused and in view (round 41)', async () => {
+    const { page, errors } = await open({});
+    await page.evaluate(() => scrollTo(0, 0));
+    await page.waitForTimeout(100);
+    await page.focus('a[data-topic-link="Workshops"]');
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(80);
+    await page.keyboard.press('Tab');
+    await page.waitForTimeout(1300);
+    expect(await focusSeen(page)).toEqual({ what: 'A role on your team', inView: true });
+    expect(await page.evaluate(() => Math.round(document.getElementById('send-a-message')!.getBoundingClientRect().top))).toBe(64);
+    expect(errors).toEqual([]);
+    await page.close();
+  });
+
+  it('Shift+Tab during the glide leaves the chip it focuses in view, clear of the header (round 41)', async () => {
+    const { page, errors } = await open({});
+    await page.evaluate(() => scrollTo(0, 0));
+    await page.waitForTimeout(100);
+    await page.focus('a[data-topic-link="Workshops"]');
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(80);
+    await page.keyboard.press('Shift+Tab');
+    await page.waitForTimeout(1300);
+    // the chip before Workshops in the form's order
+    expect(await focusSeen(page)).toEqual({ what: 'Strategy and advisory', inView: true });
+    expect(errors).toEqual([]);
+    await page.close();
+  });
+
+  /* Round 42 (Astra, Sol and Fable): the visitor's own input during and after the jump */
+  const stillAt = async (page: Page) => {
+    const a: number = await page.evaluate(() => scrollY);
+    await page.waitForTimeout(300);
+    return { a, b: await page.evaluate(() => scrollY) };
+  };
+
+  it('a wheel turned up during the topic jump stops it there, and the page is the visitor\'s (Astra and Sol, round 42)', async () => {
+    const { page, errors } = await open({});
+    await page.evaluate(() => scrollTo(0, 0));
+    await page.waitForTimeout(100);
+    await page.evaluate(() => {
+      const stops: number[] = ((window as unknown as { stops: number[] }).stops = []);
+      const native = window.scrollTo.bind(window);
+      window.scrollTo = ((options: ScrollToOptions) => {
+        if (options?.behavior === 'instant') stops.push(scrollY);
+        return native(options);
+      }) as typeof window.scrollTo;
+    });
+    await page.click('a[data-topic-link="Other"]');
+    await page.waitForTimeout(120);
+    await page.mouse.move(700, 450);
+    await page.mouse.wheel(0, -400);
+    await page.waitForTimeout(900);
+    // the form did not come up under the header: the page stayed where the wheel took it, no lower than where the
+    // takeover stopped it (its first instant scroll). How far short of the form depends on how far the glide had got,
+    // which a slow first run moves (a fixed 300 px failed once in 8 runs on 48eb2801c, once in 5 on round 43's fixes)
+    const { stops, end, top } = await page.evaluate(() => ({
+      stops: (window as unknown as { stops: number[] }).stops,
+      end: scrollY,
+      top: Math.round(document.getElementById('send-a-message')!.getBoundingClientRect().top),
+    }));
+    expect(stops.length).toBeGreaterThan(0);
+    expect(end).toBeLessThanOrEqual(stops[0]!);
+    expect(top).toBeGreaterThan(80);
+    const { a, b } = await stillAt(page);
+    expect(b).toBe(a);
+    expect(errors).toEqual([]);
+    await page.close();
+  });
+
+  it('a wheel turned mostly sideways during the jump leaves it running, so reduced motion lands it at once (Sol, round 42)', async () => {
+    const { page, errors } = await open({});
+    await page.evaluate(() => scrollTo(0, 0));
+    await page.waitForTimeout(100);
+    await page.click('a[data-topic-link="Workshops"]');
+    await page.waitForTimeout(60);
+    await page.mouse.move(700, 450);
+    await page.mouse.wheel(250, 2);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.waitForFunction(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
+    await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
+    expect(await page.evaluate(() => Math.round(document.getElementById('send-a-message')!.getBoundingClientRect().top))).toBe(64);
+    const { a, b } = await stillAt(page);
+    expect(b).toBe(a);
+    expect(errors).toEqual([]);
+    await page.close();
+  });
+
+  it('a key held down while a topic is pressed by mouse goes on repeating for the page (Astra, Sol and Fable, round 42)', async () => {
+    const { page, errors } = await open({});
+    await page.evaluate(() => scrollTo(0, 0));
+    await page.waitForTimeout(100);
+    // Arrow Down held from before the press: its repeats reach the chip that takes focus
+    await page.keyboard.down('ArrowDown');
+    await page.click('a[data-topic-link="Workshops"]');
+    await page.waitForTimeout(1300);
+    expect((await focusSeen(page)).what).toBe('Workshops');
+    const before: number = await page.evaluate(() => scrollY);
+    for (let i = 0; i < 6; i++) await page.keyboard.down('ArrowDown');
+    await page.keyboard.up('ArrowDown');
+    await page.waitForTimeout(400);
+    expect(await page.evaluate(() => scrollY)).toBeGreaterThan(before);
+    expect(await pressedTopics(page)).toEqual(['Workshops']);
+    expect(errors).toEqual([]);
+    await page.close();
+  });
+
+  it('a topic tapped twice chooses that topic and stays on the page, whatever the glide brings under the pointer (Fable, round 42)', async () => {
+    const { page, errors } = await open({});
+    // nothing leaves this machine: a ledger link the second tap might reach answers nothing
+    await page.route((url: URL) => url.origin !== origin, (route: Route) => route.abort());
+    const pages = page.context().pages().length;
+    for (const label of ['AI agents and automation', 'Workshops', 'A role on your team', 'Data and analytics']) {
+      for (const gap of [90, 120, 180, 260]) {
+        await page.evaluate(() => scrollTo(0, 0));
+        await page.waitForTimeout(600);
+        const box = await page.locator(`a[data-topic-link="${label}"]`).boundingBox();
+        const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+        await page.mouse.click(x, y);
+        await page.waitForTimeout(gap);
+        await page.mouse.click(x, y);
+        await page.waitForTimeout(900);
+        expect(page.url(), `${label} ${gap}`).toBe(`${origin}/contact`);
+        expect(await pressedTopics(page), `${label} ${gap}`).toEqual([label]);
+      }
+    }
+    expect(page.context().pages().length).toBe(pages);
+    expect(errors).toEqual([]);
+    await page.close();
+  }, 60000);
+
+  it('a topic double-clicked as the next topic glides under the pointer leaves focus on the chosen chip, and Tab goes on from the form (Astra, round 43)', async () => {
+    const { page, errors } = await open({});
+    await page.evaluate(() => scrollTo(0, 0));
+    await page.waitForTimeout(600);
+    const box = await page.locator('a[data-topic-link="AI agents and automation"]').boundingBox();
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    await page.mouse.click(x, y);
+    // the second press as the glide brings the next topic under the pointer
+    await page.waitForFunction(
+      ([x, y]: number[]) => {
+        const link = document.elementFromPoint(x!, y!)?.closest('[data-topic-link]');
+        return !!link && link.getAttribute('data-topic-link') !== 'AI agents and automation';
+      },
+      [x, y],
+      { timeout: 1000 },
+    );
+    await page.mouse.click(x, y);
+    await page.waitForTimeout(900);
+    expect(await pressedTopics(page)).toEqual(['AI agents and automation']);
+    expect(await focusSeen(page)).toEqual({ what: 'AI agents and automation', inView: true });
+    await page.keyboard.press('Tab');
+    await page.waitForTimeout(200);
+    expect(await focusSeen(page)).toEqual({ what: 'Agentic engineering', inView: true });
+    expect(errors).toEqual([]);
+    await page.close();
+  });
+
+  it('a Shift-click on a topic right after a click on it opens the topic in a new window (Sol, round 44)', async () => {
+    const { page, errors } = await open({});
+    await page.evaluate(() => scrollTo(0, 0));
+    await page.waitForTimeout(600);
+    const box = await page.locator('a[data-topic-link="AI agents and automation"]').boundingBox();
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    // pressed as Sol did, through the DevTools protocol with Shift on the press itself: a Shift key going down first
+    // would reach the focused chip and land the jump, and the press would find the form
+    const cdp = await page.context().newCDPSession(page);
+    const press = async (modifiers: number) => {
+      for (const type of ['mousePressed', 'mouseReleased'])
+        await cdp.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1, modifiers });
+    };
+    const opened = page.context().waitForEvent('page', { timeout: 5000 });
+    await press(0);
+    await press(8);
+    const other = await opened;
+    await other.waitForLoadState('domcontentloaded');
+    expect(other.url()).toBe(`${origin}/contact?topic=ai-agents-and-automation#send-a-message`);
+    await other.close();
+    expect(await pressedTopics(page)).toEqual(['AI agents and automation']);
+    expect(errors).toEqual([]);
+    await page.close();
+  });
+
+  it('reduced motion switched on while a topic glides lands it at once (Sol, round 41)', async () => {
+    const { page, errors } = await open({});
+    await page.evaluate(() => scrollTo(0, 0));
+    await page.waitForTimeout(100);
+    await page.click('a[data-topic-link="Workshops"]');
+    await page.waitForTimeout(75);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.waitForFunction(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
+    await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
+    const landed: number = await page.evaluate(() => scrollY);
+    await page.waitForTimeout(500);
+    expect(landed).toBeGreaterThan(0);
+    expect(await page.evaluate(() => scrollY)).toBe(landed);
+    expect(await page.evaluate(() => Math.round(document.getElementById('send-a-message')!.getBoundingClientRect().top))).toBe(64);
+    expect(errors).toEqual([]);
+    await page.close();
+  });
+
   it("Generate Agenda pressed before any of the page's module scripts arrive works from the press and generates once they do", async () => {
     const { page, calls, release } = await beforeScripts();
     await page.fill('.agenda__goal', 'Plan our measurement audit');
@@ -1062,14 +1361,92 @@ describe('Contact in a browser', { timeout: 20000 }, () => {
     await page.close();
   });
 
-  it('when the clipboard refuses, selects the address so it can be copied by hand, and announces nothing', async () => {
+  it('when the clipboard refuses, selects the address so it can be copied by hand, and says so (ruling 235)', async () => {
     const { page } = await open({});
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    // a copy that worked first shows its check; the refused one after it takes the check away
+    await page.click('.ledger__copy');
+    await expect.poll(() => page.getAttribute('.ledger__copy', 'data-copied')).toBe('');
     await page.evaluate(() => {
       navigator.clipboard.writeText = () => Promise.reject(new DOMException('denied', 'NotAllowedError'));
     });
     await page.click('.ledger__copy');
     await expect.poll(() => page.evaluate(() => window.getSelection()?.toString())).toBe('domi@dbenger.com');
-    expect(await page.textContent('[data-copy-status]')).toBe('');
+    expect(await page.textContent('[data-copy-status]')).toBe("Couldn't copy. The address is selected, ready to copy.");
+    expect(await page.getAttribute('.ledger__copy', 'data-copied')).toBeNull();
+    // a second refusal is said again, and the region falls quiet after 1.6 s as it does after a copy
+    await page.click('.ledger__copy');
+    await expect.poll(() => page.textContent('[data-copy-status]')).toBe("Couldn't copy. The address is selected, ready to copy.\u00a0");
+    await expect.poll(() => page.textContent('[data-copy-status]'), { timeout: 4000 }).toBe('');
+    await page.close();
+  });
+
+  it('without scripts the line under the inactive Send shows and points to email; with scripts it never shows (ruling 235)', async () => {
+    const off = await browser.newPage({ viewport: { width: 1440, height: 900 }, javaScriptEnabled: false });
+    await off.goto(`${origin}/contact`);
+    const shown = await off.evaluate(() => {
+      const line = document.querySelector<HTMLElement>('.contact-send__fallback')!;
+      const send = document.querySelector('.contact-send button')!.getBoundingClientRect();
+      const box = line.getBoundingClientRect();
+      return { display: getComputedStyle(line).display, below: box.top >= send.bottom, left: Math.round(box.left - send.left), height: box.height };
+    });
+    expect(shown).toEqual({ display: 'block', below: true, left: 0, height: 20 });
+    expect(await off.getAttribute('.contact-send__fallback a', 'href')).toBe(EMAIL);
+    await off.close();
+    const { page } = await open({});
+    expect(await page.evaluate(() => getComputedStyle(document.querySelector('.contact-send__fallback')!).display)).toBe('none');
+    await page.close();
+  });
+
+  it('sets "Required" on the line of the Email label, to its right, and Email\'s box stays level with Name\'s (ruling 235)', async () => {
+    const { page } = await open({});
+    const boxes = await page.evaluate(() => {
+      const box = (sel: string) => document.querySelector(sel)!.getBoundingClientRect();
+      const label = box('label[for="contact-email"]');
+      const need = box('.contact-field__need');
+      return {
+        // the word's 13 px box sits inside the label's 20 px line (they share its baseline)
+        sameLine: need.top >= label.top && need.bottom <= label.bottom,
+        gap: Math.round(need.left - label.right),
+        row: box('.contact-field__label').height,
+        level: box('#contact-email').top - box('#contact-name').top,
+      };
+    });
+    expect(boxes).toEqual({ sameLine: true, gap: 8, row: 20, level: 0 });
+    await page.close();
+  });
+
+  it('"Write another message" on the receipt brings the fields back with the name and email kept and focus on Message (ruling 235)', async () => {
+    const { page, calls } = await open({ '/api/contact': json(200, { ok: true }) });
+    await page.fill('#contact-name', 'Jane Doe');
+    await page.fill('#contact-email', 'jane@example.com');
+    await page.click('.contact-chip[data-label="Measurement and attribution"]');
+    await page.fill('#contact-message', 'An audit of our SKAdNetwork setup.');
+    await page.click('.contact-send button');
+    await page.waitForSelector('.receipt');
+    // the button sits after the read-back, outside the receipt's status region, one Tab from its heading
+    expect(await page.evaluate(() => document.querySelector('.receipt__again button')!.closest('[role="status"]'))).toBeNull();
+    await page.keyboard.press('Tab');
+    expect(await page.evaluate(() => document.activeElement?.textContent)).toBe('Write another message');
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('#contact-message');
+    const state = await page.evaluate(() => {
+      const value = (sel: string) => document.querySelector<HTMLInputElement>(sel)!.value;
+      const field = document.querySelector('#contact-message')!.getBoundingClientRect();
+      return {
+        values: [value('#contact-name'), value('#contact-email'), value('#contact-message')],
+        pressed: [...document.querySelectorAll('.contact-chip[aria-pressed="true"]')].length,
+        focused: document.activeElement?.id,
+        inView: field.top >= 0 && field.top < innerHeight,
+      };
+    });
+    expect(state).toEqual({ values: ['Jane Doe', 'jane@example.com', ''], pressed: 0, focused: 'contact-message', inView: true });
+    await page.keyboard.type('A second note.');
+    await page.click('.contact-send button');
+    await page.waitForSelector('.receipt');
+    expect(calls.map((call) => call.body.message)).toEqual(['An audit of our SKAdNetwork setup.', 'A second note.']);
+    expect(calls[1].body).toMatchObject({ name: 'Jane Doe', email: 'jane@example.com' });
+    expect(calls[1].body.topic).toBeUndefined();
     await page.close();
   });
 
@@ -1249,4 +1626,122 @@ describe('Contact in a browser', { timeout: 20000 }, () => {
     expect(sizes).toEqual(['16x16', '16x16', '16x16']);
     await page.close();
   });
+
+  /* Round 43 (Astra): in each engine, the visitor's wheel moves the page from where the glide was when it turned, and a
+     press elsewhere right after the jump is the visitor's next choice */
+  describe.each((['chromium', 'webkit', 'firefox'] as const).filter((e) => existsSync(loadPlaywright()[e].executablePath())))(
+    'the topic jump in %s (Astra, rounds 43 and 44)',
+    (engine) => {
+      let own: { newPage(options?: object): Promise<Page>; close(): Promise<void> };
+      beforeAll(async () => {
+        own = await loadPlaywright()[engine].launch();
+      }, 60000);
+      afterAll(async () => {
+        await own?.close();
+      });
+      const ready = async (options: object = {}) => {
+        const page = await own.newPage({ viewport: { width: 1440, height: 900 }, ...options });
+        const errors: string[] = [];
+        page.on('pageerror', (e: Error) => errors.push(String(e)));
+        await page.route('**/api/**', (route: Route) => route.fulfill({ status: 503, contentType: 'application/json', body: '{"ok":false,"kind":"unavailable"}' }));
+        await page.goto(`${origin}/contact`);
+        await page.evaluate(() => document.querySelector('#contact-message')?.scrollIntoView({ block: 'center' }));
+        await page.waitForFunction(() => document.querySelector('.contact-send button')?.getAttribute('type') === 'submit');
+        await page.evaluate(() => scrollTo(0, 0));
+        await page.waitForTimeout(300);
+        return { page, errors };
+      };
+
+      // Firefox let its smooth scroll run on and added the wheel to where it was going: 200 px up at 275 ended at 522,
+      // 40 px up at 509 at 682 (Fable: a turn of 400 ends above where it began and looks like a stop, a small one does not).
+      // Measured from where the takeover stopped the page (its first instant scroll): Chromium and WebKit have moved the
+      // page by the wheel before the page hears it, and Chromium folds a wheel turned during a smooth scroll into it, so
+      // stopping that leaves the page where it was
+      it.each([-400, -40, 200])('a wheel turned %i px during the glide moves the page from where the glide was, not from where it was going', async (delta) => {
+        const { page, errors } = await ready();
+        await page.evaluate(() => {
+          const stops: number[] = ((window as unknown as { stops: number[] }).stops = []);
+          const native = window.scrollTo.bind(window);
+          window.scrollTo = ((options: ScrollToOptions) => {
+            if (options?.behavior === 'instant') stops.push(scrollY);
+            return native(options);
+          }) as typeof window.scrollTo;
+        });
+        await page.mouse.move(700, 450);
+        await page.evaluate(() => document.querySelector<HTMLElement>('a[data-topic-link="Other"]')!.click());
+        await page.waitForTimeout(80);
+        await page.mouse.wheel(0, delta);
+        await page.waitForTimeout(900);
+        const { stops, end, dest } = await page.evaluate(() => ({
+          stops: (window as unknown as { stops: number[] }).stops,
+          end: scrollY,
+          dest: Math.round(document.getElementById('send-a-message')!.getBoundingClientRect().top + scrollY) - 64,
+        }));
+        expect(stops.length).toBeGreaterThan(0);
+        const from = stops[0]!;
+        if (delta < 0) expect(end, `stopped at ${from}, landing ${dest}`).toBeLessThanOrEqual(from);
+        else expect(end, `stopped at ${from}, landing ${dest}`).toBeLessThanOrEqual(from + delta + 40);
+        await page.waitForTimeout(300);
+        expect(await page.evaluate(() => scrollY)).toBe(end);
+        expect(errors).toEqual([]);
+        await page.close();
+      }, 30000);
+
+      // a click on Other 220 ms after a jump under reduced motion was swallowed, and Workshops stayed chosen
+      it("a different chip pressed right after the jump lands is the visitor's next choice", async () => {
+        const { page, errors } = await ready({ viewport: { width: 1500, height: 900 }, reducedMotion: 'reduce' });
+        await page.click('a[data-topic-link="Workshops"]');
+        await page.waitForTimeout(220);
+        await page.click('.contact-chip[data-label="Other"]');
+        expect(await pressedTopics(page)).toEqual(['Other']);
+        expect(errors).toEqual([]);
+        await page.close();
+      }, 30000);
+
+      /* Astra, round 44: at 1440 x 600 under reduced motion, with Measurement and attribution at (610, 312), the jump
+         brings a chip under the pointer. A second press caught in the half second but let go after it chose that chip,
+         and after a choice elsewhere a third press back at that spot was swallowed */
+      const pressAtTopic = async (page: Page) => {
+        const first = await page.evaluate(() => {
+          const link = document.querySelector('[data-topic-link="Measurement and attribution"]')!;
+          scrollTo(0, scrollY + link.getBoundingClientRect().top - 302);
+          return document.elementFromPoint(610, 312)?.closest('a')?.getAttribute('data-topic-link');
+        });
+        expect(first).toBe('Measurement and attribution');
+        await page.mouse.click(610, 312);
+      };
+      const chipAt = (page: Page) =>
+        page.evaluate(() => document.elementFromPoint(610, 312)?.closest('.contact-chip')?.getAttribute('data-label') ?? null);
+
+      it('a second press caught in the half second and let go after it presses nothing', async () => {
+        const { page, errors } = await ready({ viewport: { width: 1440, height: 600 }, reducedMotion: 'reduce' });
+        await pressAtTopic(page);
+        expect(await chipAt(page)).not.toBeNull();
+        await page.waitForTimeout(350);
+        await page.mouse.down();
+        await page.waitForTimeout(225);
+        await page.mouse.up();
+        expect(await pressedTopics(page)).toEqual(['Measurement and attribution']);
+        expect(await page.evaluate(() => document.activeElement?.getAttribute('data-label'))).toBe('Measurement and attribution');
+        expect(errors).toEqual([]);
+        await page.close();
+      }, 30000);
+
+      it('after a choice elsewhere, a press back where the topic was is a choice of its own', async () => {
+        const { page, errors } = await ready({ viewport: { width: 1440, height: 600 }, reducedMotion: 'reduce' });
+        await pressAtTopic(page);
+        await page.waitForTimeout(140);
+        await page.click('.contact-chip[data-label="Data and analytics"]');
+        expect(await pressedTopics(page)).toEqual(['Data and analytics']);
+        await page.waitForTimeout(130);
+        const under = await chipAt(page);
+        expect(under).not.toBeNull();
+        expect(under).not.toBe('Data and analytics');
+        await page.mouse.click(610, 312);
+        expect(await pressedTopics(page)).toEqual([under]);
+        expect(errors).toEqual([]);
+        await page.close();
+      }, 30000);
+    },
+  );
 });

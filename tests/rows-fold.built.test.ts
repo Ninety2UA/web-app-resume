@@ -232,3 +232,51 @@ describe.each(engines)('a row opening and closing in %s', (engine) => {
     }
   }, 60_000);
 });
+
+// Astra and Sol, Contact's round 42: the visitor's wheel stopped watching an index jump's glide, but the browser's own
+// smooth scroll carried the page on to the row (Chromium and WebKit); Astra, Contact's round 43: Firefox's carried it on
+// to the row less the wheel's turn
+describe.each(engines)("the row pages' index jump under a wheel in %s", (engine) => {
+  let browser: any;
+  beforeAll(async () => {
+    browser = await load()[engine].launch();
+  }, 60_000);
+  afterAll(async () => {
+    await browser?.close();
+  });
+
+  // a turn of 400 ends above where it began and looks like a stop; a small one does not (Fable, Contact's round 43)
+  it.each([-400, -40])('a wheel turned up %i px during the glide stops it there, and the page is the visitor\'s', async (delta) => {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    try {
+      await page.goto(`${origin}/experience`);
+      await page.waitForTimeout(500);
+      await page.evaluate(() => {
+        const stops: number[] = ((window as unknown as { stops: number[] }).stops = []);
+        const native = window.scrollTo.bind(window);
+        window.scrollTo = ((options: ScrollToOptions) => {
+          if (options?.behavior === 'instant') stops.push(scrollY);
+          return native(options);
+        }) as typeof window.scrollTo;
+      });
+      await page.evaluate(() => document.querySelector<HTMLElement>('[data-rows-index] a[href="#technical-apps-lead"]')!.click());
+      await page.waitForTimeout(120);
+      await page.mouse.move(700, 450);
+      await page.mouse.wheel(0, delta);
+      await page.waitForTimeout(900);
+      // the row did not come up under the header: the page stayed where the wheel took it (a turn of 400; a small one may
+      // end near the row if the glide was nearly there)
+      if (delta === -400) expect(await page.evaluate(() => Math.round(document.getElementById('technical-apps-lead')!.getBoundingClientRect().top))).toBeGreaterThan(300);
+      // from where the takeover stopped the page (its first instant scroll), not from where the glide was going: Firefox
+      // added the wheel to that (Astra, Contact's round 43)
+      const { stops, end } = await page.evaluate(() => ({ stops: (window as unknown as { stops: number[] }).stops, end: scrollY }));
+      expect(stops.length).toBeGreaterThan(0);
+      expect(end).toBeLessThanOrEqual(stops[0]!);
+      const a: number = await page.evaluate(() => scrollY);
+      await page.waitForTimeout(300);
+      expect(await page.evaluate(() => scrollY)).toBe(a);
+    } finally {
+      await page.close();
+    }
+  }, 30_000);
+});

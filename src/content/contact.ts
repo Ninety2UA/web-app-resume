@@ -60,21 +60,28 @@ export interface ContactPage {
   };
   readonly ledger: {
     readonly channels: readonly Channel[];
-    /** Screen-reader name of the copy cell on Email, and what the live region says after a copy. */
-    readonly copy: { readonly label: string; readonly done: string };
+    /** Screen-reader name of the copy cell on Email, and what the live region says after a copy, or after the browser
+     * refused the clipboard and the address was selected to copy by hand (ruling 235; approved, ruling 236). */
+    readonly copy: { readonly label: string; readonly done: string; readonly failed: string };
     readonly availability: { readonly heading: string; readonly items: readonly Item[] };
   };
   readonly form: {
     readonly heading: string;
     readonly name: { readonly label: string; readonly placeholder: string };
-    readonly email: { readonly label: string; readonly placeholder: string };
+    /** `required` stands beside the label: Email is the one field a message needs (ruling 235; approved, ruling
+     * 236). */
+    readonly email: { readonly label: string; readonly placeholder: string; readonly required: string };
     /** Single choice, none chosen at start. */
     readonly topics: { readonly legend: string; readonly options: readonly string[] };
     readonly message: { readonly label: string; readonly placeholder: string };
     readonly submit: string;
     readonly errors: { readonly emailEmpty: string; readonly emailMalformed: string; readonly sendFailed: string };
-    /** The receipt after sending; {email} is the sender's own address. Its read-back rows use the field labels. */
-    readonly sent: { readonly heading: string; readonly line: string };
+    /** Under Send, only where scripts are off and the form cannot send: the line and its link to email (ruling 235;
+     * approved, ruling 236). */
+    readonly noScript: { readonly line: string; readonly link: string };
+    /** The receipt after sending; {email} is the sender's own address. Its read-back rows use the field labels.
+     * `again` brings the form back for another message (ruling 235; approved, ruling 236). */
+    readonly sent: { readonly heading: string; readonly line: string; readonly again: string };
   };
   /** The drafter inside the Message field. */
   readonly drafter: {
@@ -171,7 +178,7 @@ export const contact: ContactPage = {
   },
   ledger: {
     channels: [CHANNELS.email, CHANNELS.call, CHANNELS.linkedin, CHANNELS.github],
-    copy: { label: 'Copy email address', done: 'Email address copied' },
+    copy: { label: 'Copy email address', done: 'Email address copied', failed: "Couldn't copy. The address is selected, ready to copy." },
     availability: {
       heading: 'Availability',
       items: [
@@ -184,7 +191,7 @@ export const contact: ContactPage = {
   form: {
     heading: 'Send a Message',
     name: { label: 'Name', placeholder: 'Jane Doe' },
-    email: { label: 'Email', placeholder: 'jane@example.com' },
+    email: { label: 'Email', placeholder: 'jane@example.com', required: 'Required' },
     topics: {
       legend: 'What can I help with?',
       options: [
@@ -207,7 +214,8 @@ export const contact: ContactPage = {
       emailMalformed: 'That email looks incomplete. Check it and try again.',
       sendFailed: `That didn't go through. Try again, or email ${EMAIL}.`,
     },
-    sent: { heading: 'Message sent.', line: "I'll reply to {email} within 24 hours." },
+    noScript: { line: 'Sending needs JavaScript.', link: 'Email me instead' },
+    sent: { heading: 'Message sent.', line: "I'll reply to {email} within 24 hours.", again: 'Write another message' },
   },
   drafter: {
     hintRest: 'Notes are fine. My AI can write them up for you.',
